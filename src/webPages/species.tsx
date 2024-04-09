@@ -132,7 +132,7 @@ const SpeciesPage = () => {
                 int_value: int_value,
                 string_value: string_value,
                 action: 'add',
-                user_uuid: 'f2a9b0bd-db88-4436-a9dc-eddf1c7257ad',
+                user_uuid: 'f2a9b0bd-db88-4436-a9dc-eddf1c7257ad', // Test user from the database
                 datetime: new Date().toISOString(),
                 property_version_isDel: false,
                 property_type_uuid: propertyType_uuid,
