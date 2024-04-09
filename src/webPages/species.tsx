@@ -1,18 +1,43 @@
 import * as React from 'react';
 import { useRef } from 'react';
 import ButtonSystemGrid from '../buttonSystem/ButtonSystemGrid';
-import { createSpecies } from '../buttonSystem/API/API_CreateMethods';
-import { getSpeciesFromTagMechanism } from '../buttonSystem/API/API_GetMethods';
-import { useSpeciesUuid, useTagMechanismUuid} from '../buttonSystem/GlobalVariables';
+import { createSpecies, createTagMechanismSpeciesList, createPropertyList, createPropertyType, createPropertyVersion } from '../API/API_CreateMethods';
+import { PropertyList, PropertyType, PropertyVersion, TagMechanismSpeciesList } from "../API/API_Interfaces";
+import { getSpeciesFromTagMechanism, getPropertyiesFromParent } from '../API/API_GetMethods';
+import { useSpeciesUuid, useTagMechanismUuid, useMechanismUuid } from '../buttonSystem/GlobalVariables';
 import { StyledHeader, StyledActionBar, StyledActionBarButton, StyledDetailBox } from '../buttonSystem/RenderButtonsStyling';
+import RenderProperties from './RenderPropeties/RenderProperties';
+
 import Button from "@mui/material/Button";
+import ButtonGroup from '@mui/material/ButtonGroup';
 import Modal from '@mui/material/Modal';
 import Box from '@mui/material/Box';
 import { TextField } from '@mui/material';
+import BottomNavigation from '@mui/material/BottomNavigation';
+import BottomNavigationAction from '@mui/material/BottomNavigationAction';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import { ListSubheader } from '@mui/material';
+import ListItemText from '@mui/material/ListItemText';
+
+import CalculateSharpIcon from '@mui/icons-material/CalculateSharp';
+import ScienceSharpIcon from '@mui/icons-material/ScienceSharp';
+import HistoryEduSharpIcon from '@mui/icons-material/HistoryEduSharp';
+import InsertLinkSharpIcon from '@mui/icons-material/InsertLinkSharp';
+import IosShareSharpIcon from '@mui/icons-material/IosShareSharp';
+import TaskSharpIcon from '@mui/icons-material/TaskSharp';
+
 import "./family.css";
 
 const SpeciesPage = () => {
     const createSpeciesRef = useRef("");
+
+    const createPropertyNameRef = useRef("");
+    const createPropertyUnitsRef = useRef("");
+    const createPropertyValidationRef = useRef("");
+    const createPropertyVersionValueRef = useRef("");
 
     const [publishOpen, setPublishOpen] = React.useState(false);
     const [shareOpen, setShareOpen] = React.useState(false);
@@ -24,16 +49,105 @@ const SpeciesPage = () => {
     const handleDOIOpen = () => setDOIOpen(true);
     const handleDOIClose = () => setDOIOpen(false);
 
+    const { mechanismUuid } = useMechanismUuid();
     const { tagMechanismUuid } = useTagMechanismUuid();
-    const { handleSpeciesClick } = useSpeciesUuid();
+    const { speciesUuid, handleSpeciesClick } = useSpeciesUuid();
 
     const [createSpeciesOpen, setCreateSpeciesOpen] = React.useState(false);
     const handleCreateSpeciesOpen = () => setCreateSpeciesOpen(true);
     const handleCreateSpeciesClose = () => setCreateSpeciesOpen(false);
 
-    const handleCreateSpeciesClick = () => {
-        createSpecies(createSpeciesRef.current);
-        setCreateSpeciesOpen(false);
+    const [createPropertyOpen, setCreatePropertyOpen] = React.useState(false);
+    const handleCreatePropertyOpen = () => setCreatePropertyOpen(true);
+    const handleCreatePropertyClose = () => setCreatePropertyOpen(false);
+
+    const handleCreateSpeciesClick = async () => {
+        try {
+            const species_uuid = await createSpecies(createSpeciesRef.current);
+    
+            const tagMechanismSpeciesListData: TagMechanismSpeciesList = {
+                uuid: '', // Auto creates
+                species_uuid: species_uuid,
+                tag_mechanism_uuid: tagMechanismUuid as string,
+                version: '',
+                isDel: false, //Auto sets false
+            };
+    
+            await createTagMechanismSpeciesList(tagMechanismSpeciesListData);
+    
+            setCreateSpeciesOpen(false);
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    const handleCreatePropertyClick = async () => {
+        try {
+            const propertyList: PropertyList = {
+                uuid: '', // Auto creates
+                parent_uuid: speciesUuid as string,
+                version: '1.0',
+                isDel: false, //Auto sets false
+            };
+            
+            const propertyList_uuid = await createPropertyList(propertyList);
+    
+            const propertyType: PropertyType = {
+                uuid: '', // Auto creates
+                name: createPropertyNameRef.current,
+                units: createPropertyUnitsRef.current,
+                validation: createPropertyValidationRef.current,
+                isDel: false, //Auto sets false
+            };
+    
+            const propertyType_uuid = await createPropertyType(propertyType);
+
+            let float_value: number | null = null;
+            let double_value: number | null = null;
+            let int_value: number | null = null;
+            let string_value: string | null = null;
+
+            if (createPropertyValidationRef.current == 'float') {
+                float_value = parseFloat(createPropertyVersionValueRef.current);
+            } else if (createPropertyValidationRef.current == 'double') {
+                double_value = parseFloat(createPropertyVersionValueRef.current);
+            } else if (createPropertyValidationRef.current == 'int') {
+                int_value = parseInt(createPropertyVersionValueRef.current);
+            } else if (createPropertyValidationRef.current == 'string') {
+                string_value = createPropertyVersionValueRef.current;
+            }
+
+            const propertyVersion: PropertyVersion = {
+                property_list_uuid: propertyList_uuid,
+                parent_uuid: speciesUuid as string,
+                version: '1.0',
+                property_list_isDel: false,
+                property_version_uuid: '',
+                parent_property_uuid: propertyList_uuid,
+                frozen_version: '1.0',
+                mechanism_uuid: mechanismUuid as string,
+                property_type: propertyType_uuid,
+                float_value: float_value,
+                double_value: double_value,
+                int_value: int_value,
+                string_value: string_value,
+                action: 'add',
+                user_uuid: 'f2a9b0bd-db88-4436-a9dc-eddf1c7257ad', // Test user from the database
+                datetime: new Date().toISOString(),
+                property_version_isDel: false,
+                property_type_uuid: propertyType_uuid,
+                name: createPropertyNameRef.current,
+                units: createPropertyUnitsRef.current,
+                validation: createPropertyValidationRef.current,
+                property_type_isDel: false,
+            };
+
+            createPropertyVersion(propertyVersion);
+    
+            setCreatePropertyOpen(false);
+        } catch (error) {
+            console.error(error);
+        }
     }
 
     const style = {
@@ -50,20 +164,49 @@ const SpeciesPage = () => {
 
         return (
             <section className="layout">
-
                 <div className="L1">
                     <StyledHeader>
-                        Species/
+                        TagMechanism/Species
                     </StyledHeader>
                 </div>
-                <div className="M1">
-                    <div style={{height: "60%"}}></div>
-                    <StyledActionBar>
-                        <StyledActionBarButton onClick={handlePublishOpen}>Publish</StyledActionBarButton>
-                        <StyledActionBarButton onClick={handleShareOpen}>Share</StyledActionBarButton>
-                        <StyledActionBarButton onClick={handleDOIOpen}>Get DOI</StyledActionBarButton> 
-                    </StyledActionBar>
+
+                <div className="L2" style={{padding: "20px"}}>
+                    <p></p>
+                    <Box>
+                        <ButtonGroup orientation='vertical' variant='contained'>
+                            <Button onClick = {handleCreateSpeciesOpen}>
+                                Add Species
+                            </Button>
+                            <Button onClick = {handleCreatePropertyOpen}>
+                                Add Property to Species
+                            </Button>
+                        </ButtonGroup>
+                        <ButtonGroup></ButtonGroup>
+                    </Box>
+                    <p></p>
                 </div>
+
+                <div className='M1'>
+                    <div style={{height: "40%"}}></div>
+                    <BottomNavigation 
+                        showLabels
+                    >
+                        <BottomNavigationAction label="Publish" icon={<TaskSharpIcon/>} onClick={handlePublishOpen}></BottomNavigationAction>
+                        <BottomNavigationAction label="Share" icon={<IosShareSharpIcon/>} onClick={handleShareOpen}></BottomNavigationAction>
+                        <BottomNavigationAction label="Get DOI" icon={<InsertLinkSharpIcon/>} onClick={handleDOIOpen}></BottomNavigationAction>
+                    </BottomNavigation>
+                </div>
+
+                <div className="L3">
+                    <ButtonSystemGrid buttonArray={[getSpeciesFromTagMechanism(tagMechanismUuid as string)]} handleClick={handleSpeciesClick} category={'SpeciesFromTagMechanism'} height={'60vh'} cols={1}/>
+                </div>
+
+                <StyledDetailBox>
+                    <p></p>
+                        <RenderProperties properties={[getPropertyiesFromParent(speciesUuid as string)]} />
+                    <p></p>
+                </StyledDetailBox>
+
                 
                 <div>
                     <Modal
@@ -104,24 +247,28 @@ const SpeciesPage = () => {
                             </Button>
                         </Box>
                     </Modal>
+                    <Modal
+                        open={createPropertyOpen}
+                        onClose={handleCreatePropertyClose}
+                    >
+                        <Box sx={style}>
+                            Enter name for new Property Name below.
+                            <TextField id="textField" label="PropertyName" onChange={ e => createPropertyNameRef.current = e.target.value}/>
+                            <p></p>
+                            Enter units for new Property's Units below.
+                            <TextField id="textField" label="PropertyUnits" onChange={ e => createPropertyUnitsRef.current = e.target.value}/>
+                            <p></p>
+                            Enter type for new value's type below.
+                            <TextField id="textField" label="PropertyType" onChange={ e => createPropertyValidationRef.current = e.target.value}/>
+                            <p></p>
+                            Enter value for new Property value below.
+                            <TextField id="textField" label="PropertyValue" onChange={ e => createPropertyVersionValueRef.current = e.target.value}/>
+                            <Button onClick={handleCreatePropertyClick}>
+                                Submit
+                            </Button>
+                        </Box>
+                    </Modal>
                 </div>
-                
-                <div className="L2">
-                    <Button onClick = {handleCreateSpeciesOpen}>
-                        Create Species
-                    </Button>
-                </div>
-
-                <div className="L3">
-                    <ButtonSystemGrid buttonArray={[getSpeciesFromTagMechanism(tagMechanismUuid as string)]} handleClick={handleSpeciesClick} category={'SpeciesFromTagMechanism'} height={'60vh'} cols={1}/>
-                </div>
-
-                <StyledDetailBox>
-                    <p></p>
-                    <ButtonSystemGrid buttonArray={[getSpeciesFromTagMechanism(tagMechanismUuid as string)]} handleClick={handleSpeciesClick} category={'SpeciesFromTagMechanism'} height={'60vh'} cols={1}/>
-                    <p></p>
-                </StyledDetailBox>
-
             </section>
         );
 }
