@@ -326,6 +326,23 @@ namespace ChemistryCafeAPI.Migrations
                     b.ToTable("SpeciesNumericalAttributes");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.SpeciesStringAttribute", b =>
+                {
+                    b.Property<Guid>("SpeciesId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("SerializationKey")
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("SpeciesId", "SerializationKey");
+
+                    b.ToTable("SpeciesStringAttributes");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -578,6 +595,17 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Species");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.SpeciesStringAttribute", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.Species", "Species")
+                        .WithMany("StringAttributes")
+                        .HasForeignKey("SpeciesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Species");
+                });
+
             modelBuilder.Entity("PhaseSpecies", b =>
                 {
                     b.HasOne("ChemistryCafeAPI.Models.Phase", null)
@@ -635,6 +663,8 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("AsReactant");
 
                     b.Navigation("NumericalAttributes");
+
+                    b.Navigation("StringAttributes");
                 });
 #pragma warning restore 612, 618
         }
