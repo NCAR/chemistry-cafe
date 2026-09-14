@@ -22,6 +22,34 @@ namespace ChemistryCafeAPI.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.ArrheniusParameters", b =>
+                {
+                    b.Property<Guid>("ReactionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<double?>("A")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("B")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("C")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("D")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("E")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("Ea")
+                        .HasColumnType("double");
+
+                    b.HasKey("ReactionId");
+
+                    b.ToTable("ArrheniusParameters");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.Family", b =>
                 {
                     b.Property<Guid>("Id")
@@ -374,6 +402,17 @@ namespace ChemistryCafeAPI.Migrations
                     b.ToTable("PhaseSpecies");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.ArrheniusParameters", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
+                        .WithOne("Arrhenius")
+                        .HasForeignKey("ChemistryCafeAPI.Models.ArrheniusParameters", "ReactionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reaction");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.Family", b =>
                 {
                     b.HasOne("ChemistryCafeAPI.Models.User", "Owner")
@@ -604,6 +643,8 @@ namespace ChemistryCafeAPI.Migrations
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.Reaction", b =>
                 {
+                    b.Navigation("Arrhenius");
+
                     b.Navigation("NumericalAttributes");
 
                     b.Navigation("Products");
