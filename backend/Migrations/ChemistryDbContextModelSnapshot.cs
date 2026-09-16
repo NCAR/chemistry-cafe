@@ -356,6 +356,25 @@ namespace ChemistryCafeAPI.Migrations
                     b.ToTable("Species");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.TunnelingParameters", b =>
+                {
+                    b.Property<Guid>("ReactionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<double?>("A")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("B")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("C")
+                        .HasColumnType("double");
+
+                    b.HasKey("ReactionId");
+
+                    b.ToTable("TunnelingParameters");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -608,6 +627,17 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Family");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.TunnelingParameters", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
+                        .WithOne("Tunneling")
+                        .HasForeignKey("ChemistryCafeAPI.Models.TunnelingParameters", "ReactionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reaction");
+                });
+
             modelBuilder.Entity("PhaseSpecies", b =>
                 {
                     b.HasOne("ChemistryCafeAPI.Models.Phase", null)
@@ -652,6 +682,8 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Reactants");
 
                     b.Navigation("StringAttributes");
+
+                    b.Navigation("Tunneling");
                 });
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.Species", b =>
