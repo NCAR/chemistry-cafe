@@ -356,6 +356,40 @@ namespace ChemistryCafeAPI.Migrations
                     b.ToTable("Species");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.TroeParameters", b =>
+                {
+                    b.Property<Guid>("ReactionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<double?>("Fc")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("K0A")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("K0B")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("K0C")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("KinfA")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("KinfB")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("KinfC")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("N")
+                        .HasColumnType("double");
+
+                    b.HasKey("ReactionId");
+
+                    b.ToTable("TroeParameters");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.TunnelingParameters", b =>
                 {
                     b.Property<Guid>("ReactionId")
@@ -627,6 +661,17 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Family");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.TroeParameters", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
+                        .WithOne("Troe")
+                        .HasForeignKey("ChemistryCafeAPI.Models.TroeParameters", "ReactionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reaction");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.TunnelingParameters", b =>
                 {
                     b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
@@ -682,6 +727,8 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Reactants");
 
                     b.Navigation("StringAttributes");
+
+                    b.Navigation("Troe");
 
                     b.Navigation("Tunneling");
                 });
