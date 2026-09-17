@@ -50,6 +50,28 @@ namespace ChemistryCafeAPI.Migrations
                     b.ToTable("ArrheniusParameters");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.BranchedParameters", b =>
+                {
+                    b.Property<Guid>("ReactionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<double?>("A0")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("N")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("X")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("Y")
+                        .HasColumnType("double");
+
+                    b.HasKey("ReactionId");
+
+                    b.ToTable("BranchedParameters");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.Family", b =>
                 {
                     b.Property<Guid>("Id")
@@ -500,6 +522,17 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Reaction");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.BranchedParameters", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
+                        .WithOne("Branched")
+                        .HasForeignKey("ChemistryCafeAPI.Models.BranchedParameters", "ReactionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reaction");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.Family", b =>
                 {
                     b.HasOne("ChemistryCafeAPI.Models.User", "Owner")
@@ -764,6 +797,8 @@ namespace ChemistryCafeAPI.Migrations
             modelBuilder.Entity("ChemistryCafeAPI.Models.Reaction", b =>
                 {
                     b.Navigation("Arrhenius");
+
+                    b.Navigation("Branched");
 
                     b.Navigation("NumericalAttributes");
 
