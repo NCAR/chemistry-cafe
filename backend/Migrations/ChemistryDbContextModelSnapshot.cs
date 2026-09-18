@@ -378,6 +378,37 @@ namespace ChemistryCafeAPI.Migrations
                     b.ToTable("Species");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.TaylorSeriesParameters", b =>
+                {
+                    b.Property<Guid>("ReactionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<double?>("A")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("B")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("C")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("D")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("E")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("Ea")
+                        .HasColumnType("double");
+
+                    b.Property<string>("TaylorCoefficients")
+                        .HasColumnType("longtext");
+
+                    b.HasKey("ReactionId");
+
+                    b.ToTable("TaylorSeriesParameters");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.TernaryChemicalActivationParameters", b =>
                 {
                     b.Property<Guid>("ReactionId")
@@ -728,6 +759,17 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Family");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.TaylorSeriesParameters", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
+                        .WithOne("TaylorSeries")
+                        .HasForeignKey("ChemistryCafeAPI.Models.TaylorSeriesParameters", "ReactionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reaction");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.TernaryChemicalActivationParameters", b =>
                 {
                     b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
@@ -807,6 +849,8 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Reactants");
 
                     b.Navigation("StringAttributes");
+
+                    b.Navigation("TaylorSeries");
 
                     b.Navigation("TernaryChemicalActivation");
 
