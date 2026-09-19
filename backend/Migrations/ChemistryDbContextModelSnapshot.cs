@@ -72,6 +72,19 @@ namespace ChemistryCafeAPI.Migrations
                     b.ToTable("BranchedParameters");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.EmissionParameters", b =>
+                {
+                    b.Property<Guid>("ReactionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<double?>("ScalingFactor")
+                        .HasColumnType("double");
+
+                    b.HasKey("ReactionId");
+
+                    b.ToTable("EmissionParameters");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.Family", b =>
                 {
                     b.Property<Guid>("Id")
@@ -577,6 +590,17 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Reaction");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.EmissionParameters", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
+                        .WithOne("Emission")
+                        .HasForeignKey("ChemistryCafeAPI.Models.EmissionParameters", "ReactionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reaction");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.Family", b =>
                 {
                     b.HasOne("ChemistryCafeAPI.Models.User", "Owner")
@@ -865,6 +889,8 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Arrhenius");
 
                     b.Navigation("Branched");
+
+                    b.Navigation("Emission");
 
                     b.Navigation("NumericalAttributes");
 
