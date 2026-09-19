@@ -579,6 +579,19 @@ namespace ChemistryCafeAPI.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.UserDefinedParameters", b =>
+                {
+                    b.Property<Guid>("ReactionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<double?>("ScalingFactor")
+                        .HasColumnType("double");
+
+                    b.HasKey("ReactionId");
+
+                    b.ToTable("UserDefinedParameters");
+                });
+
             modelBuilder.Entity("PhaseSpecies", b =>
                 {
                     b.Property<Guid>("PhasesId")
@@ -899,6 +912,17 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Reaction");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.UserDefinedParameters", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
+                        .WithOne("UserDefined")
+                        .HasForeignKey("ChemistryCafeAPI.Models.UserDefinedParameters", "ReactionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reaction");
+                });
+
             modelBuilder.Entity("PhaseSpecies", b =>
                 {
                     b.HasOne("ChemistryCafeAPI.Models.Phase", null)
@@ -961,6 +985,8 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Troe");
 
                     b.Navigation("Tunneling");
+
+                    b.Navigation("UserDefined");
                 });
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.Species", b =>
