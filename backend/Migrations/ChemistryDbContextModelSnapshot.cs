@@ -111,6 +111,19 @@ namespace ChemistryCafeAPI.Migrations
                     b.ToTable("Families");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.FirstOrderLossParameters", b =>
+                {
+                    b.Property<Guid>("ReactionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<double?>("ScalingFactor")
+                        .HasColumnType("double");
+
+                    b.HasKey("ReactionId");
+
+                    b.ToTable("FirstOrderLossParameters");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.Mechanism", b =>
                 {
                     b.Property<Guid>("Id")
@@ -612,6 +625,17 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Owner");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.FirstOrderLossParameters", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
+                        .WithOne("FirstOrderLoss")
+                        .HasForeignKey("ChemistryCafeAPI.Models.FirstOrderLossParameters", "ReactionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reaction");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.Mechanism", b =>
                 {
                     b.HasOne("ChemistryCafeAPI.Models.Family", "Family")
@@ -891,6 +915,8 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Branched");
 
                     b.Navigation("Emission");
+
+                    b.Navigation("FirstOrderLoss");
 
                     b.Navigation("NumericalAttributes");
 
