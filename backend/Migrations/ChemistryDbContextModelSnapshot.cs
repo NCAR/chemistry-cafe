@@ -337,39 +337,6 @@ namespace ChemistryCafeAPI.Migrations
                     b.ToTable("Reactions");
                 });
 
-            modelBuilder.Entity("ChemistryCafeAPI.Models.ReactionNumericalAttribute", b =>
-                {
-                    b.Property<Guid>("ReactionId")
-                        .HasColumnType("char(36)");
-
-                    b.Property<string>("SerializationKey")
-                        .HasColumnType("varchar(255)");
-
-                    b.Property<double>("Value")
-                        .HasColumnType("double");
-
-                    b.HasKey("ReactionId", "SerializationKey");
-
-                    b.ToTable("ReactionNumericalAttributes");
-                });
-
-            modelBuilder.Entity("ChemistryCafeAPI.Models.ReactionStringAttribute", b =>
-                {
-                    b.Property<Guid>("ReactionId")
-                        .HasColumnType("char(36)");
-
-                    b.Property<string>("SerializationKey")
-                        .HasColumnType("varchar(255)");
-
-                    b.Property<string>("Value")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.HasKey("ReactionId", "SerializationKey");
-
-                    b.ToTable("ReactionStringAttributes");
-                });
-
             modelBuilder.Entity("ChemistryCafeAPI.Models.Species", b =>
                 {
                     b.Property<Guid>("Id")
@@ -824,28 +791,6 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("GasPhaseSpecies");
                 });
 
-            modelBuilder.Entity("ChemistryCafeAPI.Models.ReactionNumericalAttribute", b =>
-                {
-                    b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
-                        .WithMany("NumericalAttributes")
-                        .HasForeignKey("ReactionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Reaction");
-                });
-
-            modelBuilder.Entity("ChemistryCafeAPI.Models.ReactionStringAttribute", b =>
-                {
-                    b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
-                        .WithMany("StringAttributes")
-                        .HasForeignKey("ReactionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Reaction");
-                });
-
             modelBuilder.Entity("ChemistryCafeAPI.Models.Species", b =>
                 {
                     b.HasOne("ChemistryCafeAPI.Models.Family", "Family")
@@ -966,15 +911,11 @@ namespace ChemistryCafeAPI.Migrations
 
                     b.Navigation("FirstOrderLoss");
 
-                    b.Navigation("NumericalAttributes");
-
                     b.Navigation("Photolysis");
 
                     b.Navigation("Products");
 
                     b.Navigation("Reactants");
-
-                    b.Navigation("StringAttributes");
 
                     b.Navigation("Surface");
 
