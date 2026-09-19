@@ -378,6 +378,19 @@ namespace ChemistryCafeAPI.Migrations
                     b.ToTable("Species");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.SurfaceParameters", b =>
+                {
+                    b.Property<Guid>("ReactionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<double?>("ReactionProbability")
+                        .HasColumnType("double");
+
+                    b.HasKey("ReactionId");
+
+                    b.ToTable("SurfaceParameters");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.TaylorSeriesParameters", b =>
                 {
                     b.Property<Guid>("ReactionId")
@@ -759,6 +772,17 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Family");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.SurfaceParameters", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
+                        .WithOne("Surface")
+                        .HasForeignKey("ChemistryCafeAPI.Models.SurfaceParameters", "ReactionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reaction");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.TaylorSeriesParameters", b =>
                 {
                     b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
@@ -849,6 +873,8 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Reactants");
 
                     b.Navigation("StringAttributes");
+
+                    b.Navigation("Surface");
 
                     b.Navigation("TaylorSeries");
 
