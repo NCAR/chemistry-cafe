@@ -227,6 +227,19 @@ namespace ChemistryCafeAPI.Migrations
                     b.ToTable("Phases");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.PhotolysisParameters", b =>
+                {
+                    b.Property<Guid>("ReactionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<double?>("ScalingFactor")
+                        .HasColumnType("double");
+
+                    b.HasKey("ReactionId");
+
+                    b.ToTable("PhotolysisParameters");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.Product", b =>
                 {
                     b.Property<Guid>("ReactionId")
@@ -703,6 +716,17 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Family");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.PhotolysisParameters", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
+                        .WithOne("Photolysis")
+                        .HasForeignKey("ChemistryCafeAPI.Models.PhotolysisParameters", "ReactionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reaction");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.Product", b =>
                 {
                     b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
@@ -919,6 +943,8 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("FirstOrderLoss");
 
                     b.Navigation("NumericalAttributes");
+
+                    b.Navigation("Photolysis");
 
                     b.Navigation("Products");
 
