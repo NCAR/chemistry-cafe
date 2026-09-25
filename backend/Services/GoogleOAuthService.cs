@@ -53,7 +53,7 @@ namespace ChemistryCafeAPI.Services
                 return null;
             }
 
-            User user = await _userService.SignIn(googleId.Value, emailClaim.Value);
+            User user = await _userService.SignInGoogle(googleId.Value, emailClaim.Value);
 
             Claim nameIdClaim = new Claim(ClaimTypes.NameIdentifier, user.Id.ToString());
 
