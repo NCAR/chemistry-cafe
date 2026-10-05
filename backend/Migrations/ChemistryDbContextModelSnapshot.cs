@@ -545,12 +545,9 @@ namespace ChemistryCafeAPI.Migrations
 
                     b.Property<string>("Username")
                         .IsRequired()
-                        .HasColumnType("varchar(255)");
+                        .HasColumnType("longtext");
 
                     b.HasKey("Id");
-
-                    b.HasIndex(new[] { "Username" }, "idx_users_username")
-                        .IsUnique();
 
                     b.ToTable("Users");
                 });
