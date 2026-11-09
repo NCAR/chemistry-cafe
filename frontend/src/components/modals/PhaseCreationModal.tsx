@@ -7,6 +7,7 @@ import {
   PhaseSpeciesValues,
 } from "../familyEditor/PhaseSpeciesTable";
 import { modalStyle } from "./modalStyle";
+import { OtherPropertiesField } from "./OtherPropertiesField";
 
 type PhaseCreationModalProps = {
   open: boolean;
@@ -17,6 +18,7 @@ type PhaseCreationModalProps = {
     speciesIds: UUID[],
     diffusionCoefficients: Record<UUID, number>,
     densities: Record<UUID, number>,
+    otherProperties?: Phase["otherProperties"],
   ) => void;
   phase?: Phase;
   species: Species[];
@@ -46,6 +48,8 @@ export const PhaseCreationModal = ({
     diffusionCoefficients: {},
     densities: {},
   });
+  const [otherProperties, setOtherProperties] =
+    useState<Phase["otherProperties"]>();
 
   useEffect(() => {
     if (open) {
@@ -56,6 +60,7 @@ export const PhaseCreationModal = ({
         diffusionCoefficients: { ...phase?.diffusionCoefficients },
         densities: { ...phase?.densities },
       });
+      setOtherProperties(phase?.otherProperties);
       setNameError(false);
     }
   }, [open, phase]);
@@ -75,6 +80,7 @@ export const PhaseCreationModal = ({
       selectedSpeciesIds,
       valuesOf(values.diffusionCoefficients, members),
       valuesOf(values.densities, members),
+      otherProperties,
     );
   };
 
@@ -141,6 +147,11 @@ export const PhaseCreationModal = ({
                 densities: set(current.densities, density),
               }));
             }}
+          />
+          <OtherPropertiesField
+            noun="phase"
+            properties={otherProperties}
+            onChange={setOtherProperties}
           />
         </Box>
         <Box
