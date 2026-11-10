@@ -13,12 +13,15 @@ import {
   countOf,
   DeleteSelectedButton,
   EditSelectedButton,
+  HistorySelectedButton,
 } from "./SelectionButtons";
+import { EntityHistoryModal } from "../modals/EntityHistoryModal";
 
 export const SpeciesView = ({ family, updateFamily, readOnly }: ViewProps) => {
   const { byItem } = useFamilyValidation();
   const [speciesEditorOpen, setSpeciesEditorOpen] = useState<boolean>(false);
   const [selectedSpecies, setSelectedSpecies] = useState<Species>();
+  const [historySpecies, setHistorySpecies] = useState<Species | null>(null);
 
   const handleSpeciesRowUpdate = (updatedSpecies: Species) => {
     updateFamily(applySpeciesRowUpdate(family, updatedSpecies));
@@ -122,29 +125,47 @@ export const SpeciesView = ({ family, updateFamily, readOnly }: ViewProps) => {
         issues={byItem}
         species={family.species}
         selectionActions={
-          readOnly
+          readOnly && !family.isInDatabase
             ? undefined
             : (ids, clearSelection) => (
                 <>
-                  <EditSelectedButton
-                    testId="edit-species-button"
-                    disabled={ids.length !== 1}
-                    onClick={() => {
-                      setSelectedSpecies(
-                        family.species.find((element) => element.id === ids[0]),
-                      );
-                      setSpeciesEditorOpen(true);
-                    }}
-                  />
-                  <DeleteSelectedButton
-                    testId="delete-species-button"
-                    disabled={ids.length === 0}
-                    message={`This deletes ${countOf(ids.length, "species", "species")} from the family, its phases, its mechanisms, and its reactions.`}
-                    onDelete={() => {
-                      removeSpecies(ids);
-                      clearSelection();
-                    }}
-                  />
+                  {!readOnly && (
+                    <EditSelectedButton
+                      testId="edit-species-button"
+                      disabled={ids.length !== 1}
+                      onClick={() => {
+                        setSelectedSpecies(
+                          family.species.find(
+                            (element) => element.id === ids[0],
+                          ),
+                        );
+                        setSpeciesEditorOpen(true);
+                      }}
+                    />
+                  )}
+                  {family.isInDatabase && (
+                    <HistorySelectedButton
+                      testId="history-species-button"
+                      disabled={ids.length !== 1}
+                      onClick={() => {
+                        const sp = family.species.find(
+                          (element) => element.id === ids[0],
+                        );
+                        if (sp) setHistorySpecies(sp);
+                      }}
+                    />
+                  )}
+                  {!readOnly && (
+                    <DeleteSelectedButton
+                      testId="delete-species-button"
+                      disabled={ids.length === 0}
+                      message={`This deletes ${countOf(ids.length, "species", "species")} from the family, its phases, its mechanisms, and its reactions.`}
+                      onDelete={() => {
+                        removeSpecies(ids);
+                        clearSelection();
+                      }}
+                    />
+                  )}
                 </>
               )
         }
@@ -160,6 +181,17 @@ export const SpeciesView = ({ family, updateFamily, readOnly }: ViewProps) => {
         onUpdate={updateSpecies}
         species={selectedSpecies}
       />
+      {historySpecies && (
+        <EntityHistoryModal
+          open={Boolean(historySpecies)}
+          onClose={() => setHistorySpecies(null)}
+          familyId={family.id}
+          targetType="Species"
+          targetId={historySpecies.id}
+          targetName={historySpecies.name}
+          family={family}
+        />
+      )}
     </Box>
   );
 };
