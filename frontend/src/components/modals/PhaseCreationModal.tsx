@@ -7,7 +7,7 @@ import {
   PhaseSpeciesValues,
 } from "../familyEditor/PhaseSpeciesTable";
 import { modalStyle } from "./modalStyle";
-import { OtherPropertiesField } from "./OtherPropertiesField";
+import { OtherPropertiesField } from "../OtherPropertiesField";
 
 type PhaseCreationModalProps = {
   open: boolean;
