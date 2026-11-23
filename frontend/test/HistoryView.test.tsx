@@ -100,8 +100,10 @@ describe("HistoryView", () => {
       expect(screen.getByText("bob")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("O3")).toBeInTheDocument();
-    expect(screen.getByText("O3 -> O2 + O")).toBeInTheDocument();
+    expect(screen.getByText("1 species added")).toBeInTheDocument();
+    expect(screen.getByText("+ O3")).toBeInTheDocument();
+    expect(screen.getByText("1 reaction added")).toBeInTheDocument();
+    expect(screen.getByText("+ O3 -> O2 + O")).toBeInTheDocument();
     expect(screen.getByText("+2 Added")).toBeInTheDocument();
   });
 
@@ -135,15 +137,15 @@ describe("HistoryView", () => {
     render(<HistoryView family={mockFamily} />);
 
     await waitFor(() => {
-      expect(screen.getByText("O3")).toBeInTheDocument();
+      expect(screen.getByText("+ O3")).toBeInTheDocument();
     });
 
     const searchInput = screen.getByPlaceholderText(/e.g. O3, rate constant/i);
     fireEvent.change(searchInput, { target: { value: "reaction" } });
 
     await waitFor(() => {
-      expect(screen.getByText("O3 -> O2 + O")).toBeInTheDocument();
-      expect(screen.queryByText("O3")).not.toBeInTheDocument();
+      expect(screen.getByText("+ O3 -> O2 + O")).toBeInTheDocument();
+      expect(screen.queryByText("+ O3")).not.toBeInTheDocument();
     });
   });
 
@@ -153,7 +155,7 @@ describe("HistoryView", () => {
     render(<HistoryView family={mockFamily} />);
 
     await waitFor(() => {
-      expect(screen.getByText("O3")).toBeInTheDocument();
+      expect(screen.getByText("+ O3")).toBeInTheDocument();
     });
 
     const refreshButton = screen.getByRole("button", { name: /refresh/i });
@@ -244,6 +246,218 @@ describe("HistoryView", () => {
     // Should NOT show raw GUIDs in the document text
     expect(screen.queryByText(/rx-new/)).not.toBeInTheDocument();
     expect(screen.queryByText(/rx-old/)).not.toBeInTheDocument();
+  });
+
+  it("allows collapsing and re-expanding the first default-expanded items via the chevron button", async () => {
+    vi.mocked(GetMethods.getFamilyHistory).mockResolvedValue(mockChangeSets);
+
+    render(<HistoryView family={mockFamily} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("+ O3")).toBeInTheDocument();
+    });
+
+    // Both of the first two change sets are expanded by default
+    const collapseButtons = screen.getAllByRole("button", { name: /collapse change set/i });
+    expect(collapseButtons).toHaveLength(2);
+    expect(collapseButtons[0]).toHaveAttribute("aria-expanded", "true");
+
+    // Clicking the chevron IconButton should collapse (not double-toggle back open)
+    fireEvent.click(collapseButtons[0]);
+
+    await waitFor(() => {
+      const expandButtons = screen.getAllByRole("button", { name: /expand change set/i });
+      expect(expandButtons).toHaveLength(1);
+      expect(expandButtons[0]).toHaveAttribute("aria-expanded", "false");
+    });
+
+    // Clicking the chevron again should re-expand
+    fireEvent.click(screen.getByRole("button", { name: /expand change set/i }));
+
+    await waitFor(() => {
+      expect(screen.getAllByRole("button", { name: /collapse change set/i })).toHaveLength(2);
+      expect(screen.getByText("+ O3")).toBeInTheDocument();
+    });
+  });
+
+  it("consolidates multiple added species and reactions in the same save", async () => {
+    const bulkSpeciesEntries = Array.from({ length: 22 }, (_, i) => ({
+      id: `sp-entry-${i}` as UUID,
+      changeSetId: "cs-bulk" as UUID,
+      targetType: "Species" as const,
+      targetId: `sp-${i}` as UUID,
+      targetName: `SP_${i + 1}`,
+      action: "Added" as const,
+      before: null,
+      after: JSON.stringify({ name: `SP_${i + 1}` }),
+    }));
+
+    const bulkReactionEntries = [
+      {
+        id: "rx-entry-1" as UUID,
+        changeSetId: "cs-bulk" as UUID,
+        targetType: "Reaction" as const,
+        targetId: "rx-1" as UUID,
+        targetName: "R1",
+        action: "Added" as const,
+        before: null,
+        after: JSON.stringify({
+          name: "R1",
+          reactants: [{ speciesId: "sp-0", coefficient: 1 }],
+          products: [{ speciesId: "sp-1", coefficient: 1 }],
+        }),
+      },
+      {
+        id: "rx-entry-2" as UUID,
+        changeSetId: "cs-bulk" as UUID,
+        targetType: "Reaction" as const,
+        targetId: "rx-2" as UUID,
+        targetName: "R2",
+        action: "Added" as const,
+        before: null,
+        after: JSON.stringify({
+          name: "R2",
+          reactants: [{ speciesId: "sp-1", coefficient: 1 }],
+          products: [{ speciesId: "sp-2", coefficient: 1 }],
+        }),
+      },
+    ];
+
+    const bulkChangeSet: ChangeSet[] = [
+      {
+        id: "cs-bulk" as UUID,
+        familyId,
+        userId: "u-1" as UUID,
+        timestamp: "2026-11-10T14:00:00Z",
+        note: "Bulk import",
+        user: { id: "u-1" as UUID, username: "alice", role: "none" },
+        entries: [...bulkSpeciesEntries, ...bulkReactionEntries],
+      },
+    ];
+
+    vi.mocked(GetMethods.getFamilyHistory).mockResolvedValue(bulkChangeSet);
+
+    render(<HistoryView family={mockFamily} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("22 species added")).toBeInTheDocument();
+      expect(screen.getByText("2 reactions added")).toBeInTheDocument();
+    });
+
+    // First 20 species are shown initially, remaining 2 hidden behind "Show all (22)"
+    expect(screen.getByText("+ SP_1")).toBeInTheDocument();
+    expect(screen.getByText("+ SP_20")).toBeInTheDocument();
+    expect(screen.queryByText("+ SP_21")).not.toBeInTheDocument();
+
+    // Consolidated reactions show names and equations
+    expect(screen.getByText("+ R1")).toBeInTheDocument();
+    expect(screen.getByText("+ R2")).toBeInTheDocument();
+
+    // Expanding shows the rest of the species
+    fireEvent.click(screen.getByRole("button", { name: /show all \(22\)/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("+ SP_21")).toBeInTheDocument();
+      expect(screen.getByText("+ SP_22")).toBeInTheDocument();
+    });
+  });
+
+  it("does not display reaction GUIDs when reactions have no name", async () => {
+    const rxnGuid1 = "11111111-2222-3333-4444-555555555555" as UUID;
+    const rxnGuid2 = "66666666-7777-8888-9999-aaaaaaaaaaaa" as UUID;
+    const sp1 = "00000000-0000-0000-0000-000000000101" as UUID;
+    const sp2 = "00000000-0000-0000-0000-000000000102" as UUID;
+
+    const familyWithSpecies: Family = {
+      ...mockFamily,
+      species: [
+        { id: sp1, name: "O3", description: "" },
+        { id: sp2, name: "O2", description: "" },
+      ],
+    };
+
+    const unnamedReactionChangeSets: ChangeSet[] = [
+      {
+        id: "cs-unnamed-bulk" as UUID,
+        familyId,
+        userId: "u-1" as UUID,
+        timestamp: "2026-11-10T15:00:00Z",
+        user: { id: "u-1" as UUID, username: "alice", role: "none" },
+        entries: [
+          {
+            id: "e-u1" as UUID,
+            changeSetId: "cs-unnamed-bulk" as UUID,
+            targetType: "Reaction",
+            targetId: rxnGuid1,
+            targetName: "",
+            action: "Added",
+            before: null,
+            after: JSON.stringify({
+              name: "",
+              reactants: [{ speciesId: sp1, coefficient: 1 }],
+              products: [{ speciesId: sp2, coefficient: 1 }],
+            }),
+          },
+          {
+            id: "e-u2" as UUID,
+            changeSetId: "cs-unnamed-bulk" as UUID,
+            targetType: "Reaction",
+            targetId: rxnGuid2,
+            targetName: "",
+            action: "Added",
+            before: null,
+            after: JSON.stringify({
+              name: "",
+              reactants: [{ speciesId: sp2, coefficient: 1 }],
+              products: [{ speciesId: sp1, coefficient: 1 }],
+            }),
+          },
+        ],
+      },
+      {
+        id: "cs-unnamed-single" as UUID,
+        familyId,
+        userId: "u-1" as UUID,
+        timestamp: "2026-11-10T16:00:00Z",
+        user: { id: "u-1" as UUID, username: "alice", role: "none" },
+        entries: [
+          {
+            id: "e-u3" as UUID,
+            changeSetId: "cs-unnamed-single" as UUID,
+            targetType: "Reaction",
+            targetId: rxnGuid1,
+            targetName: "",
+            action: "Updated",
+            before: JSON.stringify({
+              name: "",
+              description: "old",
+              reactants: [{ speciesId: sp1, coefficient: 1 }],
+              products: [{ speciesId: sp2, coefficient: 1 }],
+            }),
+            after: JSON.stringify({
+              name: "",
+              description: "new",
+              reactants: [{ speciesId: sp1, coefficient: 1 }],
+              products: [{ speciesId: sp2, coefficient: 1 }],
+            }),
+          },
+        ],
+      },
+    ];
+
+    vi.mocked(GetMethods.getFamilyHistory).mockResolvedValue(unnamedReactionChangeSets);
+
+    render(<HistoryView family={familyWithSpecies} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("2 reactions added")).toBeInTheDocument();
+      expect(screen.getAllByText(/→/).length).toBeGreaterThanOrEqual(3);
+    });
+
+    expect(screen.queryByText(new RegExp(rxnGuid1, "i"))).not.toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(rxnGuid2, "i"))).not.toBeInTheDocument();
+    expect(screen.queryByText(/11111111/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/66666666/i)).not.toBeInTheDocument();
   });
 });
 

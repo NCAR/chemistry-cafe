@@ -6,10 +6,11 @@ import {
   formatFieldLabel,
   formatFieldValue,
   formatLocalDateTime,
+  groupChangeEntries,
   isIdOrInternalKey,
   isUuidString,
 } from "../src/helpers/historyFormatting";
-import { ChangeSet, Family } from "../src/types/chemistryModels";
+import { ChangeEntry, ChangeSet, Family } from "../src/types/chemistryModels";
 import { UUID } from "crypto";
 
 describe("historyFormatting helper", () => {
@@ -171,6 +172,77 @@ describe("historyFormatting helper", () => {
       expect(resolve("ph-1")).toBe("Gas Phase");
       expect(resolve("sp-deleted")).toBe("Old Deleted Species");
       expect(resolve("unknown-id")).toBe("Item (unknown-)");
+    });
+  });
+
+  describe("groupChangeEntries", () => {
+    const makeEntry = (
+      id: string,
+      targetType: ChangeEntry["targetType"],
+      action: ChangeEntry["action"],
+      targetName: string,
+    ): ChangeEntry => ({
+      id: id as UUID,
+      changeSetId: "cs-1" as UUID,
+      targetType,
+      targetId: `${id}-target` as UUID,
+      targetName,
+      action,
+    });
+
+    it("groups single added species and reactions consistently", () => {
+      const entries: ChangeEntry[] = [
+        makeEntry("e1", "Species", "Added", "O3"),
+        makeEntry("e2", "Reaction", "Added", "R1"),
+      ];
+
+      const grouped = groupChangeEntries(entries);
+      expect(grouped).toHaveLength(2);
+      expect(grouped[0]).toEqual({
+        kind: "group",
+        key: "Species:Added",
+        targetType: "Species",
+        action: "Added",
+        entries: [entries[0]],
+      });
+      expect(grouped[1]).toEqual({
+        kind: "group",
+        key: "Reaction:Added",
+        targetType: "Reaction",
+        action: "Added",
+        entries: [entries[1]],
+      });
+    });
+
+    it("consolidates multiple added species and reactions while keeping updated entries separate", () => {
+      const entries: ChangeEntry[] = [
+        makeEntry("e1", "Family", "Updated", "My Family"),
+        makeEntry("e2", "Species", "Added", "O3"),
+        makeEntry("e3", "Species", "Added", "O2"),
+        makeEntry("e4", "Reaction", "Added", "R1"),
+        makeEntry("e5", "Species", "Updated", "NO"),
+        makeEntry("e6", "Reaction", "Added", "R2"),
+        makeEntry("e7", "Species", "Added", "NO2"),
+      ];
+
+      const grouped = groupChangeEntries(entries);
+      expect(grouped).toHaveLength(4);
+      expect(grouped[0]).toEqual({ kind: "single", entry: entries[0] });
+      expect(grouped[1]).toEqual({
+        kind: "group",
+        key: "Species:Added",
+        targetType: "Species",
+        action: "Added",
+        entries: [entries[1], entries[2], entries[6]],
+      });
+      expect(grouped[2]).toEqual({
+        kind: "group",
+        key: "Reaction:Added",
+        targetType: "Reaction",
+        action: "Added",
+        entries: [entries[3], entries[5]],
+      });
+      expect(grouped[3]).toEqual({ kind: "single", entry: entries[4] });
     });
   });
 });
