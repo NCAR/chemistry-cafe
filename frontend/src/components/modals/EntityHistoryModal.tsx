@@ -181,27 +181,42 @@ const StructuralChangesView: React.FC<{
           >
             Reactions Added:
           </Typography>
-          {structural.addedReactions.map((item) => (
-            <Chip
-              key={item.id}
-              label={
-                <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
-                  <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
-                    + {item.name}
-                  </Typography>
-                  {item.reaction && (
-                    <Typography component="span" variant="body2" sx={{ color: "text.primary", fontSize: "0.8rem" }}>
-                      (<EquationText reaction={item.reaction} species={allSpecies} />)
-                    </Typography>
-                  )}
-                </Box>
-              }
-              size="small"
-              color="success"
-              variant="outlined"
-              sx={{ height: "auto", py: 0.4, px: 0.2 }}
-            />
-          ))}
+          {structural.addedReactions.map((item) => {
+            const displayName = (item.name || item.reaction?.name || "").trim();
+            return (
+              <Chip
+                key={item.id}
+                label={
+                  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
+                    {displayName ? (
+                      <>
+                        <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
+                          + {displayName}
+                        </Typography>
+                        {item.reaction && (
+                          <Typography component="span" variant="body2" sx={{ color: "text.primary", fontSize: "0.8rem" }}>
+                            (<EquationText reaction={item.reaction} species={allSpecies} />)
+                          </Typography>
+                        )}
+                      </>
+                    ) : item.reaction ? (
+                      <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
+                        + <EquationText reaction={item.reaction} species={allSpecies} />
+                      </Typography>
+                    ) : (
+                      <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
+                        + Unnamed reaction
+                      </Typography>
+                    )}
+                  </Box>
+                }
+                size="small"
+                color="success"
+                variant="outlined"
+                sx={{ height: "auto", py: 0.4, px: 0.2 }}
+              />
+            );
+          })}
         </Box>
       )}
 
@@ -214,27 +229,42 @@ const StructuralChangesView: React.FC<{
           >
             Reactions Removed:
           </Typography>
-          {structural.removedReactions.map((item) => (
-            <Chip
-              key={item.id}
-              label={
-                <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
-                  <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
-                    - {item.name}
-                  </Typography>
-                  {item.reaction && (
-                    <Typography component="span" variant="body2" sx={{ color: "text.primary", fontSize: "0.8rem" }}>
-                      (<EquationText reaction={item.reaction} species={allSpecies} />)
-                    </Typography>
-                  )}
-                </Box>
-              }
-              size="small"
-              color="error"
-              variant="outlined"
-              sx={{ height: "auto", py: 0.4, px: 0.2 }}
-            />
-          ))}
+          {structural.removedReactions.map((item) => {
+            const displayName = (item.name || item.reaction?.name || "").trim();
+            return (
+              <Chip
+                key={item.id}
+                label={
+                  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
+                    {displayName ? (
+                      <>
+                        <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
+                          - {displayName}
+                        </Typography>
+                        {item.reaction && (
+                          <Typography component="span" variant="body2" sx={{ color: "text.primary", fontSize: "0.8rem" }}>
+                            (<EquationText reaction={item.reaction} species={allSpecies} />)
+                          </Typography>
+                        )}
+                      </>
+                    ) : item.reaction ? (
+                      <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
+                        - <EquationText reaction={item.reaction} species={allSpecies} />
+                      </Typography>
+                    ) : (
+                      <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
+                        - Unnamed reaction
+                      </Typography>
+                    )}
+                  </Box>
+                }
+                size="small"
+                color="error"
+                variant="outlined"
+                sx={{ height: "auto", py: 0.4, px: 0.2 }}
+              />
+            );
+          })}
         </Box>
       )}
 
@@ -376,12 +406,19 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
     return reactionResolver(targetId);
   }, [targetType, targetId, reactionResolver]);
 
+  const headerDisplayName =
+    targetType === "Reaction"
+      ? (targetName || currentReaction?.name || "").trim()
+      : targetName;
+
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle sx={{ pb: 1 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
           <Typography variant="h6" component="div">
-            History: {targetType} &quot;{targetName}&quot;
+            {headerDisplayName
+              ? `History: ${targetType} "${headerDisplayName}"`
+              : `History: ${targetType}`}
           </Typography>
           {targetType === "Reaction" && currentReaction && (
             <Typography
@@ -389,7 +426,11 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
               variant="body1"
               sx={{ color: "text.secondary", fontWeight: 500 }}
             >
-              (<EquationText reaction={currentReaction} species={allSpecies} />)
+              {headerDisplayName ? (
+                <>(<EquationText reaction={currentReaction} species={allSpecies} />)</>
+              ) : (
+                <EquationText reaction={currentReaction} species={allSpecies} />
+              )}
             </Typography>
           )}
         </Box>
@@ -495,6 +536,11 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
                       }
                     }
 
+                    const entryDisplayName =
+                      entry.targetType === "Reaction"
+                        ? (entry.targetName || entryReaction?.name || "").trim()
+                        : entry.targetName;
+
                     return (
                       <Box key={entry.id} sx={{ mt: 1 }}>
                         <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5, flexWrap: "wrap" }}>
@@ -504,21 +550,39 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
                             color={actionColor(entry.action)}
                             sx={{ fontWeight: 600, height: 22, fontSize: "0.75rem" }}
                           />
-                          <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                            {entry.targetName}
-                          </Typography>
-                          {entry.targetType === "Reaction" && entryReaction && (
-                            <Typography
-                              component="span"
-                              variant="body2"
-                              sx={{
-                                color: "text.secondary",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: 0.5,
-                              }}
-                            >
-                              — <EquationText reaction={entryReaction} species={allSpecies} />
+                          {entry.targetType === "Reaction" ? (
+                            entryDisplayName ? (
+                              <>
+                                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                  {entryDisplayName}
+                                </Typography>
+                                {entryReaction && (
+                                  <Typography
+                                    component="span"
+                                    variant="body2"
+                                    sx={{
+                                      color: "text.secondary",
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      gap: 0.5,
+                                    }}
+                                  >
+                                    — <EquationText reaction={entryReaction} species={allSpecies} />
+                                  </Typography>
+                                )}
+                              </>
+                            ) : entryReaction ? (
+                              <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                <EquationText reaction={entryReaction} species={allSpecies} />
+                              </Typography>
+                            ) : (
+                              <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                Unnamed reaction
+                              </Typography>
+                            )
+                          ) : (
+                            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                              {entry.targetName}
                             </Typography>
                           )}
                         </Box>

@@ -30,6 +30,7 @@ import {
   ChangeAction,
   ChangeSet,
   Family,
+  Reaction,
   Species,
 } from "../../types/chemistryModels";
 import { getFamilyHistory } from "../../API/API_GetMethods";
@@ -37,10 +38,12 @@ import {
   areReactionEquationsDifferent,
   computePropertyDiffs,
   computeStructuralChanges,
+  ConsolidatedEntryGroup,
   createEntityNameResolver,
   createReactionResolver,
   formatLocalDateTime,
   getAllAvailableSpecies,
+  groupChangeEntries,
   parseReactionFromJson,
   PropertyDiffRow,
   StructuralChanges,
@@ -186,27 +189,42 @@ const StructuralChangesView: React.FC<{
           >
             Reactions Added:
           </Typography>
-          {structural.addedReactions.map((item) => (
-            <Chip
-              key={item.id}
-              label={
-                <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
-                  <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
-                    + {item.name}
-                  </Typography>
-                  {item.reaction && (
-                    <Typography component="span" variant="body2" sx={{ color: "text.primary", fontSize: "0.8rem" }}>
-                      (<EquationText reaction={item.reaction} species={allSpecies} />)
-                    </Typography>
-                  )}
-                </Box>
-              }
-              size="small"
-              color="success"
-              variant="outlined"
-              sx={{ height: "auto", py: 0.4, px: 0.2 }}
-            />
-          ))}
+          {structural.addedReactions.map((item) => {
+            const displayName = (item.name || item.reaction?.name || "").trim();
+            return (
+              <Chip
+                key={item.id}
+                label={
+                  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
+                    {displayName ? (
+                      <>
+                        <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
+                          + {displayName}
+                        </Typography>
+                        {item.reaction && (
+                          <Typography component="span" variant="body2" sx={{ color: "text.primary", fontSize: "0.8rem" }}>
+                            (<EquationText reaction={item.reaction} species={allSpecies} />)
+                          </Typography>
+                        )}
+                      </>
+                    ) : item.reaction ? (
+                      <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
+                        + <EquationText reaction={item.reaction} species={allSpecies} />
+                      </Typography>
+                    ) : (
+                      <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
+                        + Unnamed reaction
+                      </Typography>
+                    )}
+                  </Box>
+                }
+                size="small"
+                color="success"
+                variant="outlined"
+                sx={{ height: "auto", py: 0.4, px: 0.2 }}
+              />
+            );
+          })}
         </Box>
       )}
 
@@ -219,27 +237,42 @@ const StructuralChangesView: React.FC<{
           >
             Reactions Removed:
           </Typography>
-          {structural.removedReactions.map((item) => (
-            <Chip
-              key={item.id}
-              label={
-                <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
-                  <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
-                    - {item.name}
-                  </Typography>
-                  {item.reaction && (
-                    <Typography component="span" variant="body2" sx={{ color: "text.primary", fontSize: "0.8rem" }}>
-                      (<EquationText reaction={item.reaction} species={allSpecies} />)
-                    </Typography>
-                  )}
-                </Box>
-              }
-              size="small"
-              color="error"
-              variant="outlined"
-              sx={{ height: "auto", py: 0.4, px: 0.2 }}
-            />
-          ))}
+          {structural.removedReactions.map((item) => {
+            const displayName = (item.name || item.reaction?.name || "").trim();
+            return (
+              <Chip
+                key={item.id}
+                label={
+                  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
+                    {displayName ? (
+                      <>
+                        <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
+                          - {displayName}
+                        </Typography>
+                        {item.reaction && (
+                          <Typography component="span" variant="body2" sx={{ color: "text.primary", fontSize: "0.8rem" }}>
+                            (<EquationText reaction={item.reaction} species={allSpecies} />)
+                          </Typography>
+                        )}
+                      </>
+                    ) : item.reaction ? (
+                      <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
+                        - <EquationText reaction={item.reaction} species={allSpecies} />
+                      </Typography>
+                    ) : (
+                      <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
+                        - Unnamed reaction
+                      </Typography>
+                    )}
+                  </Box>
+                }
+                size="small"
+                color="error"
+                variant="outlined"
+                sx={{ height: "auto", py: 0.4, px: 0.2 }}
+              />
+            );
+          })}
         </Box>
       )}
 
@@ -330,6 +363,166 @@ const StructuralChangesView: React.FC<{
           ))}
         </Box>
       )}
+    </Box>
+  );
+};
+
+/**
+ * Compact card consolidating multiple Added or Deleted Species/Reactions in the same save.
+ */
+const ConsolidatedEntriesCard: React.FC<{
+  group: ConsolidatedEntryGroup;
+  allSpecies: Species[];
+  reactionResolver: (id: string) => Reaction | null;
+}> = ({ group, allSpecies, reactionResolver }) => {
+  const [showAll, setShowAll] = useState(false);
+  const previewLimit = group.targetType === "Species" ? 20 : 12;
+  const hasMore = group.entries.length > previewLimit;
+  const visibleEntries =
+    showAll || !hasMore ? group.entries : group.entries.slice(0, previewLimit);
+
+  const color = actionColor(group.action);
+  const prefix = group.action === "Added" ? "+" : "-";
+  const noun =
+    group.targetType === "Species"
+      ? "species"
+      : group.entries.length === 1
+        ? "reaction"
+        : "reactions";
+  const verb = group.action === "Added" ? "added" : "deleted";
+
+  return (
+    <Box
+      sx={{
+        p: 1.5,
+        borderRadius: 1.5,
+        border: "1px solid",
+        borderColor: "divider",
+        bgcolor: "background.paper",
+      }}
+    >
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 1,
+          mb: 1,
+        }}
+      >
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+          <Chip
+            label={group.targetType}
+            size="small"
+            variant="outlined"
+            sx={{ fontWeight: 600, height: 22, fontSize: "0.75rem" }}
+          />
+          <Chip
+            label={group.action}
+            size="small"
+            color={color}
+            sx={{ fontWeight: 600, height: 22, fontSize: "0.75rem" }}
+          />
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {group.entries.length} {noun} {verb}
+          </Typography>
+        </Box>
+
+        {hasMore && (
+          <Button
+            size="small"
+            variant="text"
+            onClick={() => setShowAll((prev) => !prev)}
+            sx={{ textTransform: "none", py: 0, minHeight: 24, fontSize: "0.78rem" }}
+          >
+            {showAll ? "Show fewer" : `Show all (${group.entries.length})`}
+          </Button>
+        )}
+      </Box>
+
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+        {visibleEntries.map((entry) => {
+          if (group.targetType === "Reaction") {
+            const reaction =
+              reactionResolver(entry.targetId) ||
+              parseReactionFromJson(entry.after || entry.before);
+            const displayName = (entry.targetName || reaction?.name || "").trim();
+            return (
+              <Chip
+                key={entry.id}
+                label={
+                  <Box
+                    component="span"
+                    sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}
+                  >
+                    {displayName ? (
+                      <>
+                        <Typography
+                          component="span"
+                          variant="body2"
+                          sx={{ fontWeight: 600, fontSize: "0.78rem" }}
+                        >
+                          {prefix} {displayName}
+                        </Typography>
+                        {reaction && (
+                          <Typography
+                            component="span"
+                            variant="body2"
+                            sx={{ color: "text.primary", fontSize: "0.78rem" }}
+                          >
+                            (<EquationText reaction={reaction} species={allSpecies} />)
+                          </Typography>
+                        )}
+                      </>
+                    ) : reaction ? (
+                      <Typography
+                        component="span"
+                        variant="body2"
+                        sx={{ fontWeight: 600, fontSize: "0.78rem" }}
+                      >
+                        {prefix} <EquationText reaction={reaction} species={allSpecies} />
+                      </Typography>
+                    ) : (
+                      <Typography
+                        component="span"
+                        variant="body2"
+                        sx={{ fontWeight: 600, fontSize: "0.78rem" }}
+                      >
+                        {prefix} Unnamed reaction
+                      </Typography>
+                    )}
+                  </Box>
+                }
+                size="small"
+                color={color}
+                variant="outlined"
+                sx={{ height: "auto", py: 0.3, px: 0.2 }}
+              />
+            );
+          }
+
+          return (
+            <Chip
+              key={entry.id}
+              label={`${prefix} ${entry.targetName}`}
+              size="small"
+              color={color}
+              variant="outlined"
+              sx={{ fontSize: "0.78rem", height: 24 }}
+            />
+          );
+        })}
+        {hasMore && !showAll && (
+          <Chip
+            label={`+${group.entries.length - previewLimit} more`}
+            size="small"
+            variant="outlined"
+            onClick={() => setShowAll(true)}
+            sx={{ fontSize: "0.75rem", height: 24, cursor: "pointer" }}
+          />
+        )}
+      </Box>
     </Box>
   );
 };
@@ -568,7 +761,15 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
                           sx={{ height: 22, fontSize: "0.75rem", fontWeight: 600 }}
                         />
                       )}
-                      <IconButton size="small" onClick={() => toggleExpand(cs.id)}>
+                      <IconButton
+                        size="small"
+                        aria-label={isExpanded ? "Collapse change set" : "Expand change set"}
+                        aria-expanded={isExpanded}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleExpand(cs.id);
+                        }}
+                      >
                         {isExpanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                       </IconButton>
                     </Box>
@@ -592,9 +793,21 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
                 </Box>
 
                 {/* Change Entries */}
-                <Collapse in={isExpanded}>
+                <Collapse in={isExpanded} unmountOnExit>
                   <Box sx={{ p: 2, display: "flex", flexDirection: "column", gap: 2 }}>
-                    {cs.entries.map((entry) => {
+                    {groupChangeEntries(cs.entries).map((item) => {
+                      if (item.kind === "group") {
+                        return (
+                          <ConsolidatedEntriesCard
+                            key={`${cs.id}-${item.key}`}
+                            group={item}
+                            allSpecies={allSpecies}
+                            reactionResolver={reactionResolver}
+                          />
+                        );
+                      }
+
+                      const { entry } = item;
                       const structural = computeStructuralChanges(
                         entry.targetType,
                         entry.before,
@@ -635,6 +848,11 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
                         }
                       }
 
+                      const reactionDisplayName =
+                        entry.targetType === "Reaction"
+                          ? (entry.targetName || currentReaction?.name || "").trim()
+                          : entry.targetName;
+
                       return (
                         <Box
                           key={entry.id}
@@ -667,21 +885,39 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
                               color={actionColor(entry.action)}
                               sx={{ fontWeight: 600, height: 22, fontSize: "0.75rem" }}
                             />
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                              {entry.targetName}
-                            </Typography>
-                            {entry.targetType === "Reaction" && currentReaction && (
-                              <Typography
-                                component="span"
-                                variant="body2"
-                                sx={{
-                                  color: "text.secondary",
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: 0.5,
-                                }}
-                              >
-                                — <EquationText reaction={currentReaction} species={allSpecies} />
+                            {entry.targetType === "Reaction" ? (
+                              reactionDisplayName ? (
+                                <>
+                                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                    {reactionDisplayName}
+                                  </Typography>
+                                  {currentReaction && (
+                                    <Typography
+                                      component="span"
+                                      variant="body2"
+                                      sx={{
+                                        color: "text.secondary",
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: 0.5,
+                                      }}
+                                    >
+                                      — <EquationText reaction={currentReaction} species={allSpecies} />
+                                    </Typography>
+                                  )}
+                                </>
+                              ) : currentReaction ? (
+                                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                  <EquationText reaction={currentReaction} species={allSpecies} />
+                                </Typography>
+                              ) : (
+                                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                  Unnamed reaction
+                                </Typography>
+                              )
+                            ) : (
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                {entry.targetName}
                               </Typography>
                             )}
                           </Box>
@@ -703,16 +939,13 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
                                   allSpecies={allSpecies}
                                 />
                               )}
-                              <Box sx={{ mt: 0.5, display: "flex", alignItems: "center", gap: 1 }}>
-                                <Typography variant="caption" color="success.main">
-                                  Added to family
-                                </Typography>
-                                {entry.targetType === "Reaction" && currentReaction && (
-                                  <Typography variant="body2" sx={{ color: "text.primary" }}>
-                                    (<EquationText reaction={currentReaction} species={allSpecies} />)
-                                  </Typography>
-                                )}
-                              </Box>
+                              <Typography
+                                variant="caption"
+                                color="success.main"
+                                sx={{ display: "block", mt: 0.5 }}
+                              >
+                                Added to family
+                              </Typography>
                             </>
                           )}
                           {entry.action === "Deleted" && (

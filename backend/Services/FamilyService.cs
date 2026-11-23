@@ -618,7 +618,7 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
                 Id = Guid.NewGuid(),
                 TargetType = ChangeTargetType.Reaction,
                 TargetId = r.Id,
-                TargetName = !string.IsNullOrWhiteSpace(r.Name) ? r.Name : r.Id.ToString(),
+                TargetName = !string.IsNullOrWhiteSpace(r.Name) ? r.Name : string.Empty,
                 Action = ChangeAction.Deleted,
                 Before = JsonSerializer.Serialize(r.ToDto()),
                 After = null
@@ -635,7 +635,7 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
                 Id = Guid.NewGuid(),
                 TargetType = ChangeTargetType.Reaction,
                 TargetId = added.Id,
-                TargetName = !string.IsNullOrWhiteSpace(incomingReaction.Name) ? incomingReaction.Name : added.Id.ToString(),
+                TargetName = !string.IsNullOrWhiteSpace(incomingReaction.Name) ? incomingReaction.Name : string.Empty,
                 Action = ChangeAction.Added,
                 Before = null,
                 After = JsonSerializer.Serialize(incomingReaction)
@@ -658,7 +658,7 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
                     Id = Guid.NewGuid(),
                     TargetType = ChangeTargetType.Reaction,
                     TargetId = id,
-                    TargetName = !string.IsNullOrWhiteSpace(incomingReaction.Name) ? incomingReaction.Name : (!string.IsNullOrWhiteSpace(existingReaction.Name) ? existingReaction.Name : id.ToString()),
+                    TargetName = !string.IsNullOrWhiteSpace(incomingReaction.Name) ? incomingReaction.Name : (!string.IsNullOrWhiteSpace(existingReaction.Name) ? existingReaction.Name : string.Empty),
                     Action = ChangeAction.Updated,
                     Before = JsonSerializer.Serialize(existingReaction.ToDto()),
                     After = JsonSerializer.Serialize(incomingReaction)

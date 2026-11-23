@@ -1,4 +1,4 @@
-import { ChangeSet, Family, Reaction, Species } from "../types/chemistryModels";
+import { ChangeEntry, ChangeSet, Family, Reaction, Species } from "../types/chemistryModels";
 
 /**
  * Normalizes an ISO date-time string to UTC and formats it in the local user's timezone.
@@ -317,7 +317,9 @@ export function computeStructuralChanges(
     // ignore
   }
 
-  const getName = resolveName || ((id: string, prefix = "Item") => `${prefix} (${id.slice(0, 8)})`);
+  const getName =
+    resolveName ||
+    ((id: string, prefix = "Item") => (prefix ? `${prefix} (${id.slice(0, 8)})` : ""));
   const getReaction = resolveReaction || (() => null);
 
   const extractIds = (arr: any): string[] => {
@@ -335,7 +337,7 @@ export function computeStructuralChanges(
     const reaction = getReaction(id);
     return {
       id,
-      name: reaction?.name || getName(id, "Reaction"),
+      name: (reaction?.name || getName(id, "")).trim(),
       reaction,
     };
   });
@@ -344,7 +346,7 @@ export function computeStructuralChanges(
     const reaction = getReaction(id);
     return {
       id,
-      name: reaction?.name || getName(id, "Reaction"),
+      name: (reaction?.name || getName(id, "")).trim(),
       reaction,
     };
   });
@@ -402,7 +404,7 @@ export function createEntityNameResolver(
     if (!id) return fallbackPrefix;
     const resolved = map.get(id.toLowerCase());
     if (resolved) return resolved;
-    return `${fallbackPrefix} (${id.slice(0, 8)})`;
+    return fallbackPrefix ? `${fallbackPrefix} (${id.slice(0, 8)})` : "";
   };
 }
 
@@ -472,4 +474,68 @@ export function getAllAvailableSpecies(
   });
 
   return Array.from(map.values());
+}
+
+export type ConsolidatedEntryGroup = {
+  kind: "group";
+  key: string;
+  targetType: "Species" | "Reaction";
+  action: "Added" | "Deleted";
+  entries: ChangeEntry[];
+};
+
+export type SingleEntryItem = {
+  kind: "single";
+  entry: ChangeEntry;
+};
+
+export type DisplayHistoryItem = ConsolidatedEntryGroup | SingleEntryItem;
+
+/**
+ * Groups Added or Deleted Species/Reaction entries within the same ChangeSet
+ * into chip-card groups (including single items for consistent display).
+ * Other target types or actions remain individual items in their original order.
+ */
+export function groupChangeEntries(entries: ChangeEntry[]): DisplayHistoryItem[] {
+  const isConsolidatable = (e: ChangeEntry): boolean =>
+    (e.targetType === "Species" || e.targetType === "Reaction") &&
+    (e.action === "Added" || e.action === "Deleted");
+
+  const buckets = new Map<string, ChangeEntry[]>();
+  for (const entry of entries) {
+    if (isConsolidatable(entry)) {
+      const key = `${entry.targetType}:${entry.action}`;
+      const list = buckets.get(key);
+      if (list) {
+        list.push(entry);
+      } else {
+        buckets.set(key, [entry]);
+      }
+    }
+  }
+
+  const emittedGroups = new Set<string>();
+  const result: DisplayHistoryItem[] = [];
+
+  for (const entry of entries) {
+    if (!isConsolidatable(entry)) {
+      result.push({ kind: "single", entry });
+      continue;
+    }
+
+    const key = `${entry.targetType}:${entry.action}`;
+    if (emittedGroups.has(key)) continue;
+    emittedGroups.add(key);
+
+    const groupEntries = buckets.get(key)!;
+    result.push({
+      kind: "group",
+      key,
+      targetType: entry.targetType as "Species" | "Reaction",
+      action: entry.action as "Added" | "Deleted",
+      entries: groupEntries,
+    });
+  }
+
+  return result;
 }
