@@ -158,6 +158,39 @@ const applyButton = () => screen.getByText("Apply Changes").closest("button")!;
 const findRow = async (text: string) =>
   (await screen.findByText(text)).closest('[role="row"]') as HTMLElement;
 
+// The modal that is open: a dialog, or a popover that asks to confirm.
+const openModal = () => document.querySelector<HTMLElement>(".MuiModal-root");
+
+// Removes a row from the mechanism: selects the row, presses the delete button
+// of the tab, and confirms in the modal that the button opens.
+const removeRow = async (text: string, deleteTestId: string) => {
+  fireEvent.click(within(await findRow(text)).getByRole("checkbox"));
+  fireEvent.click(await screen.findByTestId(deleteTestId));
+  const modal = await waitFor(() => {
+    const found = openModal();
+    if (!found) throw new Error("The delete button did not open a modal.");
+    return found;
+  });
+  const confirm = Array.from(
+    modal.querySelectorAll<HTMLElement>(
+      'button, [role="button"], [role="menuitem"]',
+    ),
+  )
+    .filter(
+      (element) =>
+        !/cancel|close/i.test(
+          element.getAttribute("aria-label") ?? element.textContent ?? "",
+        ),
+    )
+    .pop();
+  if (!confirm) {
+    throw new Error(`The modal has no confirm button: ${modal.textContent}`);
+  }
+  fireEvent.click(confirm);
+  // The modal leaves with a transition.
+  await waitFor(() => expect(openModal()).toBeNull());
+};
+
 // Opens the add dialog of a tab. Each item of the dialog has a check box. The
 // add button has an aria-label of its own, so the test finds it by its text.
 const openAddDialog = (buttonText: string, dialogName: string) => {
@@ -290,18 +323,18 @@ describe("MechanismEditor species tab", () => {
     const { updateMechanism } = renderEditor();
     openTab("Species");
 
-    fireEvent.click(
-      within(await findRow("OH")).getByLabelText(
-        "Remove species from mechanism",
-      ),
-    );
+    await removeRow("OH", "delete-species-button");
 
     await waitFor(() => expect(screen.queryByText("OH")).toBeNull());
     expect(screen.getByText("NO2")).toBeTruthy();
     fireEvent.click(applyButton());
+    // The reactions and the phases that use OH go with it. Both reactions and
+    // the phase of the mechanism use OH.
     expect(updateMechanism).toHaveBeenCalledWith({
       ...mechanism,
       speciesIds: [NO2_ID],
+      reactionIds: [],
+      phaseIds: [],
     });
   });
 
@@ -377,11 +410,7 @@ describe("MechanismEditor reactions tab", () => {
     const { updateMechanism } = renderEditor();
     openTab("Reactions");
 
-    fireEvent.click(
-      within(await findRow("Troe reaction")).getByLabelText(
-        "Remove reaction from mechanism",
-      ),
-    );
+    await removeRow("Troe reaction", "delete-reactions-button");
 
     await waitFor(() => expect(screen.queryByText("Troe reaction")).toBeNull());
     // One header row and the Arrhenius reaction.
@@ -438,11 +467,7 @@ describe("MechanismEditor phases tab", () => {
     const { updateMechanism } = renderEditor();
     openTab("Phases");
 
-    fireEvent.click(
-      within(await findRow("Gas")).getByLabelText(
-        "Remove phase from mechanism",
-      ),
-    );
+    await removeRow("Gas", "delete-phases-button");
 
     await waitFor(() => expect(screen.queryByText("Gas")).toBeNull());
     fireEvent.click(applyButton());
@@ -514,7 +539,8 @@ type TabCase = {
   /** The name of the add dialog, and the noun in its search field. */
   dialogName: string;
   noun: string;
-  removeLabel: string;
+  /** The test ID of the button that deletes the selected rows. */
+  deleteTestId: string;
   /** What the dialog shows when it has no items, and when none matches. */
   noItemsText: string;
   noMatchText: string;
@@ -533,6 +559,8 @@ type TabCase = {
   /** ...and the item of the dialog that the test chooses. */
   pickIndex: number;
   picked: Id;
+  /** The other properties of the mechanism that the removal changes. */
+  alsoRemoved: Partial<Mechanism>;
 };
 
 // The dialogs list the species by name, the reactions by equation, and the
@@ -559,7 +587,7 @@ const tabCases: Array<TabCase> = [
     addButton: "Add Species",
     dialogName: "Add Species",
     noun: "Species",
-    removeLabel: "Remove species from mechanism",
+    deleteTestId: "delete-species-button",
     noItemsText: "No species available.",
     noMatchText: "No matching species.",
     // The species are in alphabetical order.
@@ -572,6 +600,8 @@ const tabCases: Array<TabCase> = [
     listedAfterRemove: 3,
     pickIndex: 0,
     picked: HNO3_ID,
+    // Removing OH also removes the reactions and the phase that use it.
+    alsoRemoved: { reactionIds: [], phaseIds: [] },
   },
   {
     tab: "Reactions",
@@ -579,7 +609,7 @@ const tabCases: Array<TabCase> = [
     addButton: "Add Reaction",
     dialogName: "Add Reactions",
     noun: "Reactions",
-    removeLabel: "Remove reaction from mechanism",
+    deleteTestId: "delete-reactions-button",
     noItemsText: "No reactions available.",
     noMatchText: "No matching reactions.",
     // The reactions are in the alphabetical order of their equations.
@@ -595,6 +625,7 @@ const tabCases: Array<TabCase> = [
     // reaction and the third reaction.
     pickIndex: reactionIdsByEquation([TROE_ID, THIRD_ID]).indexOf(THIRD_ID),
     picked: THIRD_ID,
+    alsoRemoved: {},
   },
   {
     tab: "Phases",
@@ -602,7 +633,7 @@ const tabCases: Array<TabCase> = [
     addButton: "Add Phase",
     dialogName: "Add Phases",
     noun: "Phases",
-    removeLabel: "Remove phase from mechanism",
+    deleteTestId: "delete-phases-button",
     noItemsText: "No phases available.",
     noMatchText: "No matching phases.",
     // The phases are in the alphabetical order of their names.
@@ -615,6 +646,7 @@ const tabCases: Array<TabCase> = [
     listedAfterRemove: 2,
     pickIndex: 0,
     picked: AEROSOL_ID,
+    alsoRemoved: {},
   },
 ];
 
@@ -755,9 +787,7 @@ describe.each(tabCases)("MechanismEditor $tab tab edge cases", (c) => {
     const { updateMechanism } = renderEditor();
     openTab(c.tab);
 
-    fireEvent.click(
-      within(await findRow(c.first.text)).getByLabelText(c.removeLabel),
-    );
+    await removeRow(c.first.text, c.deleteTestId);
     const dialog = openDialog();
     // The removed item is in the dialog again.
     expect(itemLabels(dialog)).toHaveLength(c.listedAfterRemove);
@@ -766,9 +796,10 @@ describe.each(tabCases)("MechanismEditor $tab tab edge cases", (c) => {
     fireEvent.click(applyButton());
 
     expect(updateMechanism).toHaveBeenCalledTimes(1);
-    expect(updateMechanism).toHaveBeenCalledWith(
-      withIds([c.picked, ...c.afterRemove]),
-    );
+    expect(updateMechanism).toHaveBeenCalledWith({
+      ...withIds([c.picked, ...c.afterRemove]),
+      ...c.alsoRemoved,
+    });
   });
 });
 
