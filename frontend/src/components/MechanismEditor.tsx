@@ -28,6 +28,10 @@ import {
   countItemsWithIssues,
   issuesByItem,
 } from "../helpers/validationIssues";
+import { 
+  countOf,
+  DeleteSelectedButton
+ } from "./familyEditor/SelectionButtons";
 
 export type MechanismEditorProps = {
   family: Family;
@@ -412,23 +416,27 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
           <SpeciesTable
             issues={issuesOfItems}
             species={mechanismSpecies}
-            getRowActions={
+            selectionActions={
               readOnly
-                ? () => []
-                : (id) => [
-                    <RemoveFromMechanismButton
-                      key={id}
-                      label="Remove species from mechanism"
-                      onClick={() =>
+                ? undefined
+                : (ids, clearSelection) => (
+                    <DeleteSelectedButton
+                      testId="delete-species-button"
+                      message={`This deletes ${countOf(ids.length, "species", "species")} 
+                        from this mechanism. They will remain in the family.`
+                      }
+                      onDelete={() => {
+                        const idsToRemove = new Set(ids);
                         changeMechanismProperties({
                           speciesIds: modifiedMechanism.speciesIds.filter(
-                            (speciesId) => speciesId !== id,
-                          ),
+                            (speciesId) => !idsToRemove.has(speciesId),
+                          )
                         })
-                      }
-                    />,
-                  ]
-            }
+                        clearSelection();
+                      }}
+                    />
+                  )
+                    }
             onAdd={readOnly ? undefined : () => setSpeciesOpen(true)}
           />
           <MechanismSearchModal
@@ -455,23 +463,27 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
             reactions={mechanismReactions}
             phases={family.phases}
             species={family.species}
-            getRowActions={
+            selectionActions={
               readOnly
-                ? () => []
-                : (id) => [
-                    <RemoveFromMechanismButton
-                      key={id}
-                      label="Remove reaction from mechanism"
-                      onClick={() =>
+                ? undefined
+                : (ids, clearSelection) => (
+                    <DeleteSelectedButton
+                      testId="delete-reactions-button"
+                      message={`This deletes ${countOf(ids.length, "reaction", "reactions")} 
+                          from this mechanism. They will remain in the family.`
+                      }
+                      onDelete={() => {
+                        const idsToRemove = new Set(ids);
                         changeMechanismProperties({
                           reactionIds: modifiedMechanism.reactionIds.filter(
-                            (reactionId) => reactionId !== id,
-                          ),
+                            (reactionId) => !idsToRemove.has(reactionId),
+                          )
                         })
-                      }
-                    />,
-                  ]
-            }
+                        clearSelection();
+                      }}
+                    />
+                  )
+                    }
             onAdd={readOnly ? undefined : () => setReactionsOpen(true)}
           />
           <MechanismSearchModal
@@ -500,22 +512,26 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
             issues={issuesOfItems}
             phases={mechanismPhases}
             species={family.species}
-            getRowActions={
+            selectionActions={
               readOnly
-                ? () => []
-                : (id) => [
-                    <RemoveFromMechanismButton
-                      key={id}
-                      label="Remove phase from mechanism"
-                      onClick={() =>
+                ? undefined
+                : (ids, clearSelection) => (
+                    <DeleteSelectedButton
+                      testId="delete-phases-button"
+                      message={`This removes ${countOf(ids.length, "phase", "phases,")} 
+                        from this mechanism. They will remain in the family.`
+                      }
+                      onDelete={() => {
+                        const idsToRemove = new Set(ids);
                         changeMechanismProperties({
                           phaseIds: modifiedMechanism.phaseIds.filter(
-                            (phaseId) => phaseId !== id,
+                            (phaseId) => !idsToRemove.has(phaseId),
                           ),
-                        })
-                      }
-                    />,
-                  ]
+                        });
+                        clearSelection();
+                      }}
+                    />
+                  )
             }
             onAdd={readOnly ? undefined : () => setPhasesOpen(true)}
           />
