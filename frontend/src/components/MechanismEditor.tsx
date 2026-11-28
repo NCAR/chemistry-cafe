@@ -7,10 +7,8 @@ import {
   Tab,
   Tabs,
   TextField,
-  Tooltip,
   Typography,
 } from "@mui/material";
-import { GridActionsCellItem } from "@mui/x-data-grid";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -32,6 +30,7 @@ import {
   countOf,
   DeleteSelectedButton
  } from "./familyEditor/SelectionButtons";
+ import { UUID } from "crypto";
 
 export type MechanismEditorProps = {
   family: Family;
@@ -58,28 +57,6 @@ const itemsWithIds = <T extends { id: string }>(
     return item ? [item] : [];
   });
 };
-
-/**
- * The row action of the tables in this editor. It takes the item out of the
- * mechanism, and the family keeps the item.
- */
-const RemoveFromMechanismButton = ({
-  label,
-  onClick,
-}: {
-  label: string;
-  onClick: () => void;
-}) => (
-  <Tooltip title={label} disableInteractive>
-    <GridActionsCellItem
-      aria-label={label}
-      data-testid="remove-from-mechanism-button"
-      icon={<DeleteIcon />}
-      label={label}
-      onClick={onClick}
-    />
-  </Tooltip>
-);
 
 /**
  * The panel of a tab with a table. It fills the height under the tabs, so the
@@ -235,6 +212,44 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
     updateMechanism(modifiedMechanism);
     setModifiedMechanism({
       ...modifiedMechanism,
+    });
+  };
+
+  const removeSpeciesFromMechanism = (speciesIds: Array<UUID>) => {
+    const idsToRemove = new Set(speciesIds);
+
+    // Find reactions that use any of the selected species.
+    const reactionIdsToRemove = new Set(
+      family.reactions
+        .filter(
+          (reaction) =>
+            reaction.reactants.some((r) => idsToRemove.has(r.speciesId)) ||
+            reaction.products.some((p) => idsToRemove.has(p.speciesId)) ||
+            (reaction.gasPhaseSpeciesId !== undefined &&
+              idsToRemove.has(reaction.gasPhaseSpeciesId)),
+        )
+        .map((reaction) => reaction.id),
+    );
+
+    // Find phases that contain any of the selected species.
+    const phaseIdsToRemove = new Set(
+      family.phases
+        .filter((phase) =>
+          phase.speciesIds.some((speciesId) => idsToRemove.has(speciesId)),
+        )
+        .map((phase) => phase.id),
+    );
+
+    changeMechanismProperties({
+      speciesIds: modifiedMechanism.speciesIds.filter(
+        (id) => !idsToRemove.has(id),
+      ),
+      reactionIds: modifiedMechanism.reactionIds.filter(
+        (id) => !reactionIdsToRemove.has(id),
+      ),
+      phaseIds: modifiedMechanism.phaseIds.filter(
+        (id) => !phaseIdsToRemove.has(id),
+      ),
     });
   };
 
@@ -423,15 +438,10 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
                     <DeleteSelectedButton
                       testId="delete-species-button"
                       message={`This deletes ${countOf(ids.length, "species", "species")} 
-                        from this mechanism. They will remain in the family.`
+                        from this mechanism including its phases and its reactions. They will remain in the family.`
                       }
                       onDelete={() => {
-                        const idsToRemove = new Set(ids);
-                        changeMechanismProperties({
-                          speciesIds: modifiedMechanism.speciesIds.filter(
-                            (speciesId) => !idsToRemove.has(speciesId),
-                          )
-                        })
+                        removeSpeciesFromMechanism(ids);
                         clearSelection();
                       }}
                     />
