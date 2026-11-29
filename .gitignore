@@ -29,6 +29,9 @@ dist-ssr
 node_modules/
 /coverage
 /coveragereport
+/backend-tests/ChemistryCafeAPI.Tests/coveragereport
+/backend-tests/ChemistryCafeAPI.Tests/bin/
+/backend-tests/ChemistryCafeAPI.Tests/obj/
 
 # Test files
 TestResults
