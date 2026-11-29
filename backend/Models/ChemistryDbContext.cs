@@ -380,7 +380,7 @@ public partial class ChemistryDbContext : DbContext
         CancellationToken cancellationToken = default)
         where TEntity : class
     {
-        if (Database.IsInMemory())
+        if (Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory")
         {
             var entities = await query.ToListAsync(cancellationToken);
             RemoveRange(entities);
