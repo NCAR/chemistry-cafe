@@ -28,7 +28,10 @@ import {
   ProblemText,
   rowsToShow,
 } from "./IssueIndicators";
-import { OtherPropertiesModal } from "../modals/OtherPropertiesModal";
+import { 
+  OtherPropertiesModal,
+  JsonValue
+ } from "../modals/OtherPropertiesModal";
 
 const EXCLUSIVE_OPTION_MESSAGE =
   "Only one of constant concentration, constant mixing ratio, or third body may be set.";
@@ -302,10 +305,11 @@ export const SpeciesTable = ({
         disableColumnFilter
         getRowId={(row) => row.id}
         editMode="cell"
-        // A double-click on the other properties opens the modal to edit them.
-        // The other cells use the in-cell edit.
+        // A double-click on the other properties opens the modal to edit them,
+        // or only to view them when the table is read-only. The other cells
+        // use the in-cell edit.
         onCellDoubleClick={(params) => {
-          if (editable && params.field === "otherProperties") {
+          if (params.field === "otherProperties") {
             setOtherPropertiesId(params.id as UUID);
           }
         }}
@@ -363,8 +367,9 @@ export const SpeciesTable = ({
       <OtherPropertiesModal
         open={otherPropertiesSpecies !== undefined}
         properties={otherPropertiesSpecies?.otherProperties}
+        readOnly={!editable}
         onClose={() => setOtherPropertiesId(null)}
-        onSubmit={(otherProperties) => {
+        onSubmit={(otherProperties: Record<string, JsonValue>) => {
           if (otherPropertiesSpecies) {
             onRowUpdate?.({ ...otherPropertiesSpecies, otherProperties });
           }

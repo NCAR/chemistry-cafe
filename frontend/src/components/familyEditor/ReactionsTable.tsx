@@ -48,7 +48,10 @@ import {
   rowsToShow,
   unmarkedProblems,
 } from "./IssueIndicators";
-import { OtherPropertiesModal } from "../modals/OtherPropertiesModal";
+import { 
+  OtherPropertiesModal,
+  JsonValue
+ } from "../modals/OtherPropertiesModal";
 import { ReactionTypeInfo } from "./ReactionTypeInfo";
 import { useUserPreferences } from "../UserPreferencesContext";
 import {
@@ -786,8 +789,9 @@ export const ReactionsTable = ({
         // A double-click opens the reaction editor. An editable cell, for
         // example the name or a parameter, keeps its in-cell edit.
         onCellDoubleClick={(params) => {
-          // The other properties have their own modal.
-          if (editable && params.field === "otherProperties") {
+          // The other properties have their own modal. It only shows them when
+          // the table is read-only.
+          if (params.field === "otherProperties") {
             setOtherPropertiesId(params.id as UUID);
             return;
           }
@@ -863,8 +867,9 @@ export const ReactionsTable = ({
       <OtherPropertiesModal
         open={otherPropertiesReaction !== undefined}
         properties={otherPropertiesReaction?.otherProperties}
+        readOnly={!editable}
         onClose={() => setOtherPropertiesId(null)}
-        onSubmit={(otherProperties) => {
+        onSubmit={(otherProperties: Record<string, JsonValue>) => {
           if (otherPropertiesReaction) {
             onRowUpdate?.({ ...otherPropertiesReaction, otherProperties });
           }

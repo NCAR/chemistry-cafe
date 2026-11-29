@@ -6,14 +6,17 @@ import {
   InputAdornment,
   MenuItem,
   Modal,
+  Tab,
+  Tabs,
   TextField,
   Typography,
 } from "@mui/material";
-import { useMemo, useRef, useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import ClearIcon from "@mui/icons-material/Clear";
 import DeleteIcon from "@mui/icons-material/Delete";
 import SearchIcon from "@mui/icons-material/Search";
+import UploadFileIcon from "@mui/icons-material/UploadFile";
+import { ChangeEvent, useMemo, useRef, useState } from "react";
 import { modalStyle } from "./modalStyle";
 
 /** Any value that JSON can hold, including nested objects and arrays. */
@@ -31,14 +34,41 @@ export type OtherProperties = Record<string, JsonValue>;
 export type OtherPropertiesModalProps = {
   open: boolean;
   onClose: () => void;
-  /** The properties to edit, with their keys as stored (no "__" prefix). */
+  /** The properties to show, with their keys as stored (no "__" prefix). */
   properties?: Record<string, unknown>;
   /**
    * Gets all of the properties when the user saves, so it replaces the old
-   * set. The keys have no "__" prefix: the editor only shows it, and the
-   * export adds it.
+   * set. The keys have no "__" prefix: the modal shows it, and the export
+   * adds it.
    */
   onSubmit: (properties: OtherProperties) => void;
+  /** Only shows the properties: there is no editing, Import or Save. */
+  readOnly?: boolean;
+  /**
+   * The tabs to show, in order. The first one shows when the modal opens.
+   * Without it, an editable modal has the Key/Value and Edit JSON tabs, and a
+   * read-only modal has the Key/Value and View JSON tabs. A read-only modal
+   * never has the Edit JSON tab, and one tab shows without the tab bar.
+   */
+  tabs?: Array<OtherPropertiesTab>;
+};
+
+/**
+ * A tab of the modal: the Key/Value rows, the editable JSON, or the read-only
+ * JSON.
+ */
+export type OtherPropertiesTab = "kv" | "edit" | "view";
+
+// The tabs of a modal that is not given its own `tabs`, in order. The first
+// one shows when the modal opens. Change these lists to change the tabs of
+// every such modal at once.
+const editableTabs: Array<OtherPropertiesTab> = ["kv", "edit"];
+const readOnlyTabs: Array<OtherPropertiesTab> = ["kv", "view"];
+
+const tabLabels: Record<OtherPropertiesTab, string> = {
+  kv: "Key/Value",
+  edit: "Edit JSON",
+  view: "View JSON",
 };
 
 type ValueType = "string" | "number" | "boolean" | "null" | "json";
@@ -67,13 +97,39 @@ type RowCheck = {
   value?: JsonValue;
 };
 
+type ParsedProperties = { properties: OtherProperties } | { error: string };
+
+const PREFIX = "__";
 const EMPTY_KEY = "Enter a key";
 const DUPLICATE_KEY = "Key is used twice";
 
 // A plain decimal number with an optional exponent, such as 1e-12.
 const NUMBER_PATTERN = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
 
+const typeLabel = (type: ValueType) =>
+  valueTypes.find((option) => option.type === type)?.label ?? type;
+
+/**
+ * Gives the tabs to show: each one once, no Edit JSON in a read-only modal,
+ * and the default tabs when none are left.
+ */
+const shownTabsFor = (
+  tabs: Array<OtherPropertiesTab> | undefined,
+  readOnly: boolean,
+): Array<OtherPropertiesTab> => {
+  const fallback = readOnly ? readOnlyTabs : editableTabs;
+  const allowed = (list: Array<OtherPropertiesTab>) =>
+    list.filter(
+      (name, index) =>
+        list.indexOf(name) === index && !(readOnly && name === "edit"),
+    );
+  const shown = allowed(tabs ?? fallback);
+  const result = shown.length > 0 ? shown : allowed(fallback);
+  return result.length > 0 ? result : ["view"];
+};
+
 const valueSx = { flex: "2 1 14em", minWidth: 0 };
+const jsonFieldSx = { fontFamily: "monospace", fontSize: "0.85rem" };
 
 const parseJsonContainer = (text: string): JsonValue | undefined => {
   try {
@@ -170,31 +226,118 @@ const checkRows = (rows: Array<Row>): Map<number, RowCheck> => {
   );
 };
 
+/** Gives the properties of the rows, or nothing when a row has a problem. */
+const propertiesOf = (
+  rows: Array<Row>,
+  checks: Map<number, RowCheck>,
+): OtherProperties | undefined => {
+  const entries: Array<[string, JsonValue]> = [];
+  for (const row of rows) {
+    const check = checks.get(row.id);
+    if (
+      !check ||
+      check.keyError ||
+      check.valueError ||
+      check.value === undefined
+    ) {
+      return undefined;
+    }
+    entries.push([row.key.trim(), check.value]);
+  }
+  return Object.fromEntries(entries);
+};
+
 /** The query is lowercase, and has no leading "__" that the user typed. */
 const matchesSearch = (row: Row, query: string) =>
   row.key.toLowerCase().includes(query) ||
   (row.type === "null" ? "null" : row.valueText).toLowerCase().includes(query);
 
+/**
+ * The JSON text of the properties. Each key shows with the "__" that the
+ * export adds to it.
+ */
+const toText = (properties?: Record<string, unknown>): string =>
+  JSON.stringify(
+    Object.fromEntries(
+      Object.entries(properties ?? {}).map(([key, value]) => [
+        `${PREFIX}${key}`,
+        value,
+      ]),
+    ),
+    null,
+    2,
+  );
+
+/**
+ * Reads the JSON text into properties. A key may have the "__" or not, and
+ * the properties keep it out. A value can be any JSON, so nested objects and
+ * arrays stay as they are. Blank text means no properties.
+ */
+const parseText = (text: string): ParsedProperties => {
+  if (text.trim() === "") {
+    return { properties: {} };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    return {
+      error: `Invalid JSON: ${error instanceof Error ? error.message : text}`,
+    };
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return {
+      error: 'The top level must be a JSON object, for example {"__key": 1}.',
+    };
+  }
+  const entries: Array<[string, JsonValue]> = [];
+  const keys = new Set<string>();
+  for (const [name, value] of Object.entries(parsed)) {
+    const key = name.startsWith(PREFIX) ? name.slice(PREFIX.length) : name;
+    if (key.trim() === "") {
+      return { error: "A key must not be empty." };
+    }
+    if (keys.has(key)) {
+      return { error: `The key "${key}" is used with and without the __.` };
+    }
+    keys.add(key);
+    entries.push([key, value as JsonValue]);
+  }
+  return { properties: Object.fromEntries(entries) };
+};
+
 type OtherPropertiesEditorProps = Pick<
   OtherPropertiesModalProps,
-  "properties" | "onClose" | "onSubmit"
+  "properties" | "onClose" | "onSubmit" | "readOnly" | "tabs"
 >;
 
 /**
  * The content of the modal. The modal mounts it each time it opens, so the
- * rows always start from the current properties.
+ * rows and the JSON text always start from the current properties.
+ *
+ * The Key/Value tab keeps the rows, and the two JSON tabs share the JSON text.
+ * Each side is made from the other when the user moves between the Key/Value
+ * tab and a JSON tab, and when a file is imported, so the tabs always show the
+ * same properties. A side with a problem cannot be turned into the other yet.
+ * A read-only modal has nothing to change, so its tabs only show the
+ * properties.
  */
 const OtherPropertiesEditor = ({
   properties,
   onClose,
   onSubmit,
+  readOnly = false,
+  tabs,
 }: OtherPropertiesEditorProps) => {
+  const shownTabs = shownTabsFor(tabs, readOnly);
   const [rows, setRows] = useState<Array<Row>>(() =>
     Object.entries(properties ?? {}).map(([key, value], id) =>
       toRow(id, key, value),
     ),
   );
   const nextId = useRef(rows.length);
+  const [text, setText] = useState<string>(() => toText(properties));
+  const [tab, setTab] = useState<OtherPropertiesTab>(shownTabs[0]);
   const [search, setSearch] = useState("");
   // The row that the user is editing stays in the list even when the search
   // no longer matches it, so that it does not vanish while the user types.
@@ -202,17 +345,60 @@ const OtherPropertiesEditor = ({
   // The row that the user just added gets the focus.
   const [newId, setNewId] = useState<number | null>(null);
   const [attempted, setAttempted] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const checks = useMemo(() => checkRows(rows), [rows]);
   const hasErrors = [...checks.values()].some(
     (check) => check.keyError || check.valueError,
   );
+  const parsed = useMemo(() => parseText(text), [text]);
 
   const query = search.trim().toLowerCase().replace(/^__/, "");
   const visibleRows =
     query === ""
       ? rows
       : rows.filter((row) => row.id === activeId || matchesSearch(row, query));
+
+  /** Makes the rows from properties, and ends the search and the focus. */
+  const showRows = (shown: OtherProperties) => {
+    setRows(
+      Object.entries(shown).map(([key, value]) =>
+        toRow(nextId.current++, key, value),
+      ),
+    );
+    setSearch("");
+    setActiveId(null);
+    setNewId(null);
+    setAttempted(false);
+  };
+
+  const changeTab = (next: OtherPropertiesTab) => {
+    if (next === tab) {
+      return;
+    }
+    if (readOnly) {
+      setTab(next);
+      return;
+    }
+    if (tab === "kv") {
+      // The JSON tabs show the rows.
+      const fromRows = propertiesOf(rows, checks);
+      if (!fromRows) {
+        setAttempted(true);
+        return;
+      }
+      setText(toText(fromRows));
+    } else if (next === "kv") {
+      // The rows show the JSON. The Edit tab shows what is wrong with it.
+      if ("error" in parsed) {
+        setTab("edit");
+        return;
+      }
+      showRows(parsed.properties);
+    }
+    setTab(next);
+  };
 
   const updateRow = (id: number, change: (row: Row) => Row) =>
     setRows((current) =>
@@ -222,8 +408,8 @@ const OtherPropertiesEditor = ({
   const setValueText = (id: number, valueText: string) =>
     updateRow(id, (row) => ({ ...row, valueText }));
 
-  const changeSearch = (text: string) => {
-    setSearch(text);
+  const changeSearch = (value: string) => {
+    setSearch(value);
     setActiveId(null);
     setNewId(null);
   };
@@ -240,29 +426,63 @@ const OtherPropertiesEditor = ({
     setNewId(id);
   };
 
+  const handleFile = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    // Clearing the input lets the user import the same file again.
+    event.target.value = "";
+    if (!file) {
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const content = String(reader.result ?? "");
+      const result = content.trim()
+        ? parseText(content)
+        : { error: "The file is empty." };
+      if ("error" in result) {
+        setImportError(`${file.name}: ${result.error}`);
+        return;
+      }
+      // The rows and the JSON both show the imported properties.
+      setText(toText(result.properties));
+      showRows(result.properties);
+      setImportError(null);
+    };
+    reader.onerror = () => setImportError(`${file.name} could not be read.`);
+    reader.readAsText(file);
+  };
+
   const save = () => {
-    const saved: Array<[string, JsonValue]> = [];
-    for (const row of rows) {
-      const check = checks.get(row.id);
-      if (
-        !check ||
-        check.keyError ||
-        check.valueError ||
-        check.value === undefined
-      ) {
+    if (tab === "kv") {
+      const fromRows = propertiesOf(rows, checks);
+      if (!fromRows) {
         setAttempted(true);
         return;
       }
-      saved.push([row.key.trim(), check.value]);
+      onSubmit(fromRows);
+    } else {
+      if ("error" in parsed) {
+        // The Edit tab shows what is wrong.
+        setTab("edit");
+        return;
+      }
+      onSubmit(parsed.properties);
     }
-    onSubmit(Object.fromEntries(saved));
     onClose();
   };
 
   const renderValue = (row: Row, error?: string) => {
     switch (row.type) {
       case "boolean":
-        return (
+        return readOnly ? (
+          <TextField
+            size="small"
+            label="Value"
+            sx={valueSx}
+            value={row.valueText}
+            slotProps={{ input: { readOnly: true } }}
+          />
+        ) : (
           <TextField
             select
             size="small"
@@ -297,9 +517,7 @@ const OtherPropertiesEditor = ({
             value={row.valueText}
             error={error !== undefined}
             helperText={error ?? "Object or array"}
-            InputProps={{
-              sx: { fontFamily: "monospace", fontSize: "0.85rem" },
-            }}
+            slotProps={{ input: { sx: jsonFieldSx, readOnly } }}
             onChange={(event) => setValueText(row.id, event.target.value)}
           />
         );
@@ -312,7 +530,10 @@ const OtherPropertiesEditor = ({
             value={row.valueText}
             error={error !== undefined}
             helperText={error}
-            inputProps={{ inputMode: "decimal" }}
+            slotProps={{
+              htmlInput: { inputMode: "decimal" },
+              input: { readOnly },
+            }}
             onChange={(event) => setValueText(row.id, event.target.value)}
           />
         );
@@ -325,21 +546,15 @@ const OtherPropertiesEditor = ({
             multiline
             maxRows={4}
             value={row.valueText}
+            slotProps={{ input: { readOnly } }}
             onChange={(event) => setValueText(row.id, event.target.value)}
           />
         );
     }
   };
 
-  return (
+  const keyValueView = (
     <>
-      <Typography color="textPrimary" variant="h6">
-        Other Properties
-      </Typography>
-      <Typography color="textSecondary" variant="body2">
-        Each key is saved with a __ in front of it. The __ is added
-        automatically, so do not type it.
-      </Typography>
       <TextField
         size="small"
         fullWidth
@@ -347,26 +562,28 @@ const OtherPropertiesEditor = ({
         placeholder="Filter by key or value"
         value={search}
         onChange={(event) => changeSearch(event.target.value)}
-        InputLabelProps={{ shrink: true }}
-        InputProps={{
-          startAdornment: (
-            <InputAdornment position="start">
-              <SearchIcon fontSize="small" />
-            </InputAdornment>
-          ),
-          endAdornment:
-            search === "" ? undefined : (
-              <InputAdornment position="end">
-                <IconButton
-                  size="small"
-                  edge="end"
-                  aria-label="Clear Search"
-                  onClick={() => changeSearch("")}
-                >
-                  <ClearIcon fontSize="small" />
-                </IconButton>
+        slotProps={{
+          inputLabel: { shrink: true },
+          input: {
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon fontSize="small" />
               </InputAdornment>
             ),
+            endAdornment:
+              search === "" ? undefined : (
+                <InputAdornment position="end">
+                  <IconButton
+                    size="small"
+                    edge="end"
+                    aria-label="Clear Search"
+                    onClick={() => changeSearch("")}
+                  >
+                    <ClearIcon fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ),
+          },
         }}
       />
       <Box>
@@ -374,14 +591,16 @@ const OtherPropertiesEditor = ({
           <Typography color="textPrimary" variant="subtitle2">
             Properties
           </Typography>
-          <IconButton
-            aria-label="Add Other Property"
-            color="primary"
-            size="small"
-            onClick={addRow}
-          >
-            <AddIcon fontSize="small" />
-          </IconButton>
+          {!readOnly && (
+            <IconButton
+              aria-label="Add Other Property"
+              color="primary"
+              size="small"
+              onClick={addRow}
+            >
+              <AddIcon fontSize="small" />
+            </IconButton>
+          )}
           {query !== "" && (
             <Typography
               color="textSecondary"
@@ -405,9 +624,10 @@ const OtherPropertiesEditor = ({
         <Box sx={{ maxHeight: "50vh", overflowY: "auto", paddingRight: 0.5 }}>
           {visibleRows.map((row) => {
             const check = checks.get(row.id);
-            // An empty key is an error only after the user tries to save.
+            // An empty key is an error only after the user tries to go on. A
+            // read-only modal only shows the properties, so it has no errors.
             const keyError =
-              check?.keyError === EMPTY_KEY && !attempted
+              readOnly || (check?.keyError === EMPTY_KEY && !attempted)
                 ? undefined
                 : check?.keyError;
             return (
@@ -432,46 +652,63 @@ const OtherPropertiesEditor = ({
                   error={keyError !== undefined}
                   helperText={keyError}
                   sx={{ flex: "1 1 10em", minWidth: 0 }}
-                  InputLabelProps={{ shrink: true }}
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">__</InputAdornment>
-                    ),
+                  slotProps={{
+                    inputLabel: { shrink: true },
+                    input: {
+                      readOnly,
+                      startAdornment: (
+                        <InputAdornment position="start">__</InputAdornment>
+                      ),
+                    },
                   }}
                   onChange={(event) => {
                     const key = event.target.value;
                     updateRow(row.id, (current) => ({ ...current, key }));
                   }}
                 />
-                <TextField
-                  select
-                  size="small"
-                  label="Type"
-                  value={row.type}
-                  sx={{ flex: "0 0 11em" }}
-                  onChange={(event) => {
-                    const type = event.target.value as ValueType;
-                    updateRow(row.id, (current) => withType(current, type));
-                  }}
-                >
-                  {valueTypes.map(({ type, label }) => (
-                    <MenuItem key={type} value={type}>
-                      {label}
-                    </MenuItem>
-                  ))}
-                </TextField>
-                {renderValue(row, check?.valueError)}
-                <IconButton
-                  size="small"
-                  aria-label={`Remove Other Property ${row.key}`.trim()}
-                  color="error"
-                  sx={{ marginTop: 0.5 }}
-                  onClick={() =>
-                    setRows((current) => current.filter((r) => r.id !== row.id))
-                  }
-                >
-                  <DeleteIcon fontSize="small" />
-                </IconButton>
+                {readOnly ? (
+                  <TextField
+                    size="small"
+                    label="Type"
+                    value={typeLabel(row.type)}
+                    sx={{ flex: "0 0 11em" }}
+                    slotProps={{ input: { readOnly: true } }}
+                  />
+                ) : (
+                  <TextField
+                    select
+                    size="small"
+                    label="Type"
+                    value={row.type}
+                    sx={{ flex: "0 0 11em" }}
+                    onChange={(event) => {
+                      const type = event.target.value as ValueType;
+                      updateRow(row.id, (current) => withType(current, type));
+                    }}
+                  >
+                    {valueTypes.map(({ type, label }) => (
+                      <MenuItem key={type} value={type}>
+                        {label}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )}
+                {renderValue(row, readOnly ? undefined : check?.valueError)}
+                {!readOnly && (
+                  <IconButton
+                    size="small"
+                    aria-label={`Remove Other Property ${row.key}`.trim()}
+                    color="error"
+                    sx={{ marginTop: 0.5 }}
+                    onClick={() =>
+                      setRows((current) =>
+                        current.filter((r) => r.id !== row.id),
+                      )
+                    }
+                  >
+                    <DeleteIcon fontSize="small" />
+                  </IconButton>
+                )}
               </Box>
             );
           })}
@@ -479,34 +716,149 @@ const OtherPropertiesEditor = ({
       </Box>
       {attempted && hasErrors && (
         <Alert severity="warning">
-          Correct the highlighted properties before you save
+          Correct the highlighted properties to go on
         </Alert>
       )}
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "flex-end",
-          columnGap: 1,
-          paddingTop: 1,
+    </>
+  );
+
+  const editJsonView = (
+    <TextField
+      multiline
+      fullWidth
+      minRows={12}
+      maxRows={20}
+      value={text}
+      error={"error" in parsed}
+      helperText={
+        "error" in parsed
+          ? parsed.error
+          : "A JSON object. A value can be any JSON, including nested objects and arrays."
+      }
+      onChange={(event) => {
+        setText(event.target.value);
+        setImportError(null);
+      }}
+      slotProps={{
+        input: { sx: jsonFieldSx },
+        htmlInput: { spellCheck: false, "aria-label": "Other properties" },
+      }}
+    />
+  );
+
+  const viewJsonView = (
+    <>
+      {"error" in parsed && (
+        <Alert severity="warning">
+          The JSON in the Edit tab is not valid, so it shows as typed.
+        </Alert>
+      )}
+      <TextField
+        multiline
+        fullWidth
+        minRows={12}
+        maxRows={20}
+        value={"properties" in parsed ? toText(parsed.properties) : text}
+        slotProps={{
+          input: { readOnly: true, sx: jsonFieldSx },
+          htmlInput: { "aria-label": "Other properties" },
         }}
-      >
-        <Button
-          aria-label="Cancel Other Properties"
-          variant="outlined"
-          onClick={onClose}
+      />
+    </>
+  );
+
+  let description = "Each key shows with the __ that the export adds.";
+  if (!readOnly) {
+    description = "Each key is saved with a __ in front of it.";
+    if (shownTabs.includes("kv")) {
+      description += " The Key/Value tab adds the __ for you.";
+    }
+    if (shownTabs.includes("edit")) {
+      description +=
+        " In the Edit JSON tab, a key can be typed with or without it.";
+    }
+  }
+
+  return (
+    <>
+      <Typography color="textPrimary" variant="h6">
+        Other Properties
+      </Typography>
+      <Typography color="textSecondary" variant="body2">
+        {description}
+      </Typography>
+      {shownTabs.length > 1 && (
+        <Tabs
+          value={tab}
+          onChange={(_, value: OtherPropertiesTab) => changeTab(value)}
         >
-          Cancel
-        </Button>
-        <Button
-          aria-label="Save other properties."
-          data-testid="save-other-properties"
-          color="primary"
-          variant="contained"
-          onClick={save}
+          {shownTabs.map((name) => (
+            <Tab key={name} value={name} label={tabLabels[name]} />
+          ))}
+        </Tabs>
+      )}
+      {tab === "kv" && keyValueView}
+      {tab === "edit" && editJsonView}
+      {tab === "view" && viewJsonView}
+      {importError && (
+        <Alert severity="error" onClose={() => setImportError(null)}>
+          {importError}
+        </Alert>
+      )}
+      {readOnly ? (
+        <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+          <Button
+            aria-label="Close Other Properties"
+            variant="contained"
+            onClick={onClose}
+          >
+            Close
+          </Button>
+        </Box>
+      ) : (
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            columnGap: 1,
+            paddingTop: 1,
+          }}
         >
-          Save Changes
-        </Button>
-      </Box>
+          <Button
+            aria-label="Import other properties from a JSON file"
+            variant="outlined"
+            startIcon={<UploadFileIcon />}
+            onClick={() => fileInput.current?.click()}
+          >
+            Import JSON
+          </Button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".json,application/json"
+            data-testid="import-other-properties-input"
+            hidden
+            onChange={handleFile}
+          />
+          <Box sx={{ flex: 1 }} />
+          <Button
+            aria-label="Cancel Other Properties"
+            variant="outlined"
+            onClick={onClose}
+          >
+            Cancel
+          </Button>
+          <Button
+            aria-label="Save other properties."
+            data-testid="save-other-properties"
+            color="primary"
+            variant="contained"
+            onClick={save}
+          >
+            Save Changes
+          </Button>
+        </Box>
+      )}
     </>
   );
 };
@@ -516,6 +868,8 @@ export const OtherPropertiesModal = ({
   onClose,
   properties,
   onSubmit,
+  readOnly,
+  tabs,
 }: OtherPropertiesModalProps) => (
   <Modal open={open} onClose={onClose}>
     <Box
@@ -532,6 +886,8 @@ export const OtherPropertiesModal = ({
         properties={properties}
         onClose={onClose}
         onSubmit={onSubmit}
+        readOnly={readOnly}
+        tabs={tabs}
       />
     </Box>
   </Modal>

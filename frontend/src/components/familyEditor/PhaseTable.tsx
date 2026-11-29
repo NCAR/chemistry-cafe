@@ -26,8 +26,12 @@ import {
   rowsToShow,
   unmarkedProblems,
 } from "./IssueIndicators";
-import { OtherPropertiesModal } from "../modals/OtherPropertiesModal";
+import { 
+  OtherPropertiesModal,
+  JsonValue
+ } from "../modals/OtherPropertiesModal";
 import { otherPropertiesSummary } from "../OtherPropertiesField";
+
 
 export type PhaseTableProps = {
   /** The phases that the table shows. */
@@ -240,10 +244,11 @@ export const PhaseTable = ({
         columns={phaseColumns}
         processRowUpdate={onRowUpdate}
         // A double-click on the species opens the phase editor, and one on the
-        // other properties opens the modal to edit them. The name and the
-        // description use the in-cell edit.
+        // other properties opens the modal to edit them, or only to view them
+        // when the table is read-only. The name and the description use the
+        // in-cell edit.
         onCellDoubleClick={(params) => {
-          if (editable && params.field === "otherProperties") {
+          if (params.field === "otherProperties") {
             setOtherPropertiesId(params.id as UUID);
             return;
           }
@@ -294,8 +299,9 @@ export const PhaseTable = ({
       <OtherPropertiesModal
         open={otherPropertiesPhase !== undefined}
         properties={otherPropertiesPhase?.otherProperties}
+        readOnly={!editable}
         onClose={() => setOtherPropertiesId(null)}
-        onSubmit={(otherProperties) => {
+        onSubmit={(otherProperties: Record<string, JsonValue>) => {
           if (otherPropertiesPhase) {
             onRowUpdate?.(
               { ...otherPropertiesPhase, otherProperties },
