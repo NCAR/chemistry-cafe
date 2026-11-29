@@ -134,8 +134,7 @@ and run the following commands:
     ```
 4. **Install dependencies for backend**
     ```
-    $ cd backend
-    $ dotnet restore
+    $ dotnet restore ChemistryCafe.sln
     ```
 
 ### Database Migrations
@@ -173,7 +172,7 @@ $ dotnet ef migrations script --idempotent -o init.sql
 ## Testing
 
 Both suites run **outside Docker**, so make sure you've done the local setup
-above (frontend `npm install`, backend `dotnet restore`).
+above (frontend `npm install`, `dotnet restore` from the repository root).
 
 ### Frontend
 
@@ -192,18 +191,16 @@ your host:
 
 ```bash
 docker compose up mysql -d      # start just the database
-cd backend
 dotnet test --collect:"Code Coverage;Format=cobertura"
-cd ..
 docker compose down
 ```
 
 Generate an HTML + lcov coverage report:
 
 ```bash
-reportgenerator -reports:"backend/TestResults/**/**.cobertura.xml" -targetdir:coveragereport -reporttypes:Html,lcov -classfilters:"-MySqlConnector.*;-ChemistryCafeAPI.Migrations.*" -filefilters:-/_/src/MySqlConnector/*,-backend/TestResults/**/coverage.cobertura.xml; rm -r ./backend/TestResults
+reportgenerator -reports:"backend-tests/ChemistryCafeAPI.Tests/TestResults/**/**.cobertura.xml" -targetdir:backend-tests/ChemistryCafeAPI.Tests/coveragereport -reporttypes:Html,lcov -classfilters:"-MySqlConnector.*;-ChemistryCafeAPI.Migrations.*" -filefilters:-/_/src/MySqlConnector/*,-backend-tests/ChemistryCafeAPI.Tests/TestResults/**/coverage.cobertura.xml; rm -r ./backend-tests/ChemistryCafeAPI.Tests/TestResults
 ```
-Report: `backend/coveragereport/index.html`.
+Report: `backend-tests/ChemistryCafeAPI.Tests/coveragereport/index.html`.
 
 ### Build check (compiles both, no tests)
 

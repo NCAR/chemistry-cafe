@@ -18,4 +18,4 @@ uploads:
     path: frontend/coverage/lcov.info
   - target: coverage
     flags: backend
-    path: backend/coveragereport/lcov.info
+    path: backend-tests/ChemistryCafeAPI.Tests/coveragereport/lcov.info
