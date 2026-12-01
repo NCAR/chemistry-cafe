@@ -1856,7 +1856,8 @@ function write_cesm_tag_file($tag_dir,$target_file_name,$tag_id, $mechanism_id){
 }
 
 // Writes the set of Music Box configuration files for a tagged mechanism
-function write_music_box_tag_file($tag_dir, $target_file_name, $tag_id, $branch_id) {
+// $usrrxt selects the version of the mo_usrrxt.F90 rate constants (see mo_usrrxt_rates)
+function write_music_box_tag_file($tag_dir, $target_file_name, $tag_id, $branch_id, $usrrxt = 'cam') {
 
     global $con;
 
@@ -1890,7 +1891,7 @@ function write_music_box_tag_file($tag_dir, $target_file_name, $tag_id, $branch_
     write_camp_config_file(     $con, $camp_config_file     , $tag_id);
     write_camp_tolerance_file(  $con, $camp_tolerance_file  , $tag_id);
     write_camp_species_file(    $con, $camp_species_file    , $tag_id);
-    write_camp_reactions_file(  $con, $camp_reactions_file  , $tag_id, $target_file_name);
+    write_camp_reactions_file(  $con, $camp_reactions_file  , $tag_id, $target_file_name, $usrrxt);
 
     // close files
     fclose($music_box_config_file);
@@ -1944,10 +1945,10 @@ function write_music_box_config_file($con, $file, $tag_id) {
 function write_camp_config_file($con, $file, $tag_id) {
 
     fwrite($file, "{\n");
-    fwrite($file, "  \"pmc-files\": [\n");
-    fwrite($file, "    \"camp_data/tolerance.json\",\n");
-    fwrite($file, "    \"camp_data/species.json\",\n");
-    fwrite($file, "    \"camp_data/reactions.json\"\n");
+    fwrite($file, "  \"camp-files\": [\n");
+    fwrite($file, "    \"tolerance.json\",\n");
+    fwrite($file, "    \"species.json\",\n");
+    fwrite($file, "    \"reactions.json\"\n");
     fwrite($file, "  ]\n");
     fwrite($file, "}\n");
 
@@ -1957,7 +1958,7 @@ function write_camp_config_file($con, $file, $tag_id) {
 function write_camp_tolerance_file($con, $file, $tag_id) {
 
     fwrite($file, "{\n");
-    fwrite($file, "  \"pmc-data\": [\n");
+    fwrite($file, "  \"camp-data\": [\n");
     fwrite($file, "    {\n");
     fwrite($file, "      \"type\": \"RELATIVE_TOLERANCE\",\n");
     fwrite($file, "      \"value\": 1.0e-4\n");
@@ -1970,23 +1971,40 @@ function write_camp_tolerance_file($con, $file, $tag_id) {
 // Writes the CAMP species file for a tagged mechanism
 function write_camp_species_file($con, $file, $tag_id) {
 
+    // CAM uses one gas diffusion coefficient (0.1 cm2 s-1) for the aerosol uptake reactions
+    $uptake_species = array();
+    $results = pg_query($con, "SELECT DISTINCT reactionreactants.moleculename AS name
+                                 FROM reactionreactants
+                                 INNER JOIN reactions ON reactions.id = reactionreactants.reaction_id
+                                 INNER JOIN tag_reactions ON tag_reactions.reaction_id = reactions.id
+                                 WHERE tag_reactions.tag_id = ".intval($tag_id)."
+                                   AND reactions.label ILIKE 'usr\\_%\\_aer'");
+    while($row = pg_fetch_array($results)) $uptake_species[] = $row['name'];
+
     $gas_species = tag_gas_species($con, $tag_id);
     fwrite($file, "{\n");
-    fwrite($file, "  \"pmc-data\": [\n");
+    fwrite($file, "  \"camp-data\": [\n");
     $species_objects = array();
     while($species = pg_fetch_array($gas_species)) {
-      $species_objects[] = "    {\n" .
-                           "      \"name\": \"".$species['name']."\",\n" .
-                           "      \"type\": \"CHEM_SPEC\",\n" .
-                           "      \"description\": \"".$species['description']."\",\n" .
-                           "      \"molecular weight [kg mol-1]\": " . 
-                                     ($species['molecular_weight__g_mol']/1000.0)."\n" .
-                           "    }";
+      $object = "    {\n" .
+                "      \"name\": ".json_encode($species['name']).",\n" .
+                "      \"type\": \"CHEM_SPEC\"";
+      if(!is_null($species['description']) && $species['description'] !== '') {
+        $object .= ",\n      \"__description\": ".json_encode($species['description']);
+      }
+      if(!is_null($species['molecular_weight__g_mol']) && $species['molecular_weight__g_mol'] > 0) {
+        $object .= ",\n      \"molecular weight [kg mol-1]\": ".($species['molecular_weight__g_mol']/1000.0);
+      }
+      if(in_array($species['name'], $uptake_species)) {
+        $object .= ",\n      \"diffusion coefficient [m2 s-1]\": 1.0e-5";
+      }
+      $species_objects[] = $object."\n    }";
     }
     $species_objects[] = "    {\n" .
                          "      \"name\": \"M\",\n" .
                          "      \"type\": \"CHEM_SPEC\",\n" .
-                         "      \"description\": \"third-body species\"\n" .
+                         "      \"tracer type\": \"THIRD_BODY\",\n" .
+                         "      \"__description\": \"third-body species\"\n" .
                          "    }\n";
     fwrite($file, implode(",\n", $species_objects));
     fwrite($file, "\n  ]\n");
@@ -1995,11 +2013,9 @@ function write_camp_species_file($con, $file, $tag_id) {
 }
 
 // Writes the CAMP reactions file for a tagged mechanism
-function write_camp_reactions_file($con, $file, $tag_id, $mechanism_name) {
-    // get the md5 checksum of the version of mo_usrrxt.F90 used in the tests for custom rates
-    $md5_file = file("md5_checksum_mo_usrrxt");
-    $line     = explode(" ", $md5_file[0]);
-    $checksum = $line[0];
+function write_camp_reactions_file($con, $file, $tag_id, $mechanism_name, $usrrxt = 'cam') {
+    $rates    = mo_usrrxt_rates($usrrxt);
+    $checksum = $rates['md5'];
 
     $gas_reactions = tag_gas_reactions($con, $tag_id);
     fwrite($file, "{\n");
@@ -2008,7 +2024,7 @@ function write_camp_reactions_file($con, $file, $tag_id, $mechanism_name) {
     fwrite($file, "                \"As this file could change at any time, it is important that you\",\n");
     fwrite($file, "                \"do an md5 checksum of mo_usrrxt.F90 from the version of CAM you\",\n");
     fwrite($file, "                \"are using. The value should be: ".$checksum."\" ],\n");
-    fwrite($file, "  \"pmc-data\": [\n");
+    fwrite($file, "  \"camp-data\": [\n");
     fwrite($file, "    {\n");
     fwrite($file, "      \"name\": \"".$mechanism_name."\",\n");
     fwrite($file, "      \"type\": \"MECHANISM\",\n");
@@ -2019,23 +2035,28 @@ function write_camp_reactions_file($con, $file, $tag_id, $mechanism_name) {
     while($reaction = pg_fetch_array($gas_reactions)) {
         switch($reaction['type']) {
             case 'ARRHENIUS':
-                $reaction_objects[] = get_reaction_object_arrhenius($con, $reaction, $reaction_indent);
+                $reaction_objects[] = with_musica_name(get_reaction_object_arrhenius($con, $reaction, $reaction_indent), $reaction['label']);
                  break;
             case 'PHOTOLYSIS':
                 $reaction_objects[] = get_reaction_object_photolysis($con, $reaction, $reaction_indent);
                 break;
             case 'TROE':
-                $reaction_objects[] = get_reaction_object_troe($con, $reaction, $reaction_indent);
+                $reaction_objects[] = with_musica_name(get_reaction_object_troe($con, $reaction, $reaction_indent), $reaction['label']);
                 break;
             default:
+                $usrrxt_object = get_reaction_object_mo_usrrxt($con, $reaction, $tag_id, $reaction_indent, $usrrxt);
+                if(!is_null($usrrxt_object)) {
+                    $reaction_objects[] = $usrrxt_object;
+                    break;
+                }
                 $rxn = custom_reaction_from_database($con, $reaction);
                 $camp_rxns = $rxn->getCampReactions( );
                 if(count($camp_rxns)>0) {
                     foreach($camp_rxns as $camp_rxn) {
-                        $reaction_objects[] = $camp_rxn->getCampConfiguration( $reaction_indent );
+                        $reaction_objects[] = with_musica_name($camp_rxn->getCampConfiguration( $reaction_indent ), $reaction['label']);
                     }
                 } else {
-                    $unsupported_reaction_objects[] = get_reaction_object_unsupported($con, $reaction, 4);
+                    $reaction_objects[] = get_reaction_object_surface_or_user_defined($con, $reaction, $reaction_indent);
                 };
                 break;
         }
@@ -2090,7 +2111,7 @@ function tag_gas_species($con, $tag_id) {
 
     // select species present in mechanism reactions
     $species_query =
-      "SELECT moleculename AS name, description, molecular_weight AS molecular_weight__g_mol
+      "SELECT mechanism_species.moleculename AS name, description, molecular_weight AS molecular_weight__g_mol
          FROM ( SELECT DISTINCT moleculename
              FROM ( SELECT moleculename
                  FROM ( SELECT moleculename, id
@@ -2106,8 +2127,9 @@ function tag_gas_species($con, $tag_id) {
                      FROM reactionproducts ) AS reaction
                  INNER JOIN tag_reactions ON tag_reactions.reaction_id = reaction.id
                  WHERE tag_reactions.tag_id = ".$tag_id." ) AS ms ) AS mechanism_species
-         INNER JOIN molecules ON molecules.name = mechanism_species.moleculename
-         WHERE molecules.aerosol = 0";
+         LEFT JOIN molecules ON molecules.name = mechanism_species.moleculename
+         WHERE mechanism_species.moleculename <> 'M'
+         ORDER BY mechanism_species.moleculename";
 
     return pg_query($con, $species_query);
 
@@ -2136,6 +2158,20 @@ function tag_gas_reactions($con, $tag_id) {
 
     return pg_query($con, $reactions_query);
 
+}
+
+// Returns the products of a query result (name, yield) as [ name => [ "yield" => sum ] ].
+// The database lists a product with a stoichiometric coefficient of 2 (2*O2) as two rows.
+// A product with a yield of 1 gets an empty array.
+function product_yields($results) {
+    $yields = array( );
+    while($product = pg_fetch_array($results)) {
+        $yield = is_null($product['yield']) ? 1.0 : floatval($product['yield']);
+        $yields[$product['name']] = (array_key_exists($product['name'], $yields) ? $yields[$product['name']] : 0.0) + $yield;
+    }
+    $products = array( );
+    foreach($yields as $name => $yield) $products[$name] = $yield == 1.0 ? array( ) : array( "yield" => $yield );
+    return $products;
 }
 
 // Returns a stringified json object for an Arrhenius reaction
@@ -2170,14 +2206,7 @@ function get_reaction_object_arrhenius($con, $reaction, $indent) {
                          FROM reactionproducts
                          WHERE reaction_id = ".$reaction['id'];
     $products_results = pg_query($con, $products_query);
-    $products = array();
-    while($product = pg_fetch_array($products_results)) {
-        if(is_null($product['yield'])) {
-            $products[$product['name']] = array( );
-        } else {
-            $products[$product['name']] = array( "yield" => $product['yield'] );
-        }
-    }
+    $products = product_yields($products_results);
 
     $rxn = CampReactionArrhenius::builder( )
                ->reactants($reactants)
@@ -2198,7 +2227,7 @@ function get_reaction_object_troe($con, $reaction, $indent) {
     // r1 = k0_A
     // r2 = - k0_B
     // r3 = kinf_A
-    // r4 = kinf_B
+    // r4 = - kinf_B
     // r5 = Fc
     //
     // in k = k0 [M] / ( 1 + k0 [M] / kinf ) * Fc^( 1 + ( 1/N ( log10( k0 [M] / kinf ) )^2 )^-1 )
@@ -2227,14 +2256,7 @@ function get_reaction_object_troe($con, $reaction, $indent) {
                          FROM reactionproducts
                          WHERE reaction_id = ".$reaction['id'];
     $products_results = pg_query($con, $products_query);
-    $products = array();
-    while($product = pg_fetch_array($products_results)) {
-        if(is_null($product['yield'])) {
-            $products[$product['name']] = array( );
-        } else {
-            $products[$product['name']] = array( "yield" => $product['yield'] );
-        }
-    }
+    $products = product_yields($products_results);
 
     $rxn = CampReactionTroe::builder( )
                ->reactants($reactants)
@@ -2242,7 +2264,7 @@ function get_reaction_object_troe($con, $reaction, $indent) {
                ->k0_A(  is_null($params['k0_a'])   ? 1   :  $params['k0_a'])
                ->k0_B(  is_null($params['k0_b'])   ? 0   : -$params['k0_b'])
                ->kinf_A(is_null($params['kinf_a']) ? 1   :  $params['kinf_a'])
-               ->kinf_B(is_null($params['kinf_b']) ? 0   :  $params['kinf_b'])
+               ->kinf_B(is_null($params['kinf_b']) ? 0   : -$params['kinf_b'])
                ->Fc(    is_null($params['fc'])     ? 0.6 :  $params['fc'])
                ->build( );
 
@@ -2269,17 +2291,17 @@ function get_reaction_object_photolysis($con, $reaction, $indent) {
     for($i = 0; $i < $indent; ++$i) $prefix .= " ";
     $object = $prefix."{\n" .
               $prefix."  \"type\": \"PHOTOLYSIS\",\n";
-    if(!is_null($params['label'])) $object .= $prefix."  \"MUSICA name\": \"".$params['label']."\",\n";
+    if(!is_null($params['label'])) $object .= $prefix."  \"MUSICA name\": ".json_encode(photolysis_rate_name($params['label'])).",\n";
     $object .= $prefix."  \"reactants\": {\n";
     $object .= $prefix."    \"".$params['species']."\": { }\n";
     $object .= $prefix."  },\n";
     $object .= $prefix."  \"products\": {\n";
     $product_objects = array();
-    while($product = pg_fetch_array($products)) {
-      if(is_null($product['yield'])) {
-        $product_objects[] = $prefix."    \"".$product['name']."\": { }";
+    foreach(product_yields($products) as $name => $product) {
+      if(empty($product)) {
+        $product_objects[] = $prefix."    ".json_encode($name).": { }";
       } else {
-        $product_objects[] = $prefix."    \"".$product['name']."\": { \"yield\": ".$product['yield']." }";
+        $product_objects[] = $prefix."    ".json_encode($name).": { \"yield\": ".$product['yield']." }";
       }
     }
     $object .= implode(",\n", $product_objects);
@@ -2287,6 +2309,189 @@ function get_reaction_object_photolysis($con, $reaction, $indent) {
     $object .= $prefix."}";
 
     return $object;
+}
+
+// Rate constants from mo_usrrxt.F90 that the CustomReaction classes do not have or that
+// changed after the version in test/test_src/CAM. The values depend on the CAM version:
+//   'cam'   : ESCOMP/CAM cam_development
+//   'jpl20' : JPL Publication 25-1 update
+function mo_usrrxt_rates($version) {
+    $jpl20 = $version == 'jpl20';
+    $md5   = $jpl20 ? 'c29db2c3e60326b73aa9dce98899894b' : '2f5cd173e03c52bd6589fb8235ef7dbd';
+    list($pan_f,  $pan_c)  = $jpl20 ? array(1.470588e28, -14063) : array(1.111e28,    -14000);
+    list($n2o5_f, $n2o5_c) = $jpl20 ? array(3.333333e26, -11066) : array(1.724138e26, -10840);
+
+    // k = k_forward * factor * exp( C / T ): label => [ forward label, factor, C [K] ]
+    $reverse = array(
+        'usr_PAN_M'       => array('tag_CH3CO3_NO2',    $pan_f,        $pan_c),
+        'usr_XPAN_M'      => array('tag_CH3CO3_NO2',    $pan_f,        $pan_c),
+        'usr_FURPAN_M'    => array('tag_CH3CO3_NO2',    1.1 * $pan_f,  $pan_c),
+        'usr_PPN_M'       => array('tag_C2H5CO3_NO2',   $pan_f,        $pan_c),
+        'usr_MPAN_M'      => array('tag_MCO3_NO2',      $pan_f,        $pan_c),
+        'usr_PBZNIT_M'    => array('tag_ACBZO2_NO2',    $pan_f,        $pan_c),
+        'usr_TERPAPAN_M'  => array('tag_TERPACO3_NO2',  $pan_f,        $pan_c),
+        'usr_TERPA2PAN_M' => array('tag_TERPA2CO3_NO2', $pan_f,        $pan_c),
+        'usr_TERPA3PAN_M' => array('tag_TERPA3CO3_NO2', $pan_f,        $pan_c),
+        'usr_N2O5_M'      => array('tag_NO2_NO3',       $n2o5_f,       $n2o5_c),
+        'usr_HO2NO2_M'    => array('tag_NO2_HO2',       1.0 / 2.1e-27, -10900),
+        'usr_CL2O2_M'     => array('tag_CLO_CLO_M',     1.0 / 2.16e-27, -8537) );
+
+    // JPL-19 ternary chemical activation: k = k_troe + k_int * ( 1 - k_troe / k_inf )
+    $jpl19 = array(
+        'usr_CO_OH' => array('k0_A' => 6.9e-33, 'k0_B' => -2.1, 'k0_D' => 298,
+                             'kinf_A' => 1.1e-12, 'kinf_B' => 1.3, 'kinf_D' => 298,
+                             'kint_A' => 1.85e-13, 'kint_C' => -65, 'Fc' => 0.6) );
+    if($jpl20) {
+        $jpl19['usr_HNO3_OH'] = array('k0_A' => 3.9e-31, 'k0_B' => -7.2, 'k0_D' => 298,
+                                      'kinf_A' => 1.5e-13, 'kinf_B' => -4.8, 'kinf_D' => 298,
+                                      'kint_A' => 3.7e-14, 'kint_C' => 240, 'Fc' => 0.6);
+    }
+
+    // k = A * (T/300)^B * exp( C / T ), with the catalysts added to the reactants and products
+    $arrhenius = array(
+        'usr_SO3_H2O'   => array(array('A' => 8.5e-41, 'C' => 6540), array('H2O')),
+        'usr_NBUO'      => array(array('A' => 1.12e9 * pow(300, 1.7),  'B' => 1.7,  'C' => -6139.3), array()),
+        'usr_NPENTOA'   => array(array('A' => 2.24e9 * pow(300, 1.7),  'B' => 1.7,  'C' => -6139.3), array()),
+        'usr_IPENTOB'   => array(array('A' => 1.12e9 * pow(300, 1.7),  'B' => 1.7,  'C' => -4428.3), array()),
+        'usr_C6ALKOHO2' => array(array('A' => 0.303 * pow(300, 3.39),  'B' => 3.39, 'C' => -5905),   array()) );
+
+    // No CAMP rate constant has the form of these rates, so the host model gives them
+    $user_defined = array('usr_DMS_OH');
+
+    return array('md5' => $md5, 'reverse' => $reverse, 'jpl19' => $jpl19, 'arrhenius' => $arrhenius,
+                 'user_defined' => $user_defined);
+}
+
+// Returns the reactants and products of a reaction as [ name => qty ] and [ name => yield ]
+function reaction_components($con, $reaction_id) {
+    $reactants = array( );
+    $results = pg_query($con, "SELECT moleculename AS name, COUNT(moleculename) AS qty
+                                 FROM reactionreactants WHERE reaction_id = ".intval($reaction_id)."
+                                 GROUP BY moleculename ORDER BY moleculename");
+    while($row = pg_fetch_array($results)) $reactants[$row['name']] = intval($row['qty']);
+    $products = array( );
+    $results = pg_query($con, "SELECT moleculename AS name, coefficient AS yield
+                                 FROM reactionproducts WHERE reaction_id = ".intval($reaction_id));
+    while($row = pg_fetch_array($results)) {
+        $yield = is_null($row['yield']) ? 1.0 : floatval($row['yield']);
+        $products[$row['name']] = (array_key_exists($row['name'], $products) ? $products[$row['name']] : 0.0) + $yield;
+    }
+    return array($reactants, $products);
+}
+
+// Returns a stringified json object for a CAMP reaction
+function camp_reaction_object($type, $label, $parameters, $reactants, $products, $indent) {
+    $object = array('type' => $type, 'MUSICA name' => $label) + $parameters;
+    $object['reactants'] = new stdClass( );
+    foreach($reactants as $name => $qty) $object['reactants']->$name = $qty == 1 ? new stdClass( ) : array('qty' => $qty);
+    $object['products'] = new stdClass( );
+    foreach($products as $name => $yield) $object['products']->$name = $yield == 1 ? new stdClass( ) : array('yield' => $yield);
+    $json = json_encode($object, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
+    $json = preg_replace('/\{\s*\}/', '{ }', $json);
+    return preg_replace('/^/m', str_repeat(" ", $indent), $json);
+}
+
+// Returns a stringified json object for a mo_usrrxt.F90 rate in mo_usrrxt_rates( ), or null
+function get_reaction_object_mo_usrrxt($con, $reaction, $tag_id, $indent, $version) {
+
+    $rates = mo_usrrxt_rates($version);
+    $label = $reaction['label'];
+    list($reactants, $products) = reaction_components($con, $reaction['id']);
+
+    if(array_key_exists($label, $rates['reverse'])) {
+        list($forward_label, $factor, $c) = $rates['reverse'][$label];
+        $forward = pg_fetch_assoc(pg_query($con,
+                     "SELECT r1, r2, r3, r4, r5 FROM reactions
+                        INNER JOIN tag_reactions ON tag_reactions.reaction_id = reactions.id
+                        WHERE tag_reactions.tag_id = ".intval($tag_id)."
+                          AND reactions.label = '".pg_escape_string($con, $forward_label)."'"));
+        if(!$forward || is_null($forward['r1']) || is_null($forward['r3'])) {
+            print("Warning: ".$label." needs the forward reaction ".$forward_label.", which the tag does not have.\n");
+            return null;
+        }
+        // The Troe rate includes [M], so M is not a reactant or a product
+        unset($reactants['M'], $products['M']);
+        return camp_reaction_object('TROE', $label, array(
+                   'k0_A'   => $forward['r1'] * $factor,
+                   'k0_B'   => is_null($forward['r2']) ? 0 : -$forward['r2'],
+                   'k0_C'   => $c,
+                   'kinf_A' => $forward['r3'] * $factor,
+                   'kinf_B' => is_null($forward['r4']) ? 0 : -$forward['r4'],
+                   'kinf_C' => $c,
+                   'Fc'     => is_null($forward['r5']) ? 0.6 : floatval($forward['r5']) ),
+                 $reactants, $products, $indent);
+    }
+    if(array_key_exists($label, $rates['jpl19'])) {
+        unset($reactants['M'], $products['M']);
+        return camp_reaction_object('TERNARY_CHEMICAL_ACTIVATION_JPL19', $label, $rates['jpl19'][$label],
+                                    $reactants, $products, $indent);
+    }
+    if(array_key_exists($label, $rates['arrhenius'])) {
+        list($parameters, $catalysts) = $rates['arrhenius'][$label];
+        foreach($catalysts as $name) {
+            $reactants[$name] = (array_key_exists($name, $reactants) ? $reactants[$name] : 0) + 1;
+            $products[$name]  = (array_key_exists($name, $products)  ? $products[$name]  : 0) + 1;
+        }
+        return camp_reaction_object('ARRHENIUS', $label, $parameters, $reactants, $products, $indent);
+    }
+    if(in_array($label, $rates['user_defined'])) {
+        return get_reaction_object_surface_or_user_defined($con, $reaction, $indent);
+    }
+    return null;
+}
+
+// Returns the rate name of a photolysis label. CAM labels can hold more than the name:
+//   "jo2_b=userdefined,"  -> "jo2_b"
+//   "jpooh->,jch3ooh"     -> "jpooh"
+//   "jtepomuc->,.10*jno2" -> "jtepomuc"
+function photolysis_rate_name($label) {
+    return trim(preg_split('/(=|->)/', $label)[0]);
+}
+
+// Adds the CAM reaction label as the "MUSICA name" of a reaction object string
+function with_musica_name($object, $label) {
+    if(is_null($label) || trim($label) === '') return $object;
+    $parts = explode("\n", $object, 2);
+    $indent = strlen($parts[0]) - strlen(ltrim($parts[0])) + 2;
+    return $parts[0]."\n".str_repeat(" ", $indent)."\"MUSICA name\": ".json_encode(trim($label)).",\n".$parts[1];
+}
+
+// Reaction probabilities of the CAM aerosol uptake reactions (usr_<X>_aer), from the
+// gamma_<x> parameters in mo_usrrxt.F90
+function uptake_reaction_probability($label) {
+    $gamma = array(
+        'n2o5' => 0.02, 'ho2' => 0.10, 'no2' => 8.0e-6, 'no3' => 0.002, 'glyoxal' => 2.0e-4,
+        'isopnita' => 0.005, 'isopnitb' => 0.005, 'onitr' => 0.005, 'honitr' => 0.005,
+        'terpnit' => 0.01, 'nterpooh' => 0.01, 'nc4cho' => 0.02, 'nc4ch2oh' => 0.005,
+        'isopfdn' => 0.1, 'isopfnp' => 0.1, 'isopn2b' => 0.02, 'isopn1d' => 0.02,
+        'isopn4d' => 0.02, 'inoohd' => 0.02, 'inheb' => 0.02, 'inhed' => 0.02, 'macrn' => 0.02,
+        'isophfp' => 0.1, 'iepox' => 0.0042, 'dhpmpal' => 0.1, 'iche' => 0.0042,
+        'isopfnc' => 0.1, 'isopfdnc' => 0.1, 'terpnt' => 0.02, 'terpnt1' => 0.02,
+        'terpnpt' => 0.02, 'terpnpt1' => 0.02, 'terpfdn' => 0.1, 'sqtn' => 0.1,
+        'terphfn' => 0.1, 'terpdhdp' => 0.1, 'terpacid' => 0.01 );
+    if(!preg_match('/^usr_(.+)_aer$/i', $label, $match)) return null;
+    $key = strtolower($match[1]);
+    return array_key_exists($key, $gamma) ? $gamma[$key] : null;
+}
+
+// Returns a stringified json object for a reaction that has no CAMP rate constant.
+// An aerosol uptake reaction with one gas-phase reactant becomes a SURFACE reaction.
+// Any other reaction becomes a USER_DEFINED reaction, and the host model gives its rate.
+function get_reaction_object_surface_or_user_defined($con, $reaction, $indent) {
+
+    $label = $reaction['label'];
+    list($reactants, $products) = reaction_components($con, $reaction['id']);
+
+    $probability = uptake_reaction_probability($label);
+    if(!is_null($probability) && count($reactants) == 1 && reset($reactants) == 1) {
+        $object = camp_reaction_object('SURFACE', $label, array('reaction probability' => $probability,
+                                                               'gas-phase reactant' => key($reactants)),
+                                       array( ), $products, $indent);
+        // a SURFACE reaction names its products "gas-phase products" and has no reactants
+        $object = preg_replace('/\n\s*"reactants": \{ \},/', '', $object);
+        return str_replace('"products":', '"gas-phase products":', $object);
+    }
+    return camp_reaction_object('USER_DEFINED', $label, array( ), $reactants, $products, $indent);
 }
 
 // Returns a stringified json object for an unsupported reaction
@@ -2329,11 +2534,11 @@ function get_reaction_object_unsupported($con, $reaction, $indent) {
     $object .= "\n".$prefix."  },\n";
     $object .= $prefix."  \"products\": {\n";
     $product_objects = array();
-    while($product = pg_fetch_array($products)) {
-      if(is_null($product['yield'])) {
-        $product_objects[] = $prefix."    \"".$product['name']."\": { }";
+    foreach(product_yields($products) as $name => $product) {
+      if(empty($product)) {
+        $product_objects[] = $prefix."    ".json_encode($name).": { }";
       } else {
-        $product_objects[] = $prefix."    \"".$product['name']."\": { \"yield\": ".$product['yield']." }";
+        $product_objects[] = $prefix."    ".json_encode($name).": { \"yield\": ".$product['yield']." }";
       }
     }
     $object .= implode(",\n", $product_objects);
