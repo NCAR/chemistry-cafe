@@ -326,9 +326,9 @@ function mod_photolysis (){
     $rate         = $data->rate;
     $molecule     = $data->molecule;
     $micm_js_id    = $data->micm_js_id;
-    $micm_js_coeff = $data->micm_js_coeff;
+    $micm_js_coeff = empty($data->micm_js_coeff) ? 1.0 : $data->micm_js_coeff;
     $wrf_photo_rates_id    = $data->wrf_photo_rates_id;
-    $wrf_photo_rates_coeff = $data->wrf_photo_rates_coeff;
+    $wrf_photo_rates_coeff = empty($data->wrf_photo_rates_coeff) ? 1.0 : $data->wrf_photo_rates_coeff;
     $productArray          = $data->productArray;
     $newComment            = $data->newComment;
 
