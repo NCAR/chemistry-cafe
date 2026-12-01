@@ -2014,16 +2014,10 @@ function write_camp_species_file($con, $file, $tag_id) {
 
 // Writes the CAMP reactions file for a tagged mechanism
 function write_camp_reactions_file($con, $file, $tag_id, $mechanism_name, $usrrxt = 'cam') {
-    $rates    = mo_usrrxt_rates($usrrxt);
-    $checksum = $rates['md5'];
-
     $gas_reactions = tag_gas_reactions($con, $tag_id);
     fwrite($file, "{\n");
-    fwrite($file, "  \"comments\": [ \"This mechanism may contain refactored reactions based on custom\",\n");
-    fwrite($file, "                \"rate constant functions in mo_usrrxt.F90 in the CAM source code.\",\n");
-    fwrite($file, "                \"As this file could change at any time, it is important that you\",\n");
-    fwrite($file, "                \"do an md5 checksum of mo_usrrxt.F90 from the version of CAM you\",\n");
-    fwrite($file, "                \"are using. The value should be: ".$checksum."\" ],\n");
+    fwrite($file, "  \"comments\": [ \"The usr_* reactions follow the custom rate constant functions in\",\n");
+    fwrite($file, "                \"mo_usrrxt.F90 of CAM (version: ".$usrrxt.")\" ],\n");
     fwrite($file, "  \"camp-data\": [\n");
     fwrite($file, "    {\n");
     fwrite($file, "      \"name\": \"".$mechanism_name."\",\n");
@@ -2317,7 +2311,6 @@ function get_reaction_object_photolysis($con, $reaction, $indent) {
 //   'jpl20' : JPL Publication 25-1 update
 function mo_usrrxt_rates($version) {
     $jpl20 = $version == 'jpl20';
-    $md5   = $jpl20 ? 'c29db2c3e60326b73aa9dce98899894b' : '2f5cd173e03c52bd6589fb8235ef7dbd';
     list($pan_f,  $pan_c)  = $jpl20 ? array(1.470588e28, -14063) : array(1.111e28,    -14000);
     list($n2o5_f, $n2o5_c) = $jpl20 ? array(3.333333e26, -11066) : array(1.724138e26, -10840);
 
@@ -2358,7 +2351,7 @@ function mo_usrrxt_rates($version) {
     // No CAMP rate constant has the form of these rates, so the host model gives them
     $user_defined = array('usr_DMS_OH');
 
-    return array('md5' => $md5, 'reverse' => $reverse, 'jpl19' => $jpl19, 'arrhenius' => $arrhenius,
+    return array('reverse' => $reverse, 'jpl19' => $jpl19, 'arrhenius' => $arrhenius,
                  'user_defined' => $user_defined);
 }
 
