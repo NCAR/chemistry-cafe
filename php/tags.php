@@ -2423,7 +2423,9 @@ function get_reaction_object_mo_usrrxt($con, $reaction, $tag_id, $indent, $versi
     }
     if(array_key_exists($label, $rates['jpl19'])) {
         unset($reactants['M'], $products['M']);
-        return camp_reaction_object('TERNARY_CHEMICAL_ACTIVATION_JPL19', $label, $rates['jpl19'][$label],
+        // v0 has no JPL-19 type, so the musica converter makes the v1 reaction from these parameters
+        return camp_reaction_object('USER_DEFINED', $label,
+                                    array('__TERNARY_CHEMICAL_ACTIVATION_JPL19' => $rates['jpl19'][$label]),
                                     $reactants, $products, $indent);
     }
     if(array_key_exists($label, $rates['arrhenius'])) {
