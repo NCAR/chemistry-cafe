@@ -118,6 +118,8 @@ const FamilyEditor = () => {
     !isVersionSnapshot &&
     !isArchivedFamily &&
     (isDraft || isOwner || isAdmin || isContributor);
+  const canViewHistory =
+    Boolean(family?.isInDatabase) && (isOwner || isContributor || isAdmin);
   const canChangeVisibility =
     canEdit && Boolean(family?.isInDatabase) && (isOwner || isAdmin);
 
@@ -1184,17 +1186,16 @@ const FamilyEditor = () => {
                 />
 
                 {/* History */}
-                {family.isInDatabase &&
-                  (isOwner || isContributor || isAdmin) && (
-                    <SidebarItem
-                      label="History"
-                      isSelected={selectedView.type === "history"}
-                      onClick={() => {
-                        setSelectedView({ type: "history" });
-                      }}
-                      testId="family-history-tab"
-                    />
-                  )}
+                {canViewHistory && (
+                  <SidebarItem
+                    label="History"
+                    isSelected={selectedView.type === "history"}
+                    onClick={() => {
+                      setSelectedView({ type: "history" });
+                    }}
+                    testId="family-history-tab"
+                  />
+                )}
 
                 {/* MECHANISM Section Header */}
                 <Box
@@ -1310,6 +1311,7 @@ const FamilyEditor = () => {
                     family={family}
                     updateFamily={updateFamily}
                     readOnly={!canEdit}
+                    canViewHistory={canViewHistory}
                   />
                 )}
                 {selectedView.type === "species" && (
@@ -1317,6 +1319,7 @@ const FamilyEditor = () => {
                     family={family}
                     updateFamily={updateFamily}
                     readOnly={!canEdit}
+                    canViewHistory={canViewHistory}
                   />
                 )}
                 {selectedView.type === "phases" && (

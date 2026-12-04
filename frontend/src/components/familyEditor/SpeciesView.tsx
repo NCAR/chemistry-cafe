@@ -17,7 +17,12 @@ import {
 } from "./SelectionButtons";
 import { EntityHistoryModal } from "../modals/EntityHistoryModal";
 
-export const SpeciesView = ({ family, updateFamily, readOnly }: ViewProps) => {
+export const SpeciesView = ({
+  family,
+  updateFamily,
+  readOnly,
+  canViewHistory,
+}: ViewProps) => {
   const { byItem } = useFamilyValidation();
   const [speciesEditorOpen, setSpeciesEditorOpen] = useState<boolean>(false);
   const [selectedSpecies, setSelectedSpecies] = useState<Species>();
@@ -125,7 +130,7 @@ export const SpeciesView = ({ family, updateFamily, readOnly }: ViewProps) => {
         issues={byItem}
         species={family.species}
         selectionActions={
-          readOnly && !family.isInDatabase
+          readOnly && !canViewHistory
             ? undefined
             : (ids, clearSelection) => (
                 <>
@@ -143,7 +148,7 @@ export const SpeciesView = ({ family, updateFamily, readOnly }: ViewProps) => {
                       }}
                     />
                   )}
-                  {family.isInDatabase && (
+                  {canViewHistory && (
                     <HistorySelectedButton
                       testId="history-species-button"
                       disabled={ids.length !== 1}

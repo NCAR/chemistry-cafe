@@ -25,6 +25,7 @@ export const ReactionsView = ({
   family,
   updateFamily,
   readOnly,
+  canViewHistory,
 }: ViewProps) => {
   const { byItem } = useFamilyValidation();
   const [reactionsEditorOpen, setReactionsEditorOpen] =
@@ -119,7 +120,7 @@ export const ReactionsView = ({
         // The checkboxes select the reactions for these actions. A
         // double-click on a row also opens its editor.
         selectionActions={
-          readOnly && !family.isInDatabase
+          readOnly && !canViewHistory
             ? undefined
             : (ids, clearSelection) => (
                 <>
@@ -130,7 +131,7 @@ export const ReactionsView = ({
                       onClick={() => editReaction(ids[0])}
                     />
                   )}
-                  {family.isInDatabase && (
+                  {canViewHistory && (
                     <HistorySelectedButton
                       testId="history-reaction-button"
                       disabled={ids.length !== 1}
