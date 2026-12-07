@@ -392,10 +392,13 @@ export function createEntityNameResolver(
     if (m.id && m.name) map.set(m.id.toLowerCase(), m.name);
   });
 
+  // The history gives names only for the items that are not in the family
+  // now. The history is newest first, so a deleted item gets its last name.
   history?.forEach((cs) => {
     cs.entries?.forEach((e) => {
       if (e.targetId && e.targetName) {
-        map.set(e.targetId.toLowerCase(), e.targetName);
+        const key = e.targetId.toLowerCase();
+        if (!map.has(key)) map.set(key, e.targetName);
       }
     });
   });

@@ -173,6 +173,51 @@ describe("historyFormatting helper", () => {
       expect(resolve("sp-deleted")).toBe("Old Deleted Species");
       expect(resolve("unknown-id")).toBe("Item (unknown-)");
     });
+
+    it("keeps the current name of a renamed item, and the last name of a deleted item", () => {
+      const family = {
+        id: "fam-1" as UUID,
+        name: "Test Fam",
+        description: "",
+        isPublic: true,
+        mechanisms: [],
+        species: [{ id: "sp-1" as UUID, name: "Ozone", description: "" }],
+        reactions: [],
+        phases: [],
+      } as Family;
+      const entry = (
+        id: string,
+        targetId: string,
+        targetName: string,
+        action: ChangeEntry["action"],
+      ): ChangeEntry => ({
+        id,
+        changeSetId: id,
+        targetType: "Species",
+        targetId: targetId as UUID,
+        targetName,
+        action,
+      });
+      // The history is newest first, as the backend returns it.
+      const history: ChangeSet[] = [
+        ["e-4", "sp-gone", "Last Name", "Deleted"],
+        ["e-3", "sp-gone", "First Name", "Added"],
+        ["e-2", "sp-1", "Ozone", "Updated"],
+        ["e-1", "sp-1", "O3", "Added"],
+      ].map(([id, targetId, targetName, action]) => ({
+        id,
+        familyId: "fam-1" as UUID,
+        timestamp: "2026-11-10T12:00:00Z",
+        entries: [
+          entry(id, targetId, targetName, action as ChangeEntry["action"]),
+        ],
+      }));
+
+      const resolve = createEntityNameResolver(family, history);
+
+      expect(resolve("sp-1")).toBe("Ozone");
+      expect(resolve("sp-gone")).toBe("Last Name");
+    });
   });
 
   describe("groupChangeEntries", () => {
