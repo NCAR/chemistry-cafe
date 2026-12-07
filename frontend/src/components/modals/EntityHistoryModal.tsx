@@ -52,7 +52,9 @@ export type EntityHistoryModalProps = {
   family?: Family | null;
 };
 
-const actionColor = (action: ChangeAction): "success" | "info" | "error" | "default" => {
+const actionColor = (
+  action: ChangeAction,
+): "success" | "info" | "error" | "default" => {
   switch (action) {
     case "Added":
       return "success";
@@ -68,7 +70,11 @@ const actionColor = (action: ChangeAction): "success" | "info" | "error" | "defa
 const PropertyDiffTable: React.FC<{ rows: PropertyDiffRow[] }> = ({ rows }) => {
   if (rows.length === 0) {
     return (
-      <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ display: "block", mt: 0.5 }}
+      >
         No direct property changes.
       </Typography>
     );
@@ -87,7 +93,9 @@ const PropertyDiffTable: React.FC<{ rows: PropertyDiffRow[] }> = ({ rows }) => {
     >
       <Table size="small">
         <TableHead>
-          <TableRow sx={{ bgcolor: (theme) => alpha(theme.palette.text.primary, 0.04) }}>
+          <TableRow
+            sx={{ bgcolor: (theme) => alpha(theme.palette.text.primary, 0.04) }}
+          >
             <TableCell
               sx={{
                 fontWeight: 600,
@@ -132,10 +140,14 @@ const PropertyDiffTable: React.FC<{ rows: PropertyDiffRow[] }> = ({ rows }) => {
                 "&:last-child td, &:last-child th": { border: 0 },
               }}
             >
-              <TableCell sx={{ py: 0.75, fontSize: "0.82rem", fontWeight: 500 }}>
+              <TableCell
+                sx={{ py: 0.75, fontSize: "0.82rem", fontWeight: 500 }}
+              >
                 {row.label}
               </TableCell>
-              <TableCell sx={{ py: 0.75, fontSize: "0.82rem", color: "text.secondary" }}>
+              <TableCell
+                sx={{ py: 0.75, fontSize: "0.82rem", color: "text.secondary" }}
+              >
                 {row.before}
               </TableCell>
               <TableCell
@@ -174,7 +186,14 @@ const StructuralChangesView: React.FC<{
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mt: 1 }}>
       {/* Reactions Added */}
       {structural.addedReactions.length > 0 && (
-        <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.75 }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 0.75,
+          }}
+        >
           <Typography
             variant="caption"
             sx={{ fontWeight: 600, color: "text.secondary", minWidth: 125 }}
@@ -187,24 +206,56 @@ const StructuralChangesView: React.FC<{
               <Chip
                 key={item.id}
                 label={
-                  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
+                  <Box
+                    component="span"
+                    sx={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 0.75,
+                    }}
+                  >
                     {displayName ? (
                       <>
-                        <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
+                        <Typography
+                          component="span"
+                          variant="body2"
+                          sx={{ fontWeight: 600, fontSize: "0.8rem" }}
+                        >
                           + {displayName}
                         </Typography>
                         {item.reaction && (
-                          <Typography component="span" variant="body2" sx={{ color: "text.primary", fontSize: "0.8rem" }}>
-                            (<EquationText reaction={item.reaction} species={allSpecies} />)
+                          <Typography
+                            component="span"
+                            variant="body2"
+                            sx={{ color: "text.primary", fontSize: "0.8rem" }}
+                          >
+                            (
+                            <EquationText
+                              reaction={item.reaction}
+                              species={allSpecies}
+                            />
+                            )
                           </Typography>
                         )}
                       </>
                     ) : item.reaction ? (
-                      <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
-                        + <EquationText reaction={item.reaction} species={allSpecies} />
+                      <Typography
+                        component="span"
+                        variant="body2"
+                        sx={{ fontWeight: 600, fontSize: "0.8rem" }}
+                      >
+                        +{" "}
+                        <EquationText
+                          reaction={item.reaction}
+                          species={allSpecies}
+                        />
                       </Typography>
                     ) : (
-                      <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
+                      <Typography
+                        component="span"
+                        variant="body2"
+                        sx={{ fontWeight: 600, fontSize: "0.8rem" }}
+                      >
                         + Unnamed reaction
                       </Typography>
                     )}
@@ -222,7 +273,14 @@ const StructuralChangesView: React.FC<{
 
       {/* Reactions Removed */}
       {structural.removedReactions.length > 0 && (
-        <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.75 }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 0.75,
+          }}
+        >
           <Typography
             variant="caption"
             sx={{ fontWeight: 600, color: "text.secondary", minWidth: 125 }}
@@ -235,24 +293,56 @@ const StructuralChangesView: React.FC<{
               <Chip
                 key={item.id}
                 label={
-                  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
+                  <Box
+                    component="span"
+                    sx={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 0.75,
+                    }}
+                  >
                     {displayName ? (
                       <>
-                        <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
+                        <Typography
+                          component="span"
+                          variant="body2"
+                          sx={{ fontWeight: 600, fontSize: "0.8rem" }}
+                        >
                           - {displayName}
                         </Typography>
                         {item.reaction && (
-                          <Typography component="span" variant="body2" sx={{ color: "text.primary", fontSize: "0.8rem" }}>
-                            (<EquationText reaction={item.reaction} species={allSpecies} />)
+                          <Typography
+                            component="span"
+                            variant="body2"
+                            sx={{ color: "text.primary", fontSize: "0.8rem" }}
+                          >
+                            (
+                            <EquationText
+                              reaction={item.reaction}
+                              species={allSpecies}
+                            />
+                            )
                           </Typography>
                         )}
                       </>
                     ) : item.reaction ? (
-                      <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
-                        - <EquationText reaction={item.reaction} species={allSpecies} />
+                      <Typography
+                        component="span"
+                        variant="body2"
+                        sx={{ fontWeight: 600, fontSize: "0.8rem" }}
+                      >
+                        -{" "}
+                        <EquationText
+                          reaction={item.reaction}
+                          species={allSpecies}
+                        />
                       </Typography>
                     ) : (
-                      <Typography component="span" variant="body2" sx={{ fontWeight: 600, fontSize: "0.8rem" }}>
+                      <Typography
+                        component="span"
+                        variant="body2"
+                        sx={{ fontWeight: 600, fontSize: "0.8rem" }}
+                      >
                         - Unnamed reaction
                       </Typography>
                     )}
@@ -270,7 +360,14 @@ const StructuralChangesView: React.FC<{
 
       {/* Species Added */}
       {structural.addedSpecies.length > 0 && (
-        <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.75 }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 0.75,
+          }}
+        >
           <Typography
             variant="caption"
             sx={{ fontWeight: 600, color: "text.secondary", minWidth: 125 }}
@@ -292,7 +389,14 @@ const StructuralChangesView: React.FC<{
 
       {/* Species Removed */}
       {structural.removedSpecies.length > 0 && (
-        <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.75 }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 0.75,
+          }}
+        >
           <Typography
             variant="caption"
             sx={{ fontWeight: 600, color: "text.secondary", minWidth: 125 }}
@@ -314,7 +418,14 @@ const StructuralChangesView: React.FC<{
 
       {/* Phases Added */}
       {structural.addedPhases.length > 0 && (
-        <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.75 }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 0.75,
+          }}
+        >
           <Typography
             variant="caption"
             sx={{ fontWeight: 600, color: "text.secondary", minWidth: 125 }}
@@ -336,7 +447,14 @@ const StructuralChangesView: React.FC<{
 
       {/* Phases Removed */}
       {structural.removedPhases.length > 0 && (
-        <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.75 }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 0.75,
+          }}
+        >
           <Typography
             variant="caption"
             sx={{ fontWeight: 600, color: "text.secondary", minWidth: 125 }}
@@ -414,7 +532,14 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle sx={{ pb: 1 }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 1,
+            flexWrap: "wrap",
+          }}
+        >
           <Typography variant="h6" component="div">
             {headerDisplayName
               ? `History: ${targetType} "${headerDisplayName}"`
@@ -427,7 +552,14 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
               sx={{ color: "text.secondary", fontWeight: 500 }}
             >
               {headerDisplayName ? (
-                <>(<EquationText reaction={currentReaction} species={allSpecies} />)</>
+                <>
+                  (
+                  <EquationText
+                    reaction={currentReaction}
+                    species={allSpecies}
+                  />
+                  )
+                </>
               ) : (
                 <EquationText reaction={currentReaction} species={allSpecies} />
               )}
@@ -435,7 +567,8 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
           )}
         </Box>
         <Typography variant="caption" color="text.secondary">
-          Audit trail of saves that added, updated, or removed this {targetType.toLowerCase()}.
+          Audit trail of saves that added, updated, or removed this{" "}
+          {targetType.toLowerCase()}.
         </Typography>
       </DialogTitle>
       <DialogContent dividers>
@@ -448,7 +581,10 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
             {error}
           </Typography>
         ) : history.length === 0 ? (
-          <Typography color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
+          <Typography
+            color="text.secondary"
+            sx={{ py: 3, textAlign: "center" }}
+          >
             No changes recorded for this {targetType.toLowerCase()} yet.
           </Typography>
         ) : (
@@ -461,7 +597,12 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
                 <Paper
                   key={changeSet.id}
                   variant="outlined"
-                  sx={{ p: 2, display: "flex", flexDirection: "column", gap: 1 }}
+                  sx={{
+                    p: 2,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 1,
+                  }}
                 >
                   <Box
                     sx={{
@@ -470,7 +611,14 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
                       gap: changeSet.note ? 0.75 : 0,
                     }}
                   >
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 1,
+                        flexWrap: "wrap",
+                      }}
+                    >
                       <Typography variant="body2" sx={{ fontWeight: 700 }}>
                         {formattedDate}
                       </Typography>
@@ -518,20 +666,33 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
                         parseReactionFromJson(entry.after || entry.before) ||
                         reactionResolver(entry.targetId);
 
-                      const beforeReaction = parseReactionFromJson(entry.before);
+                      const beforeReaction = parseReactionFromJson(
+                        entry.before,
+                      );
                       const afterReaction = parseReactionFromJson(entry.after);
 
-                      if (areReactionEquationsDifferent(beforeReaction, afterReaction)) {
+                      if (
+                        areReactionEquationsDifferent(
+                          beforeReaction,
+                          afterReaction,
+                        )
+                      ) {
                         propertyDiffs.unshift({
                           key: "equation",
                           label: "Equation",
                           before: beforeReaction ? (
-                            <EquationText reaction={beforeReaction} species={allSpecies} />
+                            <EquationText
+                              reaction={beforeReaction}
+                              species={allSpecies}
+                            />
                           ) : (
                             "—"
                           ),
                           after: afterReaction ? (
-                            <EquationText reaction={afterReaction} species={allSpecies} />
+                            <EquationText
+                              reaction={afterReaction}
+                              species={allSpecies}
+                            />
                           ) : (
                             "—"
                           ),
@@ -546,17 +707,32 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
 
                     return (
                       <Box key={entry.id} sx={{ mt: 1 }}>
-                        <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5, flexWrap: "wrap" }}>
+                        <Box
+                          sx={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 1,
+                            mb: 0.5,
+                            flexWrap: "wrap",
+                          }}
+                        >
                           <Chip
                             label={entry.action}
                             size="small"
                             color={actionColor(entry.action)}
-                            sx={{ fontWeight: 600, height: 22, fontSize: "0.75rem" }}
+                            sx={{
+                              fontWeight: 600,
+                              height: 22,
+                              fontSize: "0.75rem",
+                            }}
                           />
                           {entry.targetType === "Reaction" ? (
                             entryDisplayName ? (
                               <>
-                                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                <Typography
+                                  variant="body2"
+                                  sx={{ fontWeight: 500 }}
+                                >
                                   {entryDisplayName}
                                 </Typography>
                                 {entryReaction && (
@@ -565,21 +741,37 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
                                     variant="body2"
                                     sx={{ color: "text.secondary" }}
                                   >
-                                    — <EquationText reaction={entryReaction} species={allSpecies} />
+                                    —{" "}
+                                    <EquationText
+                                      reaction={entryReaction}
+                                      species={allSpecies}
+                                    />
                                   </Typography>
                                 )}
                               </>
                             ) : entryReaction ? (
-                              <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                                <EquationText reaction={entryReaction} species={allSpecies} />
+                              <Typography
+                                variant="body2"
+                                sx={{ fontWeight: 500 }}
+                              >
+                                <EquationText
+                                  reaction={entryReaction}
+                                  species={allSpecies}
+                                />
                               </Typography>
                             ) : (
-                              <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                              <Typography
+                                variant="body2"
+                                sx={{ fontWeight: 500 }}
+                              >
                                 Unnamed reaction
                               </Typography>
                             )
                           ) : (
-                            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                            <Typography
+                              variant="body2"
+                              sx={{ fontWeight: 500 }}
+                            >
                               {entry.targetName}
                             </Typography>
                           )}
@@ -601,15 +793,34 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
                                 allSpecies={allSpecies}
                               />
                             )}
-                            <Box sx={{ mt: 0.5, display: "flex", alignItems: "center", gap: 1 }}>
-                              <Typography variant="caption" color="success.main">
+                            <Box
+                              sx={{
+                                mt: 0.5,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 1,
+                              }}
+                            >
+                              <Typography
+                                variant="caption"
+                                color="success.main"
+                              >
                                 Added to family
                               </Typography>
-                              {entry.targetType === "Reaction" && entryReaction && (
-                                <Typography variant="body2" sx={{ color: "text.primary" }}>
-                                  (<EquationText reaction={entryReaction} species={allSpecies} />)
-                                </Typography>
-                              )}
+                              {entry.targetType === "Reaction" &&
+                                entryReaction && (
+                                  <Typography
+                                    variant="body2"
+                                    sx={{ color: "text.primary" }}
+                                  >
+                                    (
+                                    <EquationText
+                                      reaction={entryReaction}
+                                      species={allSpecies}
+                                    />
+                                    )
+                                  </Typography>
+                                )}
                             </Box>
                           </>
                         )}

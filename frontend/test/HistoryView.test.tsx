@@ -14,7 +14,11 @@ describe("HistoryView", () => {
     name: "Test Family",
     description: "Test description",
     isPublic: true,
-    owner: { id: "00000000-0000-0000-0000-000000000010" as UUID, username: "owner", role: "none" },
+    owner: {
+      id: "00000000-0000-0000-0000-000000000010" as UUID,
+      username: "owner",
+      role: "none",
+    },
     mechanisms: [],
     species: [],
     reactions: [],
@@ -120,13 +124,17 @@ describe("HistoryView", () => {
   });
 
   it("displays error message when getFamilyHistory fails", async () => {
-    vi.mocked(GetMethods.getFamilyHistory).mockRejectedValue(new Error("Network error"));
+    vi.mocked(GetMethods.getFamilyHistory).mockRejectedValue(
+      new Error("Network error"),
+    );
 
     render(<HistoryView family={mockFamily} />);
 
     await waitFor(() => {
       expect(
-        screen.getByText(/Unable to load history. Ensure you have owner or contributor access./),
+        screen.getByText(
+          /Unable to load history. Ensure you have owner or contributor access./,
+        ),
       ).toBeInTheDocument();
     });
   });
@@ -199,7 +207,9 @@ describe("HistoryView", () => {
       },
     ];
 
-    vi.mocked(GetMethods.getFamilyHistory).mockResolvedValue(mechanismChangeSets);
+    vi.mocked(GetMethods.getFamilyHistory).mockResolvedValue(
+      mechanismChangeSets,
+    );
 
     const familyWithItems: Family = {
       ...mockFamily,
@@ -225,7 +235,14 @@ describe("HistoryView", () => {
           attributes: {},
         } as any,
       ],
-      phases: [{ id: "ph-1" as UUID, name: "Gas Phase", description: "", speciesIds: [] }],
+      phases: [
+        {
+          id: "ph-1" as UUID,
+          name: "Gas Phase",
+          description: "",
+          speciesIds: [],
+        },
+      ],
     };
 
     render(<HistoryView family={familyWithItems} />);
@@ -258,7 +275,9 @@ describe("HistoryView", () => {
     });
 
     // Both of the first two change sets are expanded by default
-    const collapseButtons = screen.getAllByRole("button", { name: /collapse change set/i });
+    const collapseButtons = screen.getAllByRole("button", {
+      name: /collapse change set/i,
+    });
     expect(collapseButtons).toHaveLength(2);
     expect(collapseButtons[0]).toHaveAttribute("aria-expanded", "true");
 
@@ -266,7 +285,9 @@ describe("HistoryView", () => {
     fireEvent.click(collapseButtons[0]);
 
     await waitFor(() => {
-      const expandButtons = screen.getAllByRole("button", { name: /expand change set/i });
+      const expandButtons = screen.getAllByRole("button", {
+        name: /expand change set/i,
+      });
       expect(expandButtons).toHaveLength(1);
       expect(expandButtons[0]).toHaveAttribute("aria-expanded", "false");
     });
@@ -275,7 +296,9 @@ describe("HistoryView", () => {
     fireEvent.click(screen.getByRole("button", { name: /expand change set/i }));
 
     await waitFor(() => {
-      expect(screen.getAllByRole("button", { name: /collapse change set/i })).toHaveLength(2);
+      expect(
+        screen.getAllByRole("button", { name: /collapse change set/i }),
+      ).toHaveLength(2);
       expect(screen.getByText("+ O3")).toBeInTheDocument();
     });
   });
@@ -445,7 +468,9 @@ describe("HistoryView", () => {
       },
     ];
 
-    vi.mocked(GetMethods.getFamilyHistory).mockResolvedValue(unnamedReactionChangeSets);
+    vi.mocked(GetMethods.getFamilyHistory).mockResolvedValue(
+      unnamedReactionChangeSets,
+    );
 
     render(<HistoryView family={familyWithSpecies} />);
 
@@ -454,10 +479,13 @@ describe("HistoryView", () => {
       expect(screen.getAllByText(/→/).length).toBeGreaterThanOrEqual(3);
     });
 
-    expect(screen.queryByText(new RegExp(rxnGuid1, "i"))).not.toBeInTheDocument();
-    expect(screen.queryByText(new RegExp(rxnGuid2, "i"))).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(new RegExp(rxnGuid1, "i")),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(new RegExp(rxnGuid2, "i")),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText(/11111111/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/66666666/i)).not.toBeInTheDocument();
   });
 });
-

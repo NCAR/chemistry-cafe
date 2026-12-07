@@ -1,4 +1,10 @@
-import { ChangeEntry, ChangeSet, Family, Reaction, Species } from "../types/chemistryModels";
+import {
+  ChangeEntry,
+  ChangeSet,
+  Family,
+  Reaction,
+  Species,
+} from "../types/chemistryModels";
 
 /**
  * Normalizes an ISO date-time string to UTC and formats it in the local user's timezone.
@@ -6,7 +12,8 @@ import { ChangeEntry, ChangeSet, Family, Reaction, Species } from "../types/chem
 export function formatLocalDateTime(isoString?: string | null): string {
   if (!isoString) return "";
   // If the ISO string lacks timezone info (no Z and no +/- offset), assume UTC and append 'Z'
-  const hasTimezone = isoString.endsWith("Z") || /[+-]\d{2}(:\d{2})?$/.test(isoString);
+  const hasTimezone =
+    isoString.endsWith("Z") || /[+-]\d{2}(:\d{2})?$/.test(isoString);
   const normalized = hasTimezone ? isoString : `${isoString}Z`;
   const date = new Date(normalized);
   if (isNaN(date.getTime())) return isoString;
@@ -100,7 +107,12 @@ export function areValuesEqual(a: unknown, b: unknown): boolean {
   if (a === "" && (b === null || b === undefined)) return true;
   if (b === "" && (a === null || a === undefined)) return true;
 
-  if (typeof a === "object" && typeof b === "object" && a !== null && b !== null) {
+  if (
+    typeof a === "object" &&
+    typeof b === "object" &&
+    a !== null &&
+    b !== null
+  ) {
     return JSON.stringify(a) === JSON.stringify(b);
   }
 
@@ -153,7 +165,13 @@ export function formatFieldValue(
 
   if (typeof val === "object") {
     const entries = Object.entries(val as Record<string, unknown>)
-      .filter(([k, v]) => !isIdOrInternalKey(k) && !isUuidString(v) && v !== null && v !== undefined)
+      .filter(
+        ([k, v]) =>
+          !isIdOrInternalKey(k) &&
+          !isUuidString(v) &&
+          v !== null &&
+          v !== undefined,
+      )
       .map(([k, v]) => {
         // A key that is an id, for example a species id in the densities of
         // a phase, shows as the name of the item.
@@ -246,7 +264,9 @@ export type StructuralChanges = {
 /**
  * Parses a JSON string into a Reaction model if valid.
  */
-export function parseReactionFromJson(jsonString?: string | null): Reaction | null {
+export function parseReactionFromJson(
+  jsonString?: string | null,
+): Reaction | null {
   if (!jsonString) return null;
   try {
     const raw = JSON.parse(jsonString);
@@ -273,7 +293,10 @@ export function parseReactionFromJson(jsonString?: string | null): Reaction | nu
     return {
       id: raw.id || raw.Id || "",
       name: raw.name || raw.Name || "",
-      type: (raw.type || raw.reactionType || raw.ReactionType || "ARRHENIUS") as any,
+      type: (raw.type ||
+        raw.reactionType ||
+        raw.ReactionType ||
+        "ARRHENIUS") as any,
       reactants,
       products,
       description: raw.description ?? raw.Description ?? null,
@@ -300,7 +323,11 @@ export function areReactionEquationsDifferent(
   const products2 = JSON.stringify(r2.products || []);
   const gasPhase1 = r1.gasPhaseSpeciesId || "";
   const gasPhase2 = r2.gasPhaseSpeciesId || "";
-  return reactants1 !== reactants2 || products1 !== products2 || gasPhase1 !== gasPhase2;
+  return (
+    reactants1 !== reactants2 ||
+    products1 !== products2 ||
+    gasPhase1 !== gasPhase2
+  );
 }
 
 /**
@@ -343,7 +370,8 @@ export function computeStructuralChanges(
 
   const getName =
     resolveName ||
-    ((id: string, prefix = "Item") => (prefix ? `${prefix} (${id.slice(0, 8)})` : ""));
+    ((id: string, prefix = "Item") =>
+      prefix ? `${prefix} (${id.slice(0, 8)})` : "");
   const getReaction = resolveReaction || (() => null);
 
   const extractIds = (arr: any): string[] => {
@@ -352,10 +380,18 @@ export function computeStructuralChanges(
   };
 
   // Reactions
-  const beforeReactionIds = extractIds(beforeObj.reactionIds || beforeObj.ReactionIds);
-  const afterReactionIds = extractIds(afterObj.reactionIds || afterObj.ReactionIds);
-  const addedR = afterReactionIds.filter((id) => !beforeReactionIds.includes(id));
-  const removedR = beforeReactionIds.filter((id) => !afterReactionIds.includes(id));
+  const beforeReactionIds = extractIds(
+    beforeObj.reactionIds || beforeObj.ReactionIds,
+  );
+  const afterReactionIds = extractIds(
+    afterObj.reactionIds || afterObj.ReactionIds,
+  );
+  const addedR = afterReactionIds.filter(
+    (id) => !beforeReactionIds.includes(id),
+  );
+  const removedR = beforeReactionIds.filter(
+    (id) => !afterReactionIds.includes(id),
+  );
 
   result.addedReactions = addedR.map((id) => {
     const reaction = getReaction(id);
@@ -376,10 +412,16 @@ export function computeStructuralChanges(
   });
 
   // Species
-  const beforeSpeciesIds = extractIds(beforeObj.speciesIds || beforeObj.SpeciesIds);
-  const afterSpeciesIds = extractIds(afterObj.speciesIds || afterObj.SpeciesIds);
+  const beforeSpeciesIds = extractIds(
+    beforeObj.speciesIds || beforeObj.SpeciesIds,
+  );
+  const afterSpeciesIds = extractIds(
+    afterObj.speciesIds || afterObj.SpeciesIds,
+  );
   const addedS = afterSpeciesIds.filter((id) => !beforeSpeciesIds.includes(id));
-  const removedS = beforeSpeciesIds.filter((id) => !afterSpeciesIds.includes(id));
+  const removedS = beforeSpeciesIds.filter(
+    (id) => !afterSpeciesIds.includes(id),
+  );
   result.addedSpecies = addedS.map((id) => getName(id, "Species"));
   result.removedSpecies = removedS.map((id) => getName(id, "Species"));
 
@@ -523,7 +565,9 @@ export type DisplayHistoryItem = ConsolidatedEntryGroup | SingleEntryItem;
  * into chip-card groups (including single items for consistent display).
  * Other target types or actions remain individual items in their original order.
  */
-export function groupChangeEntries(entries: ChangeEntry[]): DisplayHistoryItem[] {
+export function groupChangeEntries(
+  entries: ChangeEntry[],
+): DisplayHistoryItem[] {
   const isConsolidatable = (e: ChangeEntry): boolean =>
     (e.targetType === "Species" || e.targetType === "Reaction") &&
     (e.action === "Added" || e.action === "Deleted");

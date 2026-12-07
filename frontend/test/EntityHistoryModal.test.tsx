@@ -32,7 +32,10 @@ describe("EntityHistoryModal", () => {
           targetName: "NO2",
           action: "Added",
           before: null,
-          after: JSON.stringify({ name: "NO2", description: "Nitrogen Dioxide" }),
+          after: JSON.stringify({
+            name: "NO2",
+            description: "Nitrogen Dioxide",
+          }),
         },
       ],
     },
@@ -123,7 +126,9 @@ describe("EntityHistoryModal", () => {
   });
 
   it("displays error message when getFamilyHistory fails", async () => {
-    vi.mocked(GetMethods.getFamilyHistory).mockRejectedValue(new Error("Forbidden"));
+    vi.mocked(GetMethods.getFamilyHistory).mockRejectedValue(
+      new Error("Forbidden"),
+    );
     const onClose = vi.fn();
 
     render(
