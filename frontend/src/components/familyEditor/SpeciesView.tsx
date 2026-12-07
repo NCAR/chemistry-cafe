@@ -126,21 +126,19 @@ export const SpeciesView = ({ family, updateFamily, readOnly }: ViewProps) => {
             ? undefined
             : (ids, clearSelection) => (
                 <>
-                  {ids.length === 1 && (
-                    <EditSelectedButton
-                      testId="edit-species-button"
-                      onClick={() => {
-                        setSelectedSpecies(
-                          family.species.find(
-                            (element) => element.id === ids[0],
-                          ),
-                        );
-                        setSpeciesEditorOpen(true);
-                      }}
-                    />
-                  )}
+                  <EditSelectedButton
+                    testId="edit-species-button"
+                    disabled={ids.length !== 1}
+                    onClick={() => {
+                      setSelectedSpecies(
+                        family.species.find((element) => element.id === ids[0]),
+                      );
+                      setSpeciesEditorOpen(true);
+                    }}
+                  />
                   <DeleteSelectedButton
                     testId="delete-species-button"
+                    disabled={ids.length === 0}
                     message={`This deletes ${countOf(ids.length, "species", "species")} from the family, its phases, its mechanisms, and its reactions.`}
                     onDelete={() => {
                       removeSpecies(ids);

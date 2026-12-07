@@ -13,7 +13,7 @@ import {
 import { UUID } from "crypto";
 import { Species } from "../../types/chemistryModels";
 import { useCustomTheme } from "../CustomThemeContext";
-import { DataViewToolbar, useVisibleRows } from "./DataViewToolbar";
+import { DataViewFooter, DataViewToolbar } from "./DataViewToolbar";
 
 /** The values that one species has in a phase. */
 export type PhaseSpeciesValues = {
@@ -103,7 +103,6 @@ export const PhaseSpeciesTable = ({
 }: PhaseSpeciesTableProps) => {
   const { theme } = useCustomTheme();
   const apiRef = useGridApiRef();
-  const visibleRows = useVisibleRows(apiRef);
   // Shows only the species in the phase.
   const [onlyMembers, setOnlyMembers] = useState(false);
   const members = useMemo(() => new Set(memberIds), [memberIds]);
@@ -194,8 +193,9 @@ export const PhaseSpeciesTable = ({
           fontFamily: theme.typography.fontFamily,
         },
       }}
-      slots={{ toolbar: DataViewToolbar }}
+      slots={{ toolbar: DataViewToolbar, footer: DataViewFooter }}
       slotProps={{
+        footer: { totalCount: species.length },
         toolbar: {
           searchPlaceholder: "Search species",
           filters: (
@@ -210,8 +210,6 @@ export const PhaseSpeciesTable = ({
               label="Only species in this phase"
             />
           ),
-          visibleCount: visibleRows.length,
-          totalCount: species.length,
         },
       }}
     />

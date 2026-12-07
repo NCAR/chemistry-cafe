@@ -120,12 +120,11 @@ export const ReactionsView = ({
             ? undefined
             : (ids, clearSelection) => (
                 <>
-                  {ids.length === 1 && (
-                    <EditSelectedButton
-                      testId="edit-reaction-button"
-                      onClick={() => editReaction(ids[0])}
-                    />
-                  )}
+                  <EditSelectedButton
+                    testId="edit-reaction-button"
+                    disabled={ids.length !== 1}
+                    onClick={() => editReaction(ids[0])}
+                  />
                   <SetGasPhaseButton
                     family={family}
                     reactionIds={ids}
@@ -138,6 +137,7 @@ export const ReactionsView = ({
                   />
                   <DeleteSelectedButton
                     testId="delete-reactions-button"
+                    disabled={ids.length === 0}
                     message={`This deletes ${countOf(ids.length, "reaction", "reactions")} from the family and from all its mechanisms.`}
                     onDelete={() => {
                       updateFamily(removeReactions(family, ids));

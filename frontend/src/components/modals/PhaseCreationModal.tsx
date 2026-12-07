@@ -160,7 +160,7 @@ export const PhaseCreationModal = ({
             variant="contained"
             onClick={handleCreate}
           >
-            {phase ? "Save" : "Create"}
+            {phase ? "Done" : "Create"}
           </Button>
           <Button
             sx={{ flex: 1 }}
