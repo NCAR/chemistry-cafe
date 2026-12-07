@@ -511,9 +511,11 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
 
                     let entryReaction = null;
                     if (entry.targetType === "Reaction") {
+                      // Use the snapshot in the entry, so that the entry
+                      // shows the reaction at the time of the change.
                       entryReaction =
-                        reactionResolver(entry.targetId) ||
-                        parseReactionFromJson(entry.after || entry.before);
+                        parseReactionFromJson(entry.after || entry.before) ||
+                        reactionResolver(entry.targetId);
 
                       const beforeReaction = parseReactionFromJson(entry.before);
                       const afterReaction = parseReactionFromJson(entry.after);

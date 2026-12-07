@@ -444,9 +444,11 @@ const ConsolidatedEntriesCard: React.FC<{
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
         {visibleEntries.map((entry) => {
           if (group.targetType === "Reaction") {
+            // Use the snapshot in the entry, so that the chip shows the
+            // reaction at the time of the change.
             const reaction =
-              reactionResolver(entry.targetId) ||
-              parseReactionFromJson(entry.after || entry.before);
+              parseReactionFromJson(entry.after || entry.before) ||
+              reactionResolver(entry.targetId);
             const displayName = (entry.targetName || reaction?.name || "").trim();
             return (
               <Chip
@@ -823,9 +825,11 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
                       // For reactions, check if equation itself changed
                       let currentReaction = null;
                       if (entry.targetType === "Reaction") {
+                        // Use the snapshot in the entry, so that the card
+                        // shows the reaction at the time of the change.
                         currentReaction =
-                          reactionResolver(entry.targetId) ||
-                          parseReactionFromJson(entry.after || entry.before);
+                          parseReactionFromJson(entry.after || entry.before) ||
+                          reactionResolver(entry.targetId);
 
                         const beforeReaction = parseReactionFromJson(entry.before);
                         const afterReaction = parseReactionFromJson(entry.after);
