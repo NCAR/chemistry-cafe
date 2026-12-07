@@ -110,7 +110,19 @@ export function areValuesEqual(a: unknown, b: unknown): boolean {
 /**
  * Formats a value cleanly for table display without JSON quotes or null clutter.
  */
-export function formatFieldValue(val: unknown, fieldKey?: string): string {
+/** Gives a readable name for an id. See createEntityNameResolver. */
+export type NameResolver = (id: string, fallbackPrefix?: string) => string;
+
+/**
+ * Formats a field value for the diff table.
+ * @param nameResolver Gives names for object keys that are ids, for example
+ *   the species ids in the densities of a phase.
+ */
+export function formatFieldValue(
+  val: unknown,
+  fieldKey?: string,
+  nameResolver?: NameResolver,
+): string {
   if (val === null || val === undefined) return "—";
   if (val === "") return "(empty)";
 
@@ -134,13 +146,24 @@ export function formatFieldValue(val: unknown, fieldKey?: string): string {
     // Filter out raw UUID strings
     const readable = val.filter((item) => !isUuidString(item));
     if (readable.length === 0) return "(empty)";
-    return readable.map((item) => formatFieldValue(item)).join(", ");
+    return readable
+      .map((item) => formatFieldValue(item, undefined, nameResolver))
+      .join(", ");
   }
 
   if (typeof val === "object") {
     const entries = Object.entries(val as Record<string, unknown>)
       .filter(([k, v]) => !isIdOrInternalKey(k) && !isUuidString(v) && v !== null && v !== undefined)
-      .map(([k, v]) => `${formatFieldLabel(k)}: ${formatFieldValue(v)}`);
+      .map(([k, v]) => {
+        // A key that is an id, for example a species id in the densities of
+        // a phase, shows as the name of the item.
+        const label = isUuidString(k)
+          ? nameResolver
+            ? nameResolver(k)
+            : k.slice(0, 8)
+          : formatFieldLabel(k);
+        return `${label}: ${formatFieldValue(v, undefined, nameResolver)}`;
+      });
     return entries.length > 0 ? entries.join("; ") : "—";
   }
 
@@ -161,6 +184,7 @@ export type PropertyDiffRow = {
 export function computePropertyDiffs(
   beforeJson?: string | null,
   afterJson?: string | null,
+  nameResolver?: NameResolver,
 ): PropertyDiffRow[] {
   let beforeObj: Record<string, unknown> = {};
   let afterObj: Record<string, unknown> = {};
@@ -195,8 +219,8 @@ export function computePropertyDiffs(
       rows.push({
         key,
         label: formatFieldLabel(key),
-        before: formatFieldValue(beforeVal, key),
-        after: formatFieldValue(afterVal, key),
+        before: formatFieldValue(beforeVal, key, nameResolver),
+        after: formatFieldValue(afterVal, key, nameResolver),
       });
     }
   }

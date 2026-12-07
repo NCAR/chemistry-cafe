@@ -820,6 +820,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
                       const propertyDiffs = computePropertyDiffs(
                         entry.before,
                         entry.after,
+                        nameResolver,
                       );
 
                       // For reactions, check if equation itself changed

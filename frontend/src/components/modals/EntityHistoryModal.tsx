@@ -507,6 +507,7 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
                     const propertyDiffs = computePropertyDiffs(
                       entry.before,
                       entry.after,
+                      nameResolver,
                     );
 
                     let entryReaction = null;

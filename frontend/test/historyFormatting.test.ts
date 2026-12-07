@@ -94,6 +94,22 @@ describe("historyFormatting helper", () => {
       expect(diffs[0].before).toBe("Private");
       expect(diffs[0].after).toBe("Public");
     });
+
+    it("shows species names for the species ids in the densities of a phase", () => {
+      const ozoneId = "3fa85f64-5717-4562-b3fc-2c963f66afa6";
+      const before = JSON.stringify({ Densities: { [ozoneId]: 1000 } });
+      const after = JSON.stringify({ Densities: { [ozoneId]: 1200 } });
+      const resolve = (id: string) => (id === ozoneId ? "O3" : "Unknown");
+
+      const diffs = computePropertyDiffs(before, after, resolve);
+      expect(diffs).toHaveLength(1);
+      expect(diffs[0].before).toBe("O3: 1000");
+      expect(diffs[0].after).toBe("O3: 1200");
+
+      // Without a resolver, the key is short and not the full id.
+      const plain = computePropertyDiffs(before, after);
+      expect(plain[0].before).toBe("3fa85f64: 1000");
+    });
   });
 
   describe("computeStructuralChanges for Mechanism", () => {
