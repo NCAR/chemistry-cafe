@@ -135,7 +135,12 @@ describe("historyFormatting helper", () => {
         phaseIds: ["ph-1"],
       });
 
-      const changes = computeStructuralChanges("Mechanism", before, after, resolver);
+      const changes = computeStructuralChanges(
+        "Mechanism",
+        before,
+        after,
+        resolver,
+      );
 
       expect(changes.addedReactions).toEqual([
         { id: "rx-2", name: "NO + O3 -> NO2 + O2", reaction: null },
@@ -160,7 +165,14 @@ describe("historyFormatting helper", () => {
         mechanisms: [],
         species: [{ id: "sp-1" as UUID, name: "Ozone", description: "" }],
         reactions: [{ id: "rx-1" as UUID, name: "Reaction Alpha" } as any],
-        phases: [{ id: "ph-1" as UUID, name: "Gas Phase", description: "", speciesIds: [] }],
+        phases: [
+          {
+            id: "ph-1" as UUID,
+            name: "Gas Phase",
+            description: "",
+            speciesIds: [],
+          },
+        ],
       };
 
       const history: ChangeSet[] = [
@@ -307,4 +319,3 @@ describe("historyFormatting helper", () => {
     });
   });
 });
-

@@ -601,7 +601,9 @@ describe("Family Editor Page", () => {
     });
 
     const noteInput = screen.getByTestId("save-note-input");
-    fireEvent.change(noteInput, { target: { value: "Added reaction parameters" } });
+    fireEvent.change(noteInput, {
+      target: { value: "Added reaction parameters" },
+    });
 
     const saveSpy = vi
       .spyOn(backendInteractions, "saveFamilyChanges")
