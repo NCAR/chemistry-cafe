@@ -3,15 +3,22 @@ import { Box, Button, Divider, Tooltip, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import {
   gridFilteredSortedRowEntriesSelector,
+  gridFilteredTopLevelRowCountSelector,
+  GridFooterContainer,
+  GridPagination,
+  selectedGridRowsCountSelector,
   GridToolbarColumnsButton,
   GridToolbarContainer,
   GridToolbarDensitySelector,
+  FooterPropsOverrides,
   GridToolbarProps,
   GridRowSelectionModel,
   GridToolbarQuickFilter,
   GridValidRowModel,
   ToolbarPropsOverrides,
+  useGridApiContext,
   useGridApiRef,
+  useGridSelector,
 } from "@mui/x-data-grid";
 import { UUID } from "crypto";
 
@@ -30,11 +37,19 @@ declare module "@mui/x-data-grid" {
     filters?: ReactNode;
     /** More buttons before the Columns button */
     actions?: ReactNode;
-    /** The actions on the selected rows. They show after the filters. */
+    /**
+     * The actions on the selected rows. They show after the filters at all
+     * times, so that the toolbar does not change its height when the
+     * selection changes.
+     */
     selectionActions?: ReactNode;
-    /** The number of rows that the search and the filters leave */
-    visibleCount?: number;
-    /** The number of rows before the search and the filters */
+  }
+
+  interface FooterPropsOverrides {
+    /**
+     * The number of rows before the search and the filters. Some filters
+     * remove rows before the grid gets them, so the grid cannot count them.
+     */
     totalCount?: number;
   }
 }
@@ -64,8 +79,6 @@ export const DataViewToolbar = ({
   filters,
   actions,
   selectionActions,
-  visibleCount,
-  totalCount,
   quickFilterProps,
 }: GridToolbarProps & ToolbarPropsOverrides) => (
   <GridToolbarContainer
@@ -82,13 +95,6 @@ export const DataViewToolbar = ({
     />
     {filters}
     {selectionActions}
-    {visibleCount !== undefined &&
-      totalCount !== undefined &&
-      visibleCount < totalCount && (
-        <Typography variant="body2" color="textSecondary">
-          Showing {visibleCount} of {totalCount}
-        </Typography>
-      )}
     <Box sx={{ flexGrow: 1 }} />
     {actions}
     <GridToolbarColumnsButton />
@@ -113,6 +119,43 @@ export const DataViewToolbar = ({
     )}
   </GridToolbarContainer>
 );
+
+/**
+ * The footer of a family editor table. It shows the counts at the left and
+ * the pagination at the right. The counts are the rows that the search and
+ * the filters leave, and the selected rows. Use it as the footer slot of a
+ * DataGrid.
+ */
+export const DataViewFooter = ({ totalCount }: FooterPropsOverrides) => {
+  const apiRef = useGridApiContext();
+  const visibleCount = useGridSelector(
+    apiRef,
+    gridFilteredTopLevelRowCountSelector,
+  );
+  const selectedCount = useGridSelector(apiRef, selectedGridRowsCountSelector);
+
+  const counts: Array<string> = [];
+  if (totalCount !== undefined && visibleCount < totalCount) {
+    counts.push(`Showing ${visibleCount} of ${totalCount}`);
+  }
+  if (selectedCount > 0) {
+    counts.push(`${selectedCount} selected`);
+  }
+
+  return (
+    <GridFooterContainer>
+      <Typography
+        variant="body2"
+        color="textSecondary"
+        data-testid="data-view-counts"
+        sx={{ paddingX: 2 }}
+      >
+        {counts.join(" · ")}
+      </Typography>
+      <GridPagination />
+    </GridFooterContainer>
+  );
+};
 
 /**
  * Gives the rows that the search of a grid leaves, in the order of the grid.
@@ -162,19 +205,15 @@ export type SelectionActions = (
 /**
  * Keeps the rows that the checkboxes of a table select. Give `checkboxSelection`
  * and the selection to the grid, and `toolbarActions` to the toolbar. The
- * toolbar then shows the count and the actions when rows are selected.
+ * toolbar shows the actions at all times. Each action must disable itself
+ * when the selection does not suit it. The footer shows the count.
  * @param actions The actions on the selected rows. Without them, the table
  *   has no checkboxes.
  */
 export function useRowSelection(actions?: SelectionActions) {
   const [selection, setSelection] = useState<GridRowSelectionModel>([]);
-  const toolbarActions = actions && selection.length > 0 && (
-    <>
-      <Typography variant="body2" data-testid="selection-count">
-        {selection.length} selected
-      </Typography>
-      {actions(selection as Array<UUID>, () => setSelection([]))}
-    </>
+  const toolbarActions = actions?.(selection as Array<UUID>, () =>
+    setSelection([]),
   );
   return {
     checkboxSelection: actions !== undefined,

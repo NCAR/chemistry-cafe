@@ -11,10 +11,10 @@ import { UUID } from "crypto";
 import { Phase, Species } from "../../types/chemistryModels";
 import { useCustomTheme } from "../CustomThemeContext";
 import {
+  DataViewFooter,
   DataViewToolbar,
   SelectionActions,
   useRowSelection,
-  useVisibleRows,
 } from "./DataViewToolbar";
 import {
   countRowsWithIssues,
@@ -75,7 +75,6 @@ export const PhaseTable = ({
   const apiRef = useGridApiRef();
   const { checkboxSelection, selection, setSelection, toolbarActions } =
     useRowSelection(selectionActions);
-  const visibleRows = useVisibleRows(apiRef);
   // Without a way to save an edit, the cells are read-only.
   const editable = onRowUpdate !== undefined;
   // Shows only the phases with problems.
@@ -214,8 +213,9 @@ export const PhaseTable = ({
           fontFamily: theme.typography.fontFamily,
         },
       }}
-      slots={{ toolbar: DataViewToolbar }}
+      slots={{ toolbar: DataViewToolbar, footer: DataViewFooter }}
       slotProps={{
+        footer: { totalCount: phases.length },
         toolbar: {
           addLabel: "Add Phase",
           addTooltip: "Add phase to family",
@@ -230,8 +230,6 @@ export const PhaseTable = ({
             />
           ),
           selectionActions: toolbarActions,
-          visibleCount: visibleRows.length,
-          totalCount: phases.length,
         },
       }}
     />

@@ -1198,13 +1198,13 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
               Cancel
             </Button>
             <Button
-              aria-label="Save changes to reaction."
+              aria-label="Done editing reaction."
               data-testid="save-reaction-changes"
               color="primary"
               variant="contained"
               onClick={handleUpdateReaction}
             >
-              Save Changes
+              Done
             </Button>
           </Box>
         </Box>
