@@ -654,7 +654,6 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
             <MenuItem value="Reaction">Reactions</MenuItem>
             <MenuItem value="Phase">Phases</MenuItem>
             <MenuItem value="Mechanism">Mechanisms</MenuItem>
-            <MenuItem value="Group">Groups</MenuItem>
           </Select>
         </FormControl>
 

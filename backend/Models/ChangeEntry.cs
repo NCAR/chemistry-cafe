@@ -8,8 +8,7 @@ public enum ChangeTargetType
     Species,
     Reaction,
     Phase,
-    Mechanism,
-    Group
+    Mechanism
 }
 
 public enum ChangeAction
@@ -20,7 +19,7 @@ public enum ChangeAction
 }
 
 /// <summary>
-/// Represents a change to an individual entity (species, reaction, phase, mechanism, group, or family properties)
+/// Represents a change to an individual entity (species, reaction, phase, mechanism, or family properties)
 /// within a save operation.
 /// </summary>
 public class ChangeEntry

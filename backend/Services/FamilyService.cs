@@ -1651,26 +1651,4 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
 
         return (QueryResult.Success, dtos);
     }
-
-    /// <summary>
-    /// Records a group change entry into a change set (supporting Issue #351).
-    /// </summary>
-    public static ChangeEntry CreateGroupChangeEntry(
-        Guid groupId,
-        string groupName,
-        ChangeAction action,
-        object? before = null,
-        object? after = null)
-    {
-        return new ChangeEntry
-        {
-            Id = Guid.NewGuid(),
-            TargetType = ChangeTargetType.Group,
-            TargetId = groupId,
-            TargetName = groupName,
-            Action = action,
-            Before = before == null ? null : JsonSerializer.Serialize(before),
-            After = after == null ? null : JsonSerializer.Serialize(after)
-        };
-    }
 }

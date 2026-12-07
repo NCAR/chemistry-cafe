@@ -475,8 +475,7 @@ export type ChangeTargetType =
   | "Species"
   | "Reaction"
   | "Phase"
-  | "Mechanism"
-  | "Group";
+  | "Mechanism";
 
 export type ChangeEntry = {
   id: UUID;

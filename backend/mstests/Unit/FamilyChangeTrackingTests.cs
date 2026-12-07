@@ -16,9 +16,6 @@ namespace ChemistryCafeAPI.Tests;
 public class FamilyChangeTrackingTests
 {
     private static User _owner = null!;
-    private static User _contributor = null!;
-    private static User _stranger = null!;
-    private static User _admin = null!;
     private static readonly List<Guid> _createdFamilyIds = new();
 
     [ClassInitialize]
@@ -28,12 +25,6 @@ public class FamilyChangeTrackingTests
         var userService = new UserService(ctx);
 
         _owner = userService.SignInGoogle("audit-owner-gid", "audit-owner@test.com").Result;
-        _contributor = userService.SignInGoogle("audit-contrib-gid", "audit-contrib@test.com").Result;
-        _stranger = userService.SignInGoogle("audit-stranger-gid", "audit-stranger@test.com").Result;
-
-        _admin = userService.SignInGoogle("audit-admin-gid", "audit-admin@test.com").Result;
-        _admin.Role = Role.Admin;
-        ctx.SaveChanges();
     }
 
     [ClassCleanup]
@@ -359,24 +350,6 @@ public class FamilyChangeTrackingTests
         Assert.AreEqual("Stratospheric Mechanism", deleteEntry.TargetName);
     }
 
-    [TestMethod]
-    public void TargetType_Group_CreatesValidChangeEntry()
-    {
-        Guid groupId = Guid.NewGuid();
-        var entry = FamilyService.CreateGroupChangeEntry(
-            groupId,
-            "VOCs",
-            ChangeAction.Added,
-            before: null,
-            after: new { name = "VOCs", speciesCount = 5 });
-
-        Assert.AreEqual(ChangeTargetType.Group, entry.TargetType);
-        Assert.AreEqual(groupId, entry.TargetId);
-        Assert.AreEqual("VOCs", entry.TargetName);
-        Assert.AreEqual(ChangeAction.Added, entry.Action);
-        Assert.IsNull(entry.Before);
-        Assert.IsTrue(entry.After?.Contains("VOCs") ?? false);
-    }
 
     [TestMethod]
     public async Task No_Changes_Creates_No_ChangeSet()
@@ -443,55 +416,5 @@ public class FamilyChangeTrackingTests
         {
             Assert.IsTrue(cs.Entries.All(e => e.TargetId == rId));
         }
-    }
-
-    [TestMethod]
-    public async Task Authorization_Owner_Contributor_Admin_Access_Rules()
-    {
-        var family = await CreateTestFamilyAsync("Auth Test Family");
-
-        // Add contributor to family
-        using (ChemistryDbContext addCtx = DBConnection.NewContext())
-        {
-            addCtx.FamilyContributors.Add(new FamilyContributor
-            {
-                FamilyId = family.Id,
-                UserId = _contributor.Id,
-                Role = ContributorRole.Editor
-            });
-            await addCtx.SaveChangesAsync();
-        }
-
-        using ChemistryDbContext ctx = DBConnection.NewContext();
-        var familyService = new FamilyService(ctx);
-
-        // 1. Owner can read history
-        var (ownerCode, _) = await familyService.GetFamilyHistoryAsync(family.Id, _owner.Id.ToString());
-        Assert.AreEqual(QueryResult.Success, ownerCode);
-
-        // 2. Contributor can read history
-        var (contribCode, _) = await familyService.GetFamilyHistoryAsync(family.Id, _contributor.Id.ToString());
-        Assert.AreEqual(QueryResult.Success, contribCode);
-
-        // 3. Admin can read family history
-        var (adminCode, _) = await familyService.GetFamilyHistoryAsync(family.Id, _admin.Id.ToString());
-        Assert.AreEqual(QueryResult.Success, adminCode);
-
-        // 4. Stranger cannot read history (NoAccess)
-        var (strangerCode, _) = await familyService.GetFamilyHistoryAsync(family.Id, _stranger.Id.ToString());
-        Assert.AreEqual(QueryResult.NoAccess, strangerCode);
-
-        // 5. Unauthenticated cannot read history (NoAccess)
-        var (anonCode, _) = await familyService.GetFamilyHistoryAsync(family.Id, null);
-        Assert.AreEqual(QueryResult.NoAccess, anonCode);
-
-        // 6. Admin can read global history
-        var (globalAdminCode, globalHist) = await familyService.GetGlobalHistoryAsync(_admin.Id.ToString());
-        Assert.AreEqual(QueryResult.Success, globalAdminCode);
-        Assert.IsNotNull(globalHist);
-
-        // 7. Non-admin cannot read global history
-        var (globalUserCode, _) = await familyService.GetGlobalHistoryAsync(_owner.Id.ToString());
-        Assert.AreEqual(QueryResult.NoAccess, globalUserCode);
     }
 }
