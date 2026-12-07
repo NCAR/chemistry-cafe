@@ -312,7 +312,7 @@ describe("ReactionsView gas phase of many reactions", () => {
     });
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows" }));
-    expect(screen.getByTestId("selection-count")).toHaveTextContent(
+    expect(screen.getByTestId("data-view-counts")).toHaveTextContent(
       "2 selected",
     );
     fireEvent.click(screen.getByTestId("set-gas-phase-button"));
@@ -346,7 +346,7 @@ describe("ReactionsView gas phase of many reactions", () => {
     fireEvent.click(rowCheckboxes[0]);
     fireEvent.click(rowCheckboxes[1]);
     // Edit is for one reaction only.
-    expect(screen.queryByTestId("edit-reaction-button")).toBeNull();
+    expect(screen.getByTestId("edit-reaction-button")).toBeDisabled();
 
     fireEvent.click(rowCheckboxes[1]);
     fireEvent.click(screen.getByTestId("edit-reaction-button"));

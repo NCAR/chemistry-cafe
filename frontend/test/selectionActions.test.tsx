@@ -84,10 +84,17 @@ describe("Selection actions of the species and the phases", () => {
     );
     expect(screen.queryByTestId("row-actions-button")).toBeNull();
 
+    // The actions show at all times, so that the toolbar does not move.
+    expect(screen.getByTestId("edit-species-button")).toBeDisabled();
+    expect(screen.getByTestId("delete-species-button")).toBeDisabled();
+
     selectRow("A");
-    expect(screen.getByTestId("edit-species-button")).toBeTruthy();
+    expect(screen.getByTestId("edit-species-button")).toBeEnabled();
     selectRow("B");
-    expect(screen.queryByTestId("edit-species-button")).toBeNull();
+    expect(screen.getByTestId("edit-species-button")).toBeDisabled();
+    expect(screen.getByTestId("data-view-counts")).toHaveTextContent(
+      "2 selected",
+    );
 
     fireEvent.click(screen.getByTestId("delete-species-button"));
     expect(screen.getByText(/This deletes 2 species/)).toBeTruthy();
@@ -112,7 +119,7 @@ describe("Selection actions of the species and the phases", () => {
 
     selectRow("gas");
     selectRow("aqueous");
-    expect(screen.queryByTestId("edit-phase-button")).toBeNull();
+    expect(screen.getByTestId("edit-phase-button")).toBeDisabled();
     fireEvent.click(screen.getByTestId("delete-phases-button"));
     expect(
       screen.getByText(/This deletes 2 phases. 1 reaction uses them./),

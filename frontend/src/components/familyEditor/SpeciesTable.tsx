@@ -16,10 +16,10 @@ import { Family, Species } from "../../types/chemistryModels";
 import { speciesExclusiveConflict } from "../../helpers/editorHelpers";
 import { useCustomTheme } from "../CustomThemeContext";
 import {
+  DataViewFooter,
   DataViewToolbar,
   SelectionActions,
   useRowSelection,
-  useVisibleRows,
 } from "./DataViewToolbar";
 import {
   countRowsWithIssues,
@@ -99,7 +99,6 @@ export const SpeciesTable = ({
   const apiRef = useGridApiRef();
   const { checkboxSelection, selection, setSelection, toolbarActions } =
     useRowSelection(selectionActions);
-  const visibleRows = useVisibleRows(apiRef);
   // Without a way to save an edit, the cells are read-only.
   const editable = onRowUpdate !== undefined;
   // Shows only the species with problems.
@@ -300,8 +299,9 @@ export const SpeciesTable = ({
           fontFamily: theme.typography.fontFamily,
         },
       }}
-      slots={{ toolbar: DataViewToolbar }}
+      slots={{ toolbar: DataViewToolbar, footer: DataViewFooter }}
       slotProps={{
+        footer: { totalCount: species.length },
         toolbar: {
           addLabel: "Add Species",
           addTooltip: "Add species to family",
@@ -316,8 +316,6 @@ export const SpeciesTable = ({
             />
           ),
           selectionActions: toolbarActions,
-          visibleCount: visibleRows.length,
-          totalCount: species.length,
         },
       }}
     />

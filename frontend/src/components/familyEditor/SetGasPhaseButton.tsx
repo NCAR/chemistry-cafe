@@ -104,7 +104,7 @@ export const SetGasPhaseButton = ({
         size="small"
         variant="outlined"
         data-testid="set-gas-phase-button"
-        disabled={family.phases.length === 0}
+        disabled={family.phases.length === 0 || reactionIds.length === 0}
         title={
           family.phases.length === 0
             ? "This family has no phases. Add a phase in the Phases section first."

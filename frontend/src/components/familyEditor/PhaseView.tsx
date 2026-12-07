@@ -199,14 +199,14 @@ export const PhaseView = ({ family, updateFamily, readOnly }: ViewProps) => {
             ? undefined
             : (ids, clearSelection) => (
                 <>
-                  {ids.length === 1 && (
-                    <EditSelectedButton
-                      testId="edit-phase-button"
-                      onClick={() => editPhase(ids[0])}
-                    />
-                  )}
+                  <EditSelectedButton
+                    testId="edit-phase-button"
+                    disabled={ids.length !== 1}
+                    onClick={() => editPhase(ids[0])}
+                  />
                   <DeleteSelectedButton
                     testId="delete-phases-button"
+                    disabled={ids.length === 0}
                     message={deleteMessage(ids)}
                     onDelete={() => {
                       deletePhases(ids);

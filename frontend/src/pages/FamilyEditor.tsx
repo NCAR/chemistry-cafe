@@ -12,6 +12,7 @@ import {
   FormControlLabel,
   IconButton,
   Paper,
+  Snackbar,
   Switch,
   Tooltip,
   Typography,
@@ -870,58 +871,61 @@ const FamilyEditor = () => {
                 </Box>
               )}
 
-              {family &&
-                canEdit &&
-                family.isInDatabase &&
-                family.isModified && (
-                  <Box
+              {/* The bar keeps its space when there are no changes, so that
+                  the header does not move when the user makes a change. */}
+              {family && canEdit && family.isInDatabase && (
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1.5,
+                    visibility: family.isModified ? "visible" : "hidden",
+                  }}
+                  aria-hidden={!family.isModified}
+                  data-testid={
+                    family.isModified ? "unsaved-changes-bar" : undefined
+                  }
+                >
+                  <Typography
+                    variant="body2"
                     sx={{
+                      color: "error.main",
+                      fontWeight: 500,
                       display: "flex",
                       alignItems: "center",
-                      gap: 1.5,
+                      gap: 0.5,
                     }}
-                    data-testid="unsaved-changes-bar"
                   >
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        color: "error.main",
-                        fontWeight: 500,
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 0.5,
-                      }}
+                    <Box
+                      component="span"
+                      sx={{ fontSize: "1.2rem", lineHeight: 0 }}
                     >
-                      <Box
-                        component="span"
-                        sx={{ fontSize: "1.2rem", lineHeight: 0 }}
-                      >
-                        •
-                      </Box>{" "}
-                      Unsaved changes
-                    </Typography>
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      color="inherit"
-                      onClick={handleDiscardChanges}
-                      data-testid="discard-changes-button"
-                      sx={{ textTransform: "none", minWidth: 70 }}
-                    >
-                      Discard
-                    </Button>
-                    <Button
-                      size="small"
-                      variant="contained"
-                      color="primary"
-                      onClick={() => void handleSaveChanges()}
-                      data-testid="save-changes-button"
-                      sx={{ textTransform: "none", minWidth: 70 }}
-                    >
-                      Save
-                    </Button>
-                  </Box>
-                )}
+                      •
+                    </Box>{" "}
+                    Unsaved changes
+                  </Typography>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="inherit"
+                    onClick={handleDiscardChanges}
+                    data-testid="discard-changes-button"
+                    sx={{ textTransform: "none", minWidth: 70 }}
+                  >
+                    Discard
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="contained"
+                    color="primary"
+                    onClick={() => void handleSaveChanges()}
+                    data-testid="save-changes-button"
+                    sx={{ textTransform: "none", minWidth: 70 }}
+                  >
+                    Save
+                  </Button>
+                </Box>
+              )}
 
               {family && !canEdit && (
                 <Button
@@ -1031,7 +1035,7 @@ const FamilyEditor = () => {
             </Alert>
           )}
 
-          {/* In-page Error and Success Alerts */}
+          {/* In-page Error Alert */}
           {inPageError && (
             <Alert
               severity="error"
@@ -1042,17 +1046,27 @@ const FamilyEditor = () => {
               {inPageError}
             </Alert>
           )}
-          {inPageSuccess && (
-            <Alert
-              severity="success"
-              onClose={() => setInPageSuccess(null)}
-              sx={{ mt: 1.5 }}
-              data-testid="in-page-success-alert"
-            >
-              {inPageSuccess}
-            </Alert>
-          )}
         </Box>
+
+        {/* The success message floats at the lower right and closes by
+            itself, so that the page does not move. */}
+        <Snackbar
+          open={inPageSuccess !== null}
+          autoHideDuration={4000}
+          onClose={(_event, reason) => {
+            if (reason !== "clickaway") setInPageSuccess(null);
+          }}
+          anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        >
+          <Alert
+            severity="success"
+            variant="filled"
+            onClose={() => setInPageSuccess(null)}
+            data-testid="in-page-success-alert"
+          >
+            {inPageSuccess}
+          </Alert>
+        </Snackbar>
 
         {/* Lower Body: Left Sidebar + Main Content */}
         {!family ? (

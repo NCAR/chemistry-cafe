@@ -32,6 +32,7 @@ import { useCustomTheme } from "../CustomThemeContext";
 import { UUID } from "crypto";
 import { equationMatchesSearch } from "../../helpers/equationSearch";
 import {
+  DataViewFooter,
   DataViewToolbar,
   SelectionActions,
   useRowSelection,
@@ -774,8 +775,9 @@ export const ReactionsTable = ({
           fontFamily: theme.typography.fontFamily,
         },
       }}
-      slots={{ toolbar: DataViewToolbar }}
+      slots={{ toolbar: DataViewToolbar, footer: DataViewFooter }}
       slotProps={{
+        footer: { totalCount: reactions.length },
         toolbar: {
           addLabel: "Add Reaction",
           addTooltip: "Add reaction to family",
@@ -814,8 +816,6 @@ export const ReactionsTable = ({
               }
             />
           ),
-          visibleCount: visibleRows.length,
-          totalCount: reactions.length,
         },
       }}
     />

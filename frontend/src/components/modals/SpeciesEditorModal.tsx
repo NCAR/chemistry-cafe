@@ -204,13 +204,13 @@ export const SpeciesEditorModal: React.FC<SpeciesEditorModalProps> = ({
                   sx={{
                     flex: 1,
                   }}
-                  aria-label="Save changes to species."
+                  aria-label="Done editing species."
                   data-testid="save-species-changes"
                   color="primary"
                   variant="contained"
                   onClick={handleUpdateSpecies}
                 >
-                  Save Changes
+                  Done
                 </Button>
                 <Button
                   sx={{
