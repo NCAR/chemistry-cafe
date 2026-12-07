@@ -563,12 +563,7 @@ export const EntityHistoryModal: React.FC<EntityHistoryModalProps> = ({
                                   <Typography
                                     component="span"
                                     variant="body2"
-                                    sx={{
-                                      color: "text.secondary",
-                                      display: "inline-flex",
-                                      alignItems: "center",
-                                      gap: 0.5,
-                                    }}
+                                    sx={{ color: "text.secondary" }}
                                   >
                                     — <EquationText reaction={entryReaction} species={allSpecies} />
                                   </Typography>

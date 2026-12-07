@@ -900,12 +900,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
                                     <Typography
                                       component="span"
                                       variant="body2"
-                                      sx={{
-                                        color: "text.secondary",
-                                        display: "inline-flex",
-                                        alignItems: "center",
-                                        gap: 0.5,
-                                      }}
+                                      sx={{ color: "text.secondary" }}
                                     >
                                       — <EquationText reaction={currentReaction} species={allSpecies} />
                                     </Typography>
