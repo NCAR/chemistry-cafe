@@ -100,7 +100,7 @@ export const SpeciesTable = ({
   onAdd,
   onImport,
   onImportList,
-  onExport,  
+  onExport,
   issues,
   selectionActions,
 }: SpeciesTableProps) => {
@@ -318,7 +318,7 @@ export const SpeciesTable = ({
           onAdd,
           importLabel: "Import",
           importTooltip: "Import species from a CSV file or a list of names",
-          importTestId:"import-species-button",
+          importTestId: "import-species-button",
           onImport,
           importOptions: onImportList
             ? [
@@ -331,7 +331,7 @@ export const SpeciesTable = ({
             : undefined,
           exportLabel: "Export",
           exportTooltip: "Export the species to a CSV file",
-          exportTestId:"export-species-button",
+          exportTestId: "export-species-button",
           onExport,
           searchPlaceholder: "Search species",
           filters: (

@@ -15,7 +15,11 @@ const family = {
   description: "",
   isPublic: false,
   species: [
-    { id: "00000000-0000-0000-0000-000000000001" as UUID, name: "O3", description: "" },
+    {
+      id: "00000000-0000-0000-0000-000000000001" as UUID,
+      name: "O3",
+      description: "",
+    },
   ],
   phases: [],
   reactions: [],
