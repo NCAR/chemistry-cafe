@@ -1,8 +1,8 @@
 import { UUID } from "crypto";
 import { APIFamilyContributor, APIUser } from "../API/API_Interfaces";
 import { mechanismConfiguration } from "@ncar/musica";
-import {TypeMap} from "../helpers/importExportHelpers.ts";
-import {generateID} from "../helpers/localFamilies.ts";
+import { TypeMap } from "../helpers/importExportHelpers.ts";
+import { generateID } from "../helpers/localFamilies.ts";
 const { reactionTypes, Mechanism } = mechanismConfiguration;
 
 /**
@@ -39,32 +39,45 @@ export type Species = {
   /** Optional, additional properties for the species which are not defined in the mechanism configuration schema but can be queried for in musica */
   otherProperties?: Record<string, unknown>;
 };
-export type ExportSpecies = Omit<Species,"sourceObjectId"|"id">;
-export const SpeciesTypeMap=new TypeMap<ExportSpecies>({
-  absoluteTolerance:["number","undefined"],
-  constantConcentration:["number","undefined"],
-  constantMixingRatio:["number","undefined"],
-  description:["string","null"],
-  isThirdBody: ["boolean","undefined"],
-  molecularWeight:["number","undefined"],
+export type ExportSpecies = Omit<Species, "sourceObjectId" | "id">;
+export const SpeciesTypeMap = new TypeMap<ExportSpecies>({
+  absoluteTolerance: ["number", "undefined"],
+  constantConcentration: ["number", "undefined"],
+  constantMixingRatio: ["number", "undefined"],
+  description: ["string", "null"],
+  isThirdBody: ["boolean", "undefined"],
+  molecularWeight: ["number", "undefined"],
   name: ["string"],
-  otherProperties:["object","undefined"]
-}).setConv((val,family?:Family)=>{
-  const speciesMap = family && new Map<string,UUID>(family.species.map((v)=>[v.name,v.id]));
-  // A name can be in the file only one time. Row 1 is the header.
-  const names = new Set<string>();
-  val.forEach((v,i)=>{
-    if(names.has(v.name)) throw new Error(`Row ${i+2}: the name "${v.name}" is repeated.`);
-    names.add(v.name);
+  otherProperties: ["object", "undefined"],
+})
+  .setConv(
+    (val, family?: Family) => {
+      const speciesMap =
+        family &&
+        new Map<string, UUID>(family.species.map((v) => [v.name, v.id]));
+      // A name can be in the file only one time. Row 1 is the header.
+      const names = new Set<string>();
+      val.forEach((v, i) => {
+        if (names.has(v.name))
+          throw new Error(`Row ${i + 2}: the name "${v.name}" is repeated.`);
+        names.add(v.name);
+      });
+      return val.map(
+        (v) => (
+          ((v as Species).id = speciesMap?.get(v.name) ?? generateID()),
+          v as Species
+        ),
+      );
+    },
+    (val) => {
+      return val;
+    },
+  )
+  .setUnits({
+    molecularWeight: "kg mol-1",
+    constantConcentration: "mol m-3",
+    constantMixingRatio: "mol mol-1",
   });
-  return val.map((v)=>((v as Species).id=(speciesMap?.get(v.name))??generateID(),v as Species));
-},(val)=>{
-  return val;
-}).setUnits({
-  molecularWeight:"kg mol-1",
-  constantConcentration:"mol m-3",
-  constantMixingRatio:"mol mol-1",
-});
 
 /**
  * Represents a value that the reaction may have.

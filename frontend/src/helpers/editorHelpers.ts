@@ -1,5 +1,5 @@
 import { UUID } from "crypto";
-import {Family, Species} from "../types/chemistryModels";
+import { Family, Species } from "../types/chemistryModels";
 import { generateID } from "./localFamilies";
 
 export const applySpeciesRowUpdate = (
@@ -7,23 +7,23 @@ export const applySpeciesRowUpdate = (
   ...updatedSpecies: Species[]
 ): Family => {
   const speciesList = [...family.species];
-  const idxMap = new Map<UUID,number>(speciesList.map((s,i) => [s.id,i]));
+  const idxMap = new Map<UUID, number>(speciesList.map((s, i) => [s.id, i]));
   const temp = [];
   for (const upSpec of updatedSpecies) {
-    const idx= idxMap.get(upSpec.id)
-    if (idx!==undefined) {
+    const idx = idxMap.get(upSpec.id);
+    if (idx !== undefined) {
       speciesList[idx] = {
         ...speciesList[idx],
         ...upSpec,
       };
     } else {
-      idxMap.set(upSpec.id,speciesList.length)
+      idxMap.set(upSpec.id, speciesList.length);
       temp.push({
         ...upSpec,
       });
     }
   }
-  speciesList.unshift(...temp)
+  speciesList.unshift(...temp);
 
   return {
     ...family,

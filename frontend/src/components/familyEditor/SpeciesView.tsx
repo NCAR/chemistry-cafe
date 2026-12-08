@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Box, Tooltip, Typography } from "@mui/material";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
-import {Species, SpeciesTypeMap} from "../../types/chemistryModels";
+import { Species, SpeciesTypeMap } from "../../types/chemistryModels";
 import {
   addSpeciesByName,
   applySpeciesRowUpdate,
@@ -20,8 +20,7 @@ import {
   HistorySelectedButton,
 } from "./SelectionButtons";
 import { EntityHistoryModal } from "../modals/EntityHistoryModal";
-import { exportCSV, importCSV} from "../../helpers/importExportHelpers.ts";
-
+import { exportCSV, importCSV } from "../../helpers/importExportHelpers.ts";
 
 export const SpeciesView = ({
   family,
@@ -69,15 +68,23 @@ export const SpeciesView = ({
     setSpeciesEditorOpen(true);
   };
   const importSpecies = () => {
-    importCSV(SpeciesTypeMap,family).then((data)=>{
-      updateFamily(applySpeciesRowUpdate(family,...data));
-    }).catch((err)=>{
-      onError?.(`The import failed. ${err instanceof Error ? err.message : String(err)}`);
-    })
-  }
+    importCSV(SpeciesTypeMap, family)
+      .then((data) => {
+        updateFamily(applySpeciesRowUpdate(family, ...data));
+      })
+      .catch((err) => {
+        onError?.(
+          `The import failed. ${err instanceof Error ? err.message : String(err)}`,
+        );
+      });
+  };
   const exportSpecies = () => {
-    exportCSV(SpeciesTypeMap,family.species,`${family.name.replace(/[^a-zA-Z]/g,"_")}_species`)
-  }
+    exportCSV(
+      SpeciesTypeMap,
+      family.species,
+      `${family.name.replace(/[^a-zA-Z]/g, "_")}_species`,
+    );
+  };
 
   const removeSpecies = (speciesIds: Array<UUID>) => {
     const ids = new Set<string>(speciesIds);
@@ -121,7 +128,7 @@ export const SpeciesView = ({
    * @param species
    */
   const updateSpecies = (species: Species) => {
-    updateFamily(applySpeciesRowUpdate(family,species));
+    updateFamily(applySpeciesRowUpdate(family, species));
   };
 
   return (
@@ -200,7 +207,6 @@ export const SpeciesView = ({
         onImport={readOnly ? undefined : importSpecies}
         onImportList={readOnly ? undefined : () => setSpeciesListOpen(true)}
         onExport={exportSpecies}
-        
       />
       <SpeciesListModal
         open={speciesListOpen}
