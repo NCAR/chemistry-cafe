@@ -26,11 +26,8 @@ import {
   countItemsWithIssues,
   issuesByItem,
 } from "../helpers/validationIssues";
-import { 
-  countOf,
-  DeleteSelectedButton
- } from "./familyEditor/SelectionButtons";
- import { UUID } from "crypto";
+import { countOf, DeleteSelectedButton } from "./familyEditor/SelectionButtons";
+import { UUID } from "crypto";
 
 export type MechanismEditorProps = {
   family: Family;
@@ -440,15 +437,14 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
                       label="Remove"
                       disabled={ids.length === 0}
                       message={`This removes ${countOf(ids.length, "species", "species")} 
-                        from this mechanism including its phases and its reactions. They will remain in the family.`
-                      }
+                        from this mechanism including its phases and its reactions. They will remain in the family.`}
                       onDelete={() => {
                         removeSpeciesFromMechanism(ids);
                         clearSelection();
                       }}
                     />
                   )
-                    }
+            }
             onAdd={readOnly ? undefined : () => setSpeciesOpen(true)}
           />
           <MechanismSearchModal
@@ -484,20 +480,19 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
                       label="Remove"
                       disabled={ids.length === 0}
                       message={`This removes ${countOf(ids.length, "reaction", "reactions")} 
-                          from this mechanism. They will remain in the family.`
-                      }
+                          from this mechanism. They will remain in the family.`}
                       onDelete={() => {
                         const idsToRemove = new Set(ids);
                         changeMechanismProperties({
                           reactionIds: modifiedMechanism.reactionIds.filter(
                             (reactionId) => !idsToRemove.has(reactionId),
-                          )
-                        })
+                          ),
+                        });
                         clearSelection();
                       }}
                     />
                   )
-                    }
+            }
             onAdd={readOnly ? undefined : () => setReactionsOpen(true)}
           />
           <MechanismSearchModal
@@ -535,8 +530,7 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
                       label="Remove"
                       disabled={ids.length === 0}
                       message={`This removes ${countOf(ids.length, "phase", "phases")} 
-                        from this mechanism. They will remain in the family.`
-                      }
+                        from this mechanism. They will remain in the family.`}
                       onDelete={() => {
                         const idsToRemove = new Set(ids);
                         changeMechanismProperties({
