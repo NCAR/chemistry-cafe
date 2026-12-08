@@ -20,14 +20,25 @@ import {
   HistorySelectedButton,
 } from "./SelectionButtons";
 import { removeReactions } from "../../helpers/editorHelpers";
+import {
+  exportCSVArray,
+  importCSVArray,
+} from "../../helpers/importExportHelpers";
+import {
+  parseReactionCsv,
+  reactionsToCsvRows,
+} from "../../helpers/reactionCsv";
+import { useUserPreferences } from "../UserPreferencesContext";
 
 export const ReactionsView = ({
   family,
   updateFamily,
   readOnly,
   canViewHistory,
+  onError,
 }: ViewProps) => {
   const { byItem } = useFamilyValidation();
+  const { preferences } = useUserPreferences();
   const [reactionsEditorOpen, setReactionsEditorOpen] =
     useState<boolean>(false);
   const [selectedReaction, setSelectedReaction] = useState<Reaction>();
@@ -87,6 +98,22 @@ export const ReactionsView = ({
   const editReaction = (id: UUID) => {
     setSelectedReaction(family.reactions.find((element) => element.id === id));
     setReactionsEditorOpen(true);
+  };
+
+  const importReaction = () => {
+    importCSVArray()
+      .then((rows) => updateFamily(parseReactionCsv(rows, family)))
+      .catch((err) => {
+        onError?.(
+          `The import failed. ${err instanceof Error ? err.message : String(err)}`,
+        );
+      });
+  };
+  const exportReaction = () => {
+    exportCSVArray(
+      reactionsToCsvRows(family, preferences.rateUnits),
+      `${family.name.replace(/[^a-zA-Z]/g, "_")}_reactions`,
+    );
   };
 
   return (
@@ -179,6 +206,8 @@ export const ReactionsView = ({
         species={family.species}
         onRowUpdate={readOnly ? undefined : updateReaction}
         onAdd={readOnly ? undefined : createReaction}
+        onImport={readOnly ? undefined : importReaction}
+        onExport={exportReaction}
         onEdit={readOnly ? undefined : editReaction}
       />
       <ReactionEditorModal
