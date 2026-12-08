@@ -436,8 +436,10 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
                 ? undefined
                 : (ids, clearSelection) => (
                     <DeleteSelectedButton
-                      testId="delete-species-button"
-                      message={`This deletes ${countOf(ids.length, "species", "species")} 
+                      testId="remove-species-button"
+                      label="Remove"
+                      disabled={ids.length === 0}
+                      message={`This removes ${countOf(ids.length, "species", "species")} 
                         from this mechanism including its phases and its reactions. They will remain in the family.`
                       }
                       onDelete={() => {
@@ -478,8 +480,10 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
                 ? undefined
                 : (ids, clearSelection) => (
                     <DeleteSelectedButton
-                      testId="delete-reactions-button"
-                      message={`This deletes ${countOf(ids.length, "reaction", "reactions")} 
+                      testId="remove-reactions-button"
+                      label="Remove"
+                      disabled={ids.length === 0}
+                      message={`This removes ${countOf(ids.length, "reaction", "reactions")} 
                           from this mechanism. They will remain in the family.`
                       }
                       onDelete={() => {
@@ -527,8 +531,10 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
                 ? undefined
                 : (ids, clearSelection) => (
                     <DeleteSelectedButton
-                      testId="delete-phases-button"
-                      message={`This removes ${countOf(ids.length, "phase", "phases,")} 
+                      testId="remove-phases-button"
+                      label="Remove"
+                      disabled={ids.length === 0}
+                      message={`This removes ${countOf(ids.length, "phase", "phases")} 
                         from this mechanism. They will remain in the family.`
                       }
                       onDelete={() => {

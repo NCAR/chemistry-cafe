@@ -164,6 +164,8 @@ const openModal = () => document.querySelector<HTMLElement>(".MuiModal-root");
 // Removes a row from the mechanism: selects the row, presses the delete button
 // of the tab, and confirms in the modal that the button opens.
 const removeRow = async (text: string, deleteTestId: string) => {
+  // The button is disabled until a row is selected.
+  expect(await screen.findByTestId(deleteTestId)).toBeDisabled();
   fireEvent.click(within(await findRow(text)).getByRole("checkbox"));
   fireEvent.click(await screen.findByTestId(deleteTestId));
   const modal = await waitFor(() => {
@@ -323,7 +325,7 @@ describe("MechanismEditor species tab", () => {
     const { updateMechanism } = renderEditor();
     openTab("Species");
 
-    await removeRow("OH", "delete-species-button");
+    await removeRow("OH", "remove-species-button");
 
     await waitFor(() => expect(screen.queryByText("OH")).toBeNull());
     expect(screen.getByText("NO2")).toBeTruthy();
@@ -410,7 +412,7 @@ describe("MechanismEditor reactions tab", () => {
     const { updateMechanism } = renderEditor();
     openTab("Reactions");
 
-    await removeRow("Troe reaction", "delete-reactions-button");
+    await removeRow("Troe reaction", "remove-reactions-button");
 
     await waitFor(() => expect(screen.queryByText("Troe reaction")).toBeNull());
     // One header row and the Arrhenius reaction.
@@ -467,7 +469,7 @@ describe("MechanismEditor phases tab", () => {
     const { updateMechanism } = renderEditor();
     openTab("Phases");
 
-    await removeRow("Gas", "delete-phases-button");
+    await removeRow("Gas", "remove-phases-button");
 
     await waitFor(() => expect(screen.queryByText("Gas")).toBeNull());
     fireEvent.click(applyButton());
@@ -587,7 +589,7 @@ const tabCases: Array<TabCase> = [
     addButton: "Add Species",
     dialogName: "Add Species",
     noun: "Species",
-    deleteTestId: "delete-species-button",
+    deleteTestId: "remove-species-button",
     noItemsText: "No species available.",
     noMatchText: "No matching species.",
     // The species are in alphabetical order.
@@ -609,7 +611,7 @@ const tabCases: Array<TabCase> = [
     addButton: "Add Reaction",
     dialogName: "Add Reactions",
     noun: "Reactions",
-    deleteTestId: "delete-reactions-button",
+    deleteTestId: "remove-reactions-button",
     noItemsText: "No reactions available.",
     noMatchText: "No matching reactions.",
     // The reactions are in the alphabetical order of their equations.
@@ -633,7 +635,7 @@ const tabCases: Array<TabCase> = [
     addButton: "Add Phase",
     dialogName: "Add Phases",
     noun: "Phases",
-    deleteTestId: "delete-phases-button",
+    deleteTestId: "remove-phases-button",
     noItemsText: "No phases available.",
     noMatchText: "No matching phases.",
     // The phases are in the alphabetical order of their names.
