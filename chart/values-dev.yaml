@@ -2,7 +2,7 @@ replicaCount: 1
 instanceName: dev
 imageRegistry: ghcr.io
 imageRepository: ncar/chemistry-cafe
-imageTag: "26390b2"
+imageTag: "802df96"
 imagePullPolicy: Always
 mysql:
   image:
