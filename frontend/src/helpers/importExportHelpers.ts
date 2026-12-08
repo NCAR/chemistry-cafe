@@ -42,6 +42,8 @@ export class TypeMap<T extends BaseCSVImport,A extends unknown[]=[],B extends un
     innerMap:H;
     exp?:(val:O,...args:B)=>CSVImport<H>;
     imp?:(val:CSVImport<H>,...args:A)=>O;
+    /** The unit of each column. The header gives it after a dot, as in MusicBox: "molecularWeight.kg mol-1". */
+    units:Partial<Record<keyof H,string>>={};
     constructor(typeMap:CreateTypeMapHelper<T>) {
         this.innerMap=Object.fromEntries(Object.entries(typeMap).map(([k,v])=>[k,new Set<SpreadType<typeof v>>(Array.isArray(v)?v:[v])])) as H;
     }
@@ -51,6 +53,10 @@ export class TypeMap<T extends BaseCSVImport,A extends unknown[]=[],B extends un
         //@ts-expect-error
         this.exp=exp;
         return this as unknown as TypeMap<T,NA,NB,H,NO>
+    }
+    setUnits(units:Partial<Record<keyof H,string>>){
+        this.units=units;
+        return this;
     }
 }
 
@@ -71,6 +77,49 @@ export function processCSVType<T extends Set<StrType>>(v:string,type:T){
     return val as StrTypeToType<T>
 }
 
+/**
+ * Splits the text of a CSV file into rows of cells. A cell in double quotes
+ * can contain commas, line breaks, and doubled quotes ("") for one quote.
+ */
+export function parseCSVText(csvText:string):string[][]{
+    const text = csvText.replace(/(\r?\n)+$/, "");
+    const rows: string[][] = [[]];
+    let cell = "";
+    let inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        if (inQuotes) {
+            if (char === '"' && text[i + 1] === '"') {
+                cell += '"';
+                i++;
+            } else if (char === '"') {
+                inQuotes = false;
+            } else {
+                cell += char;
+            }
+        } else if (char === '"') {
+            inQuotes = true;
+        } else if (char === ",") {
+            rows[rows.length - 1].push(cell);
+            cell = "";
+        } else if (char === "\n" || char === "\r") {
+            if (char === "\r" && text[i + 1] === "\n") i++;
+            rows[rows.length - 1].push(cell);
+            cell = "";
+            rows.push([]);
+        } else {
+            cell += char;
+        }
+    }
+    rows[rows.length - 1].push(cell);
+    return rows;
+}
+
+/** Writes rows of cells as the text of a CSV file. Each cell is in quotes. */
+export function toCSVText(data:string[][]):string{
+    return data.map((row)=>`"${row.map((v)=>v.replace(/"/g,"\"\"")).join("\",\"")}"`).join("\n");
+}
+
 export function importCSVArray(){
     return new Promise<string[][]>((resolve,reject) => {
         const fileInput = document.createElement("input");
@@ -79,21 +128,14 @@ export function importCSVArray(){
         fileInput.addEventListener("change", (e) => {
             const file = (e.target as HTMLInputElement).files?.[0];
             file?.text().then((csvText) => {
-                resolve([...csvText.trimEnd().matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^",\r\n]*))(\r?\n)?/gm)]
-                    .reduce((out, curr) => {
-                        out[out.length - 1].push((curr[1] ?? curr[2]).replace(/""/g, "\""));
-                        if (curr[3]) {
-                            out.push([]);
-                        }
-                        return out;
-                    }, [[]] as string[][]));
+                resolve(parseCSVText(csvText));
             }).catch(reject);
         });
         fileInput.click();
     })
 }
 export function exportCSVArray(data:string[][],filename:string="download"){
-    const blob = new Blob([data.map((row)=>`"${row.map((v)=>v.replace(/"/g,"\"\"")).join("\",\"")}"`).join("\n")], { type: "text/csv" });
+    const blob = new Blob([toCSVText(data)], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -102,9 +144,18 @@ export function exportCSVArray(data:string[][],filename:string="download"){
     URL.revokeObjectURL(url);
 }
 export async function importCSV<const T extends TypeMap<any,A,any,any,any>,A extends unknown []>(type:T,...args:A){
+    return parseCSVRows(type,await importCSVArray(),...args);
+}
+
+/**
+ * Checks the header and the types of the rows of a CSV file against a type
+ * map, and converts the rows with the import function of the map.
+ * @throws Error when a header is unknown or missing, or a cell has a wrong type.
+ */
+export function parseCSVRows<const T extends TypeMap<any,A,any,any,any>,A extends unknown []>(type:T,raw:string[][],...args:A){
     const typeMap = type.innerMap;
-    const raw = await importCSVArray();
-    const [header,...data] = raw;
+    // The unit after the dot of a header is only for the reader.
+    const [header,...data] = [raw[0].map((h)=>h.trim().split(".")[0]),...raw.slice(1)];
     const headerChecker = new Set(Object.keys(typeMap));
     header.forEach((value)=>{
         if(!headerChecker.has(value)){
@@ -117,7 +168,6 @@ export async function importCSV<const T extends TypeMap<any,A,any,any,any>,A ext
     }
     const out = data.map((data)=>{
         if(data.length!==header.length){
-            console.log(data,header)
             throw new Error("column length does not match headers");
         }
         return Object.fromEntries(data.flatMap((v,i)=>{
@@ -132,6 +182,7 @@ export function exportCSV<T extends TypeMap<any,any,A,any,any>,A extends unknown
     const data = (type.exp?.(exportData,...args) ?? exportData) as CSVImport<T["innerMap"]>;
     const keys = Object.keys(typeMap);
     const headerRows = Object.fromEntries(keys.map((v,i)=>[v,i]))
-    exportCSVArray([keys,...data.map((val)=>Object.entries(val).reduce((row,[k,v])=>(typeMap[k] && (row[headerRows[k]]=(typeMap[k].has("string")&&typeof v==="string")?v:(JSON.stringify(v) ?? "")),row),Array(keys.length).fill("")))],filename);
+    const headers = keys.map((k)=>type.units[k] ? `${k}.${type.units[k]}` : k);
+    exportCSVArray([headers,...data.map((val)=>Object.entries(val).reduce((row,[k,v])=>(typeMap[k] && (row[headerRows[k]]=(typeMap[k].has("string")&&typeof v==="string")?v:(JSON.stringify(v) ?? "")),row),Array(keys.length).fill("")))],filename);
     
 }

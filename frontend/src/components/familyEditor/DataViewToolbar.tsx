@@ -1,6 +1,16 @@
 import { ReactNode, useEffect, useState } from "react";
-import { Box, Button, Divider, Tooltip, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  Divider,
+  IconButton,
+  Menu,
+  MenuItem,
+  Tooltip,
+  Typography,
+} from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
+import { DownloadTrayIcon, UploadTrayIcon } from "../icons/TrayIcons";
 import {
   gridFilteredSortedRowEntriesSelector,
   gridFilteredTopLevelRowCountSelector,
@@ -38,6 +48,11 @@ declare module "@mui/x-data-grid" {
     /** Test ID of the import button */
     importTestId?: string;
     onImport?: () => void;
+    /**
+     * More ways to import. When given, the import button opens a menu with
+     * "From a CSV file" (onImport) and these items.
+     */
+    importOptions?: Array<ImportOption>;
     /** Text of the export button, for example "export species" */
     exportLabel?: string;
     /** Tooltip of the export button */
@@ -68,6 +83,81 @@ declare module "@mui/x-data-grid" {
   }
 }
 
+/** One more way to import, in the menu of the import button. */
+export type ImportOption = {
+  label: string;
+  onClick: () => void;
+  testId?: string;
+};
+
+type ImportButtonProps = {
+  label?: string;
+  tooltip?: string;
+  testId?: string;
+  onImport: () => void;
+  options?: Array<ImportOption>;
+};
+
+/**
+ * The import button. Without options, it calls onImport. With options, it
+ * opens a menu, so that the toolbar has one import button.
+ */
+const ImportButton = ({
+  label,
+  tooltip,
+  testId,
+  onImport,
+  options,
+}: ImportButtonProps) => {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const close = () => setAnchor(null);
+  const hasMenu = options !== undefined && options.length > 0;
+
+  return (
+    <>
+      <Tooltip title={tooltip ?? label ?? ""}>
+        <IconButton
+          aria-label={label}
+          aria-haspopup={hasMenu ? "menu" : undefined}
+          data-testid={testId}
+          onClick={(event) =>
+            hasMenu ? setAnchor(event.currentTarget) : onImport()
+          }
+          color="primary"
+          size="small"
+        >
+          <UploadTrayIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+      {hasMenu && (
+        <Menu anchorEl={anchor} open={anchor !== null} onClose={close}>
+          <MenuItem
+            data-testid={testId && `${testId}-csv`}
+            onClick={() => {
+              close();
+              onImport();
+            }}
+          >
+            From a CSV file
+          </MenuItem>
+          {options.map((option) => (
+            <MenuItem
+              key={option.label}
+              data-testid={option.testId}
+              onClick={() => {
+                close();
+                option.onClick();
+              }}
+            >
+              {option.label}
+            </MenuItem>
+          ))}
+        </Menu>
+      )}
+    </>
+  );
+};
+
 /**
  * Splits a search into words, and each word must match a column. A search
  * with "+" or an arrow is an equation, for example "NO2 + OH -> HNO3". It
@@ -92,7 +182,8 @@ export const DataViewToolbar = ({
   importLabel,
   importTooltip,
   importTestId,
-  onImport, 
+  onImport,
+  importOptions,
   exportLabel,
   exportTooltip,
   exportTestId,
@@ -139,31 +230,28 @@ export const DataViewToolbar = ({
         </Tooltip>
       </>
     )}
+    {/* Icon buttons, so that the toolbar stays on one line */}
     {onImport && (
-        <Tooltip title={importTooltip ?? ""}>
-          <Button
-              aria-label={importLabel}
-              data-testid={importTestId}
-              onClick={onImport}
-              color="primary"
-          >
-            <AddIcon />
-            <Typography variant="caption">{importLabel}</Typography>
-          </Button>
-        </Tooltip>
+      <ImportButton
+        label={importLabel}
+        tooltip={importTooltip}
+        testId={importTestId}
+        onImport={onImport}
+        options={importOptions}
+      />
     )}
     {onExport && (
-        <Tooltip title={exportTooltip ?? ""}>
-          <Button
-              aria-label={exportLabel}
-              data-testid={exportTestId}
-              onClick={onExport}
-              color="primary"
-          >
-            <AddIcon />
-            <Typography variant="caption">{exportLabel}</Typography>
-          </Button>
-        </Tooltip>
+      <Tooltip title={exportTooltip ?? exportLabel ?? ""}>
+        <IconButton
+          aria-label={exportLabel}
+          data-testid={exportTestId}
+          onClick={onExport}
+          color="primary"
+          size="small"
+        >
+          <DownloadTrayIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
     )}
   </GridToolbarContainer>
 );

@@ -91,6 +91,8 @@ const FamilyEditor = () => {
   // In-page feedback messages (no alert())
   const [inPageError, setInPageError] = useState<string | null>(null);
   const [inPageSuccess, setInPageSuccess] = useState<string | null>(null);
+  // An error from an action in a view, for example a failed import.
+  const [snackbarError, setSnackbarError] = useState<string | null>(null);
 
   // Modals state
   const [mechanismCreationModalOpen, setMechanismCreationModalOpen] =
@@ -1095,6 +1097,25 @@ const FamilyEditor = () => {
           </Alert>
         </Snackbar>
 
+        {/* The error message stays until the user closes it, so that the
+            user can read it. */}
+        <Snackbar
+          open={snackbarError !== null}
+          onClose={(_event, reason) => {
+            if (reason !== "clickaway") setSnackbarError(null);
+          }}
+          anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        >
+          <Alert
+            severity="error"
+            variant="filled"
+            onClose={() => setSnackbarError(null)}
+            data-testid="snackbar-error-alert"
+          >
+            {snackbarError}
+          </Alert>
+        </Snackbar>
+
         {/* Lower Body: Left Sidebar + Main Content */}
         {!family ? (
           <Box sx={{ textAlign: "center", py: 8, flex: 1 }}>
@@ -1312,6 +1333,7 @@ const FamilyEditor = () => {
                     updateFamily={updateFamily}
                     readOnly={!canEdit}
                     canViewHistory={canViewHistory}
+                    onError={setSnackbarError}
                   />
                 )}
                 {selectedView.type === "species" && (
@@ -1320,6 +1342,8 @@ const FamilyEditor = () => {
                     updateFamily={updateFamily}
                     readOnly={!canEdit}
                     canViewHistory={canViewHistory}
+                    onError={setSnackbarError}
+                    onSuccess={setInPageSuccess}
                   />
                 )}
                 {selectedView.type === "phases" && (

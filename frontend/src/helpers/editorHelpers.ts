@@ -1,5 +1,6 @@
 import { UUID } from "crypto";
-import {Family, Reaction, Species} from "../types/chemistryModels";
+import {Family, Species} from "../types/chemistryModels";
+import { generateID } from "./localFamilies";
 
 export const applySpeciesRowUpdate = (
   family: Family,
@@ -29,31 +30,36 @@ export const applySpeciesRowUpdate = (
     species: speciesList,
   };
 };
-export const applyReactionRowUpdate = (
-    family: Family,
-    ...updatedReactions: Reaction[]
-): Family => {
-  const reactionList = [...family.reactions];
-  const idxMap = new Map<UUID,number>(reactionList.map((s,i) => [s.id,i]));
-  const temp = [];
-  for (const upReac of updatedReactions) {
-    const idx= idxMap.get(upReac.id)
-    if (idx!==undefined) {
-      reactionList[idx] = {
-        ...upReac,
-      };
-    } else {
-      idxMap.set(upReac.id,reactionList.length)
-      temp.push({
-        ...upReac,
-      });
-    }
-  }
-  reactionList.unshift(...temp)
 
+/** Splits a pasted list of species names. Spaces, commas, and line breaks separate the names. */
+export const splitSpeciesNames = (text: string): string[] =>
+  text.split(/[\s,]+/).filter((name) => name !== "");
+
+/**
+ * Adds a species for each new name in a pasted list, for example "O3 NO NO2 OH".
+ * It skips a name that is already in the family. A name that is repeated in
+ * the list counts only one time.
+ * @returns The new family, the added names, and the skipped names (the names
+ *   that are already in the family).
+ */
+export const addSpeciesByName = (
+  family: Family,
+  text: string,
+): { family: Family; added: string[]; skipped: string[] } => {
+  const inFamily = new Set(family.species.map((s) => s.name));
+  // A name that is repeated in the list counts only one time.
+  const names = [...new Set(splitSpeciesNames(text))];
+  const added = names.filter((name) => !inFamily.has(name));
+  const skipped = names.filter((name) => inFamily.has(name));
+  const newSpecies: Species[] = added.map((name) => ({
+    id: generateID(),
+    name,
+    description: "",
+  }));
   return {
-    ...family,
-    reactions: reactionList,
+    family: applySpeciesRowUpdate(family, ...newSpecies),
+    added,
+    skipped,
   };
 };
 

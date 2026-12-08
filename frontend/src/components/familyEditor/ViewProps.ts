@@ -6,4 +6,8 @@ export type ViewProps = {
   readOnly?: boolean;
   /** True when the user can read the change history of the family. */
   canViewHistory?: boolean;
+  /** Shows an error message to the user, for example a failed import. */
+  onError?: (message: string) => void;
+  /** Shows a success message to the user, for example the result of an import. */
+  onSuccess?: (message: string) => void;
 };

@@ -76,6 +76,8 @@ export type SpeciesTableProps = {
   onAdd?: () => void;
   /** Shows the import button of the toolbar, and calls this when it is clicked. */
   onImport?: () => void;
+  /** Opens the box for a pasted list of species names. */
+  onImportList?: () => void;
   /** Shows the import button of the toolbar, and calls this when it is clicked. */
   onExport?: () => void;
   /** The problems of the species. The table marks the species that have one. */
@@ -96,7 +98,8 @@ export const SpeciesTable = ({
   getRowActions,
   onRowUpdate,
   onAdd,
-  onImport,  
+  onImport,
+  onImportList,
   onExport,  
   issues,
   selectionActions,
@@ -313,12 +316,21 @@ export const SpeciesTable = ({
           addTooltip: "Add species to family",
           addTestId: "add-species-button",
           onAdd,
-          importLabel: "Import Species",
-          importTooltip: "Import species into a family",
+          importLabel: "Import",
+          importTooltip: "Import species from a CSV file or a list of names",
           importTestId:"import-species-button",
           onImport,
-          exportLabel: "Export Species",
-          exportTooltip: "Export species",
+          importOptions: onImportList
+            ? [
+                {
+                  label: "From a list of names",
+                  onClick: onImportList,
+                  testId: "import-species-list",
+                },
+              ]
+            : undefined,
+          exportLabel: "Export",
+          exportTooltip: "Export the species to a CSV file",
           exportTestId:"export-species-button",
           onExport,
           searchPlaceholder: "Search species",

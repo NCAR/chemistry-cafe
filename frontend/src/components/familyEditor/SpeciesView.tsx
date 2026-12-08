@@ -2,7 +2,11 @@ import { useState } from "react";
 import { Box, Tooltip, Typography } from "@mui/material";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import {Species, SpeciesTypeMap} from "../../types/chemistryModels";
-import { applySpeciesRowUpdate } from "../../helpers/editorHelpers";
+import {
+  addSpeciesByName,
+  applySpeciesRowUpdate,
+} from "../../helpers/editorHelpers";
+import { SpeciesListModal } from "../modals/SpeciesListModal";
 import { SpeciesEditorModal } from "../modals/SpeciesEditorModal";
 import { UUID } from "crypto";
 import { generateID } from "../../helpers/localFamilies";
@@ -24,11 +28,30 @@ export const SpeciesView = ({
   updateFamily,
   readOnly,
   canViewHistory,
+  onError,
+  onSuccess,
 }: ViewProps) => {
   const { byItem } = useFamilyValidation();
   const [speciesEditorOpen, setSpeciesEditorOpen] = useState<boolean>(false);
   const [selectedSpecies, setSelectedSpecies] = useState<Species>();
   const [historySpecies, setHistorySpecies] = useState<Species | null>(null);
+  const [speciesListOpen, setSpeciesListOpen] = useState<boolean>(false);
+
+  /** Adds a species for each new name in the pasted list. */
+  const addSpeciesList = (text: string) => {
+    const result = addSpeciesByName(family, text);
+    setSpeciesListOpen(false);
+    if (result.added.length > 0) updateFamily(result.family);
+    const message = [
+      `Added ${countOf(result.added.length, "species", "species")}.`,
+    ];
+    if (result.skipped.length > 0) {
+      message.push(
+        `Skipped ${result.skipped.length} that ${result.skipped.length === 1 ? "is" : "are"} already in the family: ${result.skipped.join(", ")}.`,
+      );
+    }
+    onSuccess?.(message.join(" "));
+  };
 
   const handleSpeciesRowUpdate = (updatedSpecies: Species) => {
     updateFamily(applySpeciesRowUpdate(family, updatedSpecies));
@@ -49,11 +72,10 @@ export const SpeciesView = ({
     importCSV(SpeciesTypeMap,family).then((data)=>{
       updateFamily(applySpeciesRowUpdate(family,...data));
     }).catch((err)=>{
-      console.log(err);
+      onError?.(`The import failed. ${err instanceof Error ? err.message : String(err)}`);
     })
   }
   const exportSpecies = () => {
-    console.log(family.species)
     exportCSV(SpeciesTypeMap,family.species,`${family.name.replace(/[^a-zA-Z]/g,"_")}_species`)
   }
 
@@ -175,9 +197,15 @@ export const SpeciesView = ({
         }
         onRowUpdate={readOnly ? undefined : handleSpeciesRowUpdate}
         onAdd={readOnly ? undefined : createSpecies}
-        onImport={importSpecies}
+        onImport={readOnly ? undefined : importSpecies}
+        onImportList={readOnly ? undefined : () => setSpeciesListOpen(true)}
         onExport={exportSpecies}
         
+      />
+      <SpeciesListModal
+        open={speciesListOpen}
+        onClose={() => setSpeciesListOpen(false)}
+        onSubmit={addSpeciesList}
       />
       <SpeciesEditorModal
         open={speciesEditorOpen}
