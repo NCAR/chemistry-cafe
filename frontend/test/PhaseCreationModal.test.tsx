@@ -104,6 +104,8 @@ describe("PhaseCreationModal", () => {
       phase.speciesIds,
       { [species[0].id]: 1e-5 },
       { [species[0].id]: 1800, [species[1].id]: 900 },
+      // The phase has no other properties.
+      undefined,
     );
   });
 
