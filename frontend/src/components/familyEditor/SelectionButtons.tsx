@@ -57,6 +57,7 @@ export const DeleteSelectedButton = ({
   onDelete,
   testId,
   disabled,
+  label = "Delete",
 }: {
   /** Tells the user what the deletion removes. */
   message: string;
@@ -64,6 +65,11 @@ export const DeleteSelectedButton = ({
   testId: string;
   /** True when no rows are selected. */
   disabled?: boolean;
+  /**
+   * The text of the button and of the confirm button. Use "Remove" when the
+   * rows leave a list but stay in the family.
+   */
+  label?: string;
 }) => {
   const [confirmOpen, setConfirmOpen] = useState<boolean>(false);
 
@@ -78,7 +84,7 @@ export const DeleteSelectedButton = ({
         onClick={() => setConfirmOpen(true)}
         disabled={disabled}
       >
-        Delete
+        {label}
       </Button>
       <ConfirmActionModal
         open={confirmOpen}
@@ -90,7 +96,7 @@ export const DeleteSelectedButton = ({
         message={message}
         subtitle="Are you sure you want to continue?"
         confirmColor="error"
-        confirmLabel="Delete"
+        confirmLabel={label}
       />
     </>
   );

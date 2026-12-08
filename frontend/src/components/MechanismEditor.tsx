@@ -7,10 +7,8 @@ import {
   Tab,
   Tabs,
   TextField,
-  Tooltip,
   Typography,
 } from "@mui/material";
-import { GridActionsCellItem } from "@mui/x-data-grid";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -28,6 +26,11 @@ import {
   countItemsWithIssues,
   issuesByItem,
 } from "../helpers/validationIssues";
+import { 
+  countOf,
+  DeleteSelectedButton
+ } from "./familyEditor/SelectionButtons";
+ import { UUID } from "crypto";
 
 export type MechanismEditorProps = {
   family: Family;
@@ -54,28 +57,6 @@ const itemsWithIds = <T extends { id: string }>(
     return item ? [item] : [];
   });
 };
-
-/**
- * The row action of the tables in this editor. It takes the item out of the
- * mechanism, and the family keeps the item.
- */
-const RemoveFromMechanismButton = ({
-  label,
-  onClick,
-}: {
-  label: string;
-  onClick: () => void;
-}) => (
-  <Tooltip title={label} disableInteractive>
-    <GridActionsCellItem
-      aria-label={label}
-      data-testid="remove-from-mechanism-button"
-      icon={<DeleteIcon />}
-      label={label}
-      onClick={onClick}
-    />
-  </Tooltip>
-);
 
 /**
  * The panel of a tab with a table. It fills the height under the tabs, so the
@@ -231,6 +212,44 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
     updateMechanism(modifiedMechanism);
     setModifiedMechanism({
       ...modifiedMechanism,
+    });
+  };
+
+  const removeSpeciesFromMechanism = (speciesIds: Array<UUID>) => {
+    const idsToRemove = new Set(speciesIds);
+
+    // Find reactions that use any of the selected species.
+    const reactionIdsToRemove = new Set(
+      family.reactions
+        .filter(
+          (reaction) =>
+            reaction.reactants.some((r) => idsToRemove.has(r.speciesId)) ||
+            reaction.products.some((p) => idsToRemove.has(p.speciesId)) ||
+            (reaction.gasPhaseSpeciesId !== undefined &&
+              idsToRemove.has(reaction.gasPhaseSpeciesId)),
+        )
+        .map((reaction) => reaction.id),
+    );
+
+    // Find phases that contain any of the selected species.
+    const phaseIdsToRemove = new Set(
+      family.phases
+        .filter((phase) =>
+          phase.speciesIds.some((speciesId) => idsToRemove.has(speciesId)),
+        )
+        .map((phase) => phase.id),
+    );
+
+    changeMechanismProperties({
+      speciesIds: modifiedMechanism.speciesIds.filter(
+        (id) => !idsToRemove.has(id),
+      ),
+      reactionIds: modifiedMechanism.reactionIds.filter(
+        (id) => !reactionIdsToRemove.has(id),
+      ),
+      phaseIds: modifiedMechanism.phaseIds.filter(
+        (id) => !phaseIdsToRemove.has(id),
+      ),
     });
   };
 
@@ -412,23 +431,24 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
           <SpeciesTable
             issues={issuesOfItems}
             species={mechanismSpecies}
-            getRowActions={
+            selectionActions={
               readOnly
-                ? () => []
-                : (id) => [
-                    <RemoveFromMechanismButton
-                      key={id}
-                      label="Remove species from mechanism"
-                      onClick={() =>
-                        changeMechanismProperties({
-                          speciesIds: modifiedMechanism.speciesIds.filter(
-                            (speciesId) => speciesId !== id,
-                          ),
-                        })
+                ? undefined
+                : (ids, clearSelection) => (
+                    <DeleteSelectedButton
+                      testId="remove-species-button"
+                      label="Remove"
+                      disabled={ids.length === 0}
+                      message={`This removes ${countOf(ids.length, "species", "species")} 
+                        from this mechanism including its phases and its reactions. They will remain in the family.`
                       }
-                    />,
-                  ]
-            }
+                      onDelete={() => {
+                        removeSpeciesFromMechanism(ids);
+                        clearSelection();
+                      }}
+                    />
+                  )
+                    }
             onAdd={readOnly ? undefined : () => setSpeciesOpen(true)}
           />
           <MechanismSearchModal
@@ -455,23 +475,29 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
             reactions={mechanismReactions}
             phases={family.phases}
             species={family.species}
-            getRowActions={
+            selectionActions={
               readOnly
-                ? () => []
-                : (id) => [
-                    <RemoveFromMechanismButton
-                      key={id}
-                      label="Remove reaction from mechanism"
-                      onClick={() =>
+                ? undefined
+                : (ids, clearSelection) => (
+                    <DeleteSelectedButton
+                      testId="remove-reactions-button"
+                      label="Remove"
+                      disabled={ids.length === 0}
+                      message={`This removes ${countOf(ids.length, "reaction", "reactions")} 
+                          from this mechanism. They will remain in the family.`
+                      }
+                      onDelete={() => {
+                        const idsToRemove = new Set(ids);
                         changeMechanismProperties({
                           reactionIds: modifiedMechanism.reactionIds.filter(
-                            (reactionId) => reactionId !== id,
-                          ),
+                            (reactionId) => !idsToRemove.has(reactionId),
+                          )
                         })
-                      }
-                    />,
-                  ]
-            }
+                        clearSelection();
+                      }}
+                    />
+                  )
+                    }
             onAdd={readOnly ? undefined : () => setReactionsOpen(true)}
           />
           <MechanismSearchModal
@@ -500,22 +526,28 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
             issues={issuesOfItems}
             phases={mechanismPhases}
             species={family.species}
-            getRowActions={
+            selectionActions={
               readOnly
-                ? () => []
-                : (id) => [
-                    <RemoveFromMechanismButton
-                      key={id}
-                      label="Remove phase from mechanism"
-                      onClick={() =>
+                ? undefined
+                : (ids, clearSelection) => (
+                    <DeleteSelectedButton
+                      testId="remove-phases-button"
+                      label="Remove"
+                      disabled={ids.length === 0}
+                      message={`This removes ${countOf(ids.length, "phase", "phases")} 
+                        from this mechanism. They will remain in the family.`
+                      }
+                      onDelete={() => {
+                        const idsToRemove = new Set(ids);
                         changeMechanismProperties({
                           phaseIds: modifiedMechanism.phaseIds.filter(
-                            (phaseId) => phaseId !== id,
+                            (phaseId) => !idsToRemove.has(phaseId),
                           ),
-                        })
-                      }
-                    />,
-                  ]
+                        });
+                        clearSelection();
+                      }}
+                    />
+                  )
             }
             onAdd={readOnly ? undefined : () => setPhasesOpen(true)}
           />
