@@ -60,6 +60,7 @@ jobs:
         build-args: |
           VITE_BASE_URL=${{ secrets.DEV_VITE_BASE_URL }}
           VITE_GA_MEASUREMENT_ID=G-SLLK166L4N
+          VITE_MUSICBOX_URL=https://musicbox-devel.acom.ucar.edu
 
     - name: Build and push frontend Docker image (tagged)
       if: startsWith(github.ref, 'refs/tags/')
@@ -72,6 +73,7 @@ jobs:
         build-args: |
           VITE_BASE_URL=${{ secrets.DEV_VITE_BASE_URL }}
           VITE_GA_MEASUREMENT_ID=G-0D515G5YWQ
+          VITE_MUSICBOX_URL=https://musicbox.acom.ucar.edu
 
   update-dev-deployment:
     if: github.ref == 'refs/heads/main'

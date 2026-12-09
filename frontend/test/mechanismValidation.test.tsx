@@ -9,6 +9,11 @@ import {
 import { DownloadMechanismButton } from "../src/components/DownloadMechanismButton";
 import { GeneralInfoView } from "../src/components/familyEditor/GeneralInfoView";
 import { Family, Mechanism } from "../src/types/chemistryModels";
+import {
+  MECHANISM_MESSAGE,
+  MUSICBOX_URL,
+  READY_MESSAGE,
+} from "../src/helpers/musicBoxInteractive";
 
 vi.mock("../src/components/AuthContext", () => ({
   useAuth: () => ({
@@ -106,6 +111,82 @@ describe("Validation before a download", () => {
 
     await waitFor(() => expect(anchorClick).toHaveBeenCalled());
     expect(screen.queryByTestId("validation-errors-modal")).toBeNull();
+  });
+});
+
+describe("Open in MusicBox Interactive", () => {
+  let target: { postMessage: ReturnType<typeof vi.fn>; close: () => void };
+  let open: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    target = { postMessage: vi.fn(), close: vi.fn() };
+    open = vi
+      .spyOn(window, "open")
+      .mockReturnValue(target as unknown as Window);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    cleanup();
+  });
+
+  const clickOpen = (family: Family) => {
+    render(<DownloadMechanismButton mechanism={mechanism} family={family} />);
+    fireEvent.click(screen.getByTestId("download-mechanism"));
+    fireEvent.click(screen.getByTestId("open-in-musicbox"));
+  };
+
+  /** Sends the "ready" message of MusicBox Interactive from the tab. */
+  const sendReady = () => {
+    // jsdom checks the type of MessageEvent.source, so the test sends a plain
+    // Event with the same fields.
+    const event = new Event("message");
+    Object.assign(event, {
+      source: target,
+      origin: new URL(MUSICBOX_URL).origin,
+      data: { type: READY_MESSAGE },
+    });
+    window.dispatchEvent(event);
+  };
+
+  it("sends a valid mechanism as a v1 JSON file", async () => {
+    clickOpen(makeFamily(true));
+    // The tab opens at once, in the click, so the browser does not block it.
+    expect(open).toHaveBeenCalledTimes(1);
+    // The handler stops waiting for "ready" only after the validation.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    sendReady();
+
+    await waitFor(() => expect(target.postMessage).toHaveBeenCalled());
+    const [message] = target.postMessage.mock.calls[0];
+    expect(message.type).toBe(MECHANISM_MESSAGE);
+    expect(message.file.name).toBe("mechanism.json");
+    // jsdom's File has no text(), so the test reads it with a FileReader.
+    const text = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsText(message.file);
+    });
+    expect(JSON.parse(text).name).toBe(mechanism.name);
+  });
+
+  it("closes the tab and shows the problems of an invalid mechanism", async () => {
+    clickOpen(makeFamily(false));
+
+    expect(
+      await screen.findByTestId("validation-errors-modal"),
+    ).toHaveTextContent("before you open it in MusicBox Interactive");
+    expect(target.close).toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText("Open current, unverified state"));
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it("tells the user when the browser blocks the tab", () => {
+    open.mockReturnValue(null);
+    clickOpen(makeFamily(true));
+
+    expect(screen.getByText(/The browser blocked the new tab/)).toBeTruthy();
   });
 });
 

@@ -18,6 +18,8 @@ type ValidationErrorsModalProps = {
   family: Family;
   errors: ValidationIssue[];
   onDownloadAnyway?: () => void;
+  /** The text of the button that calls `onDownloadAnyway`. */
+  anywayLabel?: string;
 };
 
 const sections: Array<{
@@ -77,6 +79,7 @@ export const ValidationErrorsModal: React.FC<ValidationErrorsModalProps> = ({
   family,
   errors,
   onDownloadAnyway,
+  anywayLabel = "Download current, unverified state",
 }) => {
   const { openSection } = useFamilyValidation();
   const other = errors.filter((error) => !error.target);
@@ -175,7 +178,7 @@ export const ValidationErrorsModal: React.FC<ValidationErrorsModalProps> = ({
                 onDownloadAnyway();
               }}
             >
-              Download current, unverified state
+              {anywayLabel}
             </Button>
           )}
         </Box>

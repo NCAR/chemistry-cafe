@@ -5,9 +5,11 @@ import {
   Link,
   Popover,
   Tooltip,
+  Typography,
 } from "@mui/material";
 import { useState, MouseEvent } from "react";
 import DownloadIcon from "@mui/icons-material/Download";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { Family, Mechanism } from "../types/chemistryModels";
 import {
   serializeMechanismJSON,
@@ -19,6 +21,10 @@ import {
   ValidationIssue,
 } from "../helpers/validationIssues";
 import { ValidationErrorsModal } from "./modals/ValidationErrorsModal";
+import {
+  openMusicBoxWindow,
+  sendFileToMusicBox,
+} from "../helpers/musicBoxInteractive";
 
 type RowActionsButtonProps = {
   mechanism: Mechanism;
@@ -41,6 +47,9 @@ export const DownloadMechanismButton: React.FC<RowActionsButtonProps> = ({
     createBlob: () => Blob | Promise<Blob>;
     variant: "JSON" | "YAML" | "MusicBox";
   } | null>(null);
+  // The validation errors are for "Open in MusicBox Interactive".
+  const [pendingOpen, setPendingOpen] = useState<boolean>(false);
+  const [popupBlocked, setPopupBlocked] = useState<boolean>(false);
 
   const handleMenuOpen = (event: MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget);
@@ -102,6 +111,40 @@ export const DownloadMechanismButton: React.FC<RowActionsButtonProps> = ({
       return;
     }
     downloadBlob(await createBlob(), variant);
+  };
+
+  const createMechanismFile = () =>
+    new File([serializeMechanismJSON(mechanism, family)], "mechanism.json", {
+      type: "application/json",
+    });
+
+  /**
+   * Opens MusicBox Interactive in a new tab and sends the mechanism to it.
+   * The tab opens before the validation, because the browser can block a
+   * popup that opens after an `await`. If the validation fails, the tab
+   * closes and the validator messages show.
+   */
+  const openInMusicBox = (validate: boolean) => {
+    const target = openMusicBoxWindow();
+    if (!target) {
+      setPopupBlocked(true);
+      return;
+    }
+    setPopupBlocked(false);
+    handleMenuClose();
+    if (!validate) {
+      sendFileToMusicBox(target, createMechanismFile);
+      return;
+    }
+    validateMechanism(mechanism, family).then((errors) => {
+      if (errors.length > 0) {
+        target.close();
+        setPendingOpen(true);
+        setValidationErrors(errors);
+        return;
+      }
+      sendFileToMusicBox(target, createMechanismFile);
+    });
   };
 
   const handleDownloadUnverified = () => {
@@ -208,6 +251,22 @@ export const DownloadMechanismButton: React.FC<RowActionsButtonProps> = ({
             </span>
           </Tooltip>
         </ButtonGroup>
+        <Box sx={{ pt: 1, textAlign: "center" }}>
+          <Button
+            aria-label="Open in MusicBox Interactive"
+            data-testid="open-in-musicbox"
+            startIcon={<OpenInNewIcon />}
+            sx={{ textTransform: "none" }}
+            onClick={() => openInMusicBox(true)}
+          >
+            Open in MusicBox Interactive
+          </Button>
+          {popupBlocked && (
+            <Typography variant="caption" color="error" display="block">
+              The browser blocked the new tab. Allow popups for this site.
+            </Typography>
+          )}
+        </Box>
         <Box sx={{ pt: 1, pb: 0.5, textAlign: "center" }}>
           <Link
             component="button"
@@ -225,18 +284,26 @@ export const DownloadMechanismButton: React.FC<RowActionsButtonProps> = ({
         onClose={() => {
           setValidationErrors([]);
           setPendingDownload(null);
+          setPendingOpen(false);
         }}
-        message={`Fix these problems in "${mechanism.name}" before you download it.`}
+        message={
+          pendingOpen
+            ? `Fix these problems in "${mechanism.name}" before you open it in MusicBox Interactive.`
+            : `Fix these problems in "${mechanism.name}" before you download it.`
+        }
+        anywayLabel={pendingOpen ? "Open current, unverified state" : undefined}
         family={family}
         errors={validationErrors}
         onDownloadAnyway={
-          pendingDownload
-            ? async () => {
-                const blob = await pendingDownload.createBlob();
-                downloadBlob(blob, pendingDownload.variant);
-                setPendingDownload(null);
-              }
-            : undefined
+          pendingOpen
+            ? () => openInMusicBox(false)
+            : pendingDownload
+              ? async () => {
+                  const blob = await pendingDownload.createBlob();
+                  downloadBlob(blob, pendingDownload.variant);
+                  setPendingDownload(null);
+                }
+              : undefined
         }
       />
     </>

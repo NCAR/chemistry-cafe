@@ -46,6 +46,10 @@ services:
         - action: rebuild
           path: package.json
     command: ["npm", "run", "dev"] # Command for development
+    environment:
+      # Optional: the MusicBox Interactive URL for "Open in MusicBox Interactive".
+      # Empty means the production site.
+      VITE_MUSICBOX_URL: ${VITE_MUSICBOX_URL:-}
   
   backend:
     container_name: backend
