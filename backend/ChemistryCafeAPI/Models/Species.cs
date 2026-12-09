@@ -41,6 +41,10 @@ public class Species
     [JsonIgnore]
     public ICollection<PhaseSpecies> PhaseSpecies { get; set; } = new List<PhaseSpecies>();
 
+    // The species groups that contain this species
+    [JsonIgnore]
+    public ICollection<SpeciesGroupMember> GroupMemberships { get; set; } = new List<SpeciesGroupMember>();
+
     // Navigation properties for reactions
     [JsonIgnore]
     public ICollection<Reactant> AsReactant { get; set; } = new List<Reactant>();

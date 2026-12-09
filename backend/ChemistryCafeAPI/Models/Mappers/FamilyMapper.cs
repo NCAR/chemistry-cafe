@@ -36,6 +36,8 @@ public static class FamilyMapper
             Species = family.Species.Select(s => s.ToDto()).ToList(),
             Reactions = family.Reactions.Select(r => r.ToDto()).ToList(),
             Phases = family.Phases.Select(p => p.ToDto()).ToList(),
+            SpeciesGroups = family.SpeciesGroups.Select(g => g.ToDto()).ToList(),
+            ReactionGroups = family.ReactionGroups.Select(g => g.ToDto()).ToList(),
             Mechanisms = family.Mechanisms
                 .Where(m => !verifiedMechanismIds.Contains(m.Id)
                     && (family.CurrentVersionId == null || m.FamilyVersionId == family.CurrentVersionId))

@@ -33,6 +33,9 @@ public partial class ChemistryDbContext : DbContext
     public virtual DbSet<FamilyVersion> FamilyVersions { get; set; }
     public virtual DbSet<Species> Species { get; set; }
     public virtual DbSet<Phase> Phases { get; set; }
+    public virtual DbSet<SpeciesGroup> SpeciesGroups { get; set; }
+    public virtual DbSet<SpeciesGroupMember> SpeciesGroupMembers { get; set; }
+    public virtual DbSet<ReactionGroup> ReactionGroups { get; set; }
     public virtual DbSet<Mechanism> Mechanisms { get; set; }
     public virtual DbSet<Reaction> Reactions { get; set; }
     public virtual DbSet<Reactant> Reactants { get; set; }
@@ -291,6 +294,42 @@ public partial class ChemistryDbContext : DbContext
             .WithMany(fv => fv.Phases)
             .HasForeignKey(p => p.FamilyVersionId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Configure group relationships
+        modelBuilder.Entity<SpeciesGroup>()
+            .HasOne(g => g.FamilyVersion)
+            .WithMany(fv => fv.SpeciesGroups)
+            .HasForeignKey(g => g.FamilyVersionId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<SpeciesGroupMember>()
+            .HasKey(m => new { m.SpeciesGroupId, m.SpeciesId });
+
+        // A deleted group or a deleted species removes the membership rows.
+        modelBuilder.Entity<SpeciesGroupMember>()
+            .HasOne(m => m.SpeciesGroup)
+            .WithMany(g => g.Members)
+            .HasForeignKey(m => m.SpeciesGroupId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<SpeciesGroupMember>()
+            .HasOne(m => m.Species)
+            .WithMany(s => s.GroupMemberships)
+            .HasForeignKey(m => m.SpeciesId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<ReactionGroup>()
+            .HasOne(g => g.FamilyVersion)
+            .WithMany(fv => fv.ReactionGroups)
+            .HasForeignKey(g => g.FamilyVersionId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // A deleted group leaves its reactions with no group.
+        modelBuilder.Entity<Reaction>()
+            .HasOne(r => r.ReactionGroup)
+            .WithMany(g => g.Reactions)
+            .HasForeignKey(r => r.ReactionGroupId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         // Configure composite keys
         modelBuilder.Entity<Reactant>()

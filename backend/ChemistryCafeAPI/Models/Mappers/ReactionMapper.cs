@@ -33,6 +33,7 @@ public static class ReactionMapper
             UserDefined = reaction.UserDefined?.ToDto(),
             GasPhaseId = reaction.GasPhaseId,
             GasPhaseSpeciesId = reaction.GasPhaseSpeciesId,
+            ReactionGroupId = reaction.ReactionGroupId,
             OtherProperties = reaction.OtherProperties
         };
     }
@@ -66,6 +67,7 @@ public static class ReactionMapper
             UserDefined = reactionDto.UserDefined?.ToEntity(),
             GasPhaseId = reactionDto.GasPhaseId,
             GasPhaseSpeciesId = reactionDto.GasPhaseSpeciesId,
+            ReactionGroupId = reactionDto.ReactionGroupId,
             OtherProperties = reactionDto.OtherProperties
         };
     }

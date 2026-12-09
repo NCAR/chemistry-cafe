@@ -25,7 +25,7 @@ public static class FamilyQueryExtensions
     }
 
     /// <summary>
-    /// Includes CurrentVersion (with Species, Phases, PhaseSpecies, Reactions, Reactants, Products, and all 11 rate parameter tables)
+    /// Includes CurrentVersion (with Species, Phases, PhaseSpecies, species and reaction groups, Reactions, Reactants, Products, and all 11 rate parameter tables)
     /// as well as Mechanisms (with Species, Reactions, and Phases).
     /// </summary>
     public static IQueryable<Family> IncludeFullCurrentVersion(this IQueryable<Family> query)
@@ -79,6 +79,11 @@ public static class FamilyQueryExtensions
             .Include(f => f.CurrentVersion)
                 .ThenInclude(v => v.Phases)
                 .ThenInclude(p => p.PhaseSpecies)
+            .Include(f => f.CurrentVersion)
+                .ThenInclude(v => v.SpeciesGroups)
+                .ThenInclude(g => g.Members)
+            .Include(f => f.CurrentVersion)
+                .ThenInclude(v => v.ReactionGroups)
             .Include(f => f.Mechanisms)
                 .ThenInclude(m => m.Species)
             .Include(f => f.Mechanisms)
@@ -88,7 +93,7 @@ public static class FamilyQueryExtensions
     }
 
     /// <summary>
-    /// Includes all Species, Phases (with Species and PhaseSpecies), and Reactions (with Reactants, Products, and all 11 rate parameter tables)
+    /// Includes all Species, Phases (with Species and PhaseSpecies), species groups (with members), reaction groups, and Reactions (with Reactants, Products, and all 11 rate parameter tables)
     /// for a FamilyVersion query.
     /// </summary>
     public static IQueryable<FamilyVersion> IncludeFullVersionGraph(this IQueryable<FamilyVersion> query)
@@ -100,6 +105,9 @@ public static class FamilyQueryExtensions
                 .ThenInclude(p => p.Species)
             .Include(v => v.Phases)
                 .ThenInclude(p => p.PhaseSpecies)
+            .Include(v => v.SpeciesGroups)
+                .ThenInclude(g => g.Members)
+            .Include(v => v.ReactionGroups)
             .Include(v => v.Reactions)
                 .ThenInclude(r => r.Reactants)
             .Include(v => v.Reactions)

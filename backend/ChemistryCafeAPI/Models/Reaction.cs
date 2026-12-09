@@ -68,6 +68,11 @@ public class Reaction
     public Guid? GasPhaseSpeciesId { get; set; }
     public Species? GasPhaseSpecies { get; set; }
 
+    // The reaction group of this reaction, or null for no group
+    public Guid? ReactionGroupId { get; set; }
+    [JsonIgnore]
+    public ReactionGroup? ReactionGroup { get; set; }
+
     // Mechanisms that reference this reaction
     [JsonIgnore]
     public ICollection<Mechanism> Mechanisms { get; set; } = new List<Mechanism>();
@@ -81,6 +86,8 @@ public class Reaction
 
     /// <summary>
     /// Determines whether this reaction (including reactants, products, and rate parameters) differs from the given DTO.
+    /// The reaction group is not part of this comparison, because a group change
+    /// must not change a mechanism that uses the reaction.
     /// </summary>
     public bool IsDifferent(ReactionDto other)
     {
@@ -133,6 +140,7 @@ public class Reaction
         Description = other.Description;
         GasPhaseSpeciesId = other.GasPhaseSpeciesId;
         GasPhaseId = other.GasPhaseId;
+        ReactionGroupId = other.ReactionGroupId;
         Reactants = other.Reactants.Select(r => r.ToEntity()).ToList();
         Products = other.Products.Select(p => p.ToEntity()).ToList();
         OtherProperties = other.OtherProperties;
@@ -189,7 +197,8 @@ public class Reaction
         FamilyVersion targetVersion,
         DateTime timestamp,
         IReadOnlyDictionary<Guid, Species> speciesMap,
-        IReadOnlyDictionary<Guid, Phase> phaseMap)
+        IReadOnlyDictionary<Guid, Phase> phaseMap,
+        IReadOnlyDictionary<Guid, ReactionGroup>? reactionGroupMap = null)
     {
         var reactionId = Guid.NewGuid();
         return new Reaction
@@ -209,6 +218,9 @@ public class Reaction
                 : null,
             GasPhaseSpeciesId = GasPhaseSpeciesId.HasValue && speciesMap.ContainsKey(GasPhaseSpeciesId.Value)
                 ? speciesMap[GasPhaseSpeciesId.Value].Id
+                : null,
+            ReactionGroupId = ReactionGroupId.HasValue && reactionGroupMap != null && reactionGroupMap.ContainsKey(ReactionGroupId.Value)
+                ? reactionGroupMap[ReactionGroupId.Value].Id
                 : null,
             Reactants = Reactants
                 .Where(r => speciesMap.ContainsKey(r.SpeciesId))
