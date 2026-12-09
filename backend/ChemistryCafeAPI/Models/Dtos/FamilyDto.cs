@@ -25,6 +25,8 @@ public class FamilyDto
     public List<SpeciesDto> Species { get; set; } = new();
     public List<ReactionDto> Reactions { get; set; } = new();
     public List<PhaseDto> Phases { get; set; } = new();
+    public List<SpeciesGroupDto> SpeciesGroups { get; set; } = new();
+    public List<ReactionGroupDto> ReactionGroups { get; set; } = new();
     public List<MechanismDto> Mechanisms { get; set; } = new();
     public List<VerifiedMechanismVersionDto> VerifiedVersions { get; set; } = new();
 

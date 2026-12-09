@@ -459,6 +459,9 @@ namespace ChemistryCafeAPI.Migrations
                     b.Property<string>("OtherProperties")
                         .HasColumnType("json");
 
+                    b.Property<Guid?>("ReactionGroupId")
+                        .HasColumnType("char(36)");
+
                     b.Property<string>("ReactionType")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -477,7 +480,47 @@ namespace ChemistryCafeAPI.Migrations
 
                     b.HasIndex("GasPhaseSpeciesId");
 
+                    b.HasIndex("ReactionGroupId");
+
                     b.ToTable("Reactions");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.ReactionGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("longtext");
+
+                    b.Property<Guid>("FamilyVersionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("OtherProperties")
+                        .HasColumnType("json");
+
+                    b.Property<int?>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("SourceObjectId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("UpdatedDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyVersionId");
+
+                    b.ToTable("ReactionGroups");
                 });
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.Species", b =>
@@ -528,6 +571,59 @@ namespace ChemistryCafeAPI.Migrations
                     b.HasIndex("FamilyVersionId");
 
                     b.ToTable("Species");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.SpeciesGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("longtext");
+
+                    b.Property<Guid>("FamilyVersionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("OtherProperties")
+                        .HasColumnType("json");
+
+                    b.Property<int?>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("SourceObjectId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("UpdatedDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyVersionId");
+
+                    b.ToTable("SpeciesGroups");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.SpeciesGroupMember", b =>
+                {
+                    b.Property<Guid>("SpeciesGroupId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("SpeciesId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("SpeciesGroupId", "SpeciesId");
+
+                    b.HasIndex("SpeciesId");
+
+                    b.ToTable("SpeciesGroupMembers");
                 });
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.SurfaceParameters", b =>
@@ -1117,11 +1213,29 @@ namespace ChemistryCafeAPI.Migrations
                         .HasForeignKey("GasPhaseSpeciesId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("ChemistryCafeAPI.Models.ReactionGroup", "ReactionGroup")
+                        .WithMany("Reactions")
+                        .HasForeignKey("ReactionGroupId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("FamilyVersion");
 
                     b.Navigation("GasPhase");
 
                     b.Navigation("GasPhaseSpecies");
+
+                    b.Navigation("ReactionGroup");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.ReactionGroup", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.FamilyVersion", "FamilyVersion")
+                        .WithMany("ReactionGroups")
+                        .HasForeignKey("FamilyVersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FamilyVersion");
                 });
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.Species", b =>
@@ -1133,6 +1247,36 @@ namespace ChemistryCafeAPI.Migrations
                         .IsRequired();
 
                     b.Navigation("FamilyVersion");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.SpeciesGroup", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.FamilyVersion", "FamilyVersion")
+                        .WithMany("SpeciesGroups")
+                        .HasForeignKey("FamilyVersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FamilyVersion");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.SpeciesGroupMember", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.SpeciesGroup", "SpeciesGroup")
+                        .WithMany("Members")
+                        .HasForeignKey("SpeciesGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ChemistryCafeAPI.Models.Species", "Species")
+                        .WithMany("GroupMemberships")
+                        .HasForeignKey("SpeciesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Species");
+
+                    b.Navigation("SpeciesGroup");
                 });
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.SurfaceParameters", b =>
@@ -1281,9 +1425,13 @@ namespace ChemistryCafeAPI.Migrations
                 {
                     b.Navigation("Phases");
 
+                    b.Navigation("ReactionGroups");
+
                     b.Navigation("Reactions");
 
                     b.Navigation("Species");
+
+                    b.Navigation("SpeciesGroups");
                 });
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.Mechanism", b =>
@@ -1327,6 +1475,11 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("UserDefined");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.ReactionGroup", b =>
+                {
+                    b.Navigation("Reactions");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.Species", b =>
                 {
                     b.Navigation("AsGasPhaseSpecies");
@@ -1335,7 +1488,14 @@ namespace ChemistryCafeAPI.Migrations
 
                     b.Navigation("AsReactant");
 
+                    b.Navigation("GroupMemberships");
+
                     b.Navigation("PhaseSpecies");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.SpeciesGroup", b =>
+                {
+                    b.Navigation("Members");
                 });
 #pragma warning restore 612, 618
         }

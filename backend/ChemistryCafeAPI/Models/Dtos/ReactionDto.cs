@@ -33,6 +33,7 @@ public class ReactionDto
 
     public Guid? GasPhaseId { get; set; }
     public Guid? GasPhaseSpeciesId { get; set; }
+    public Guid? ReactionGroupId { get; set; }
     public Dictionary<string, JsonElement>? OtherProperties { get; set; }
 }
 

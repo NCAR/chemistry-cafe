@@ -20,9 +20,11 @@ public class FamilyVersion
     public ICollection<Species> Species { get; set; } = new List<Species>();
     public ICollection<Reaction> Reactions { get; set; } = new List<Reaction>();
     public ICollection<Phase> Phases { get; set; } = new List<Phase>();
+    public ICollection<SpeciesGroup> SpeciesGroups { get; set; } = new List<SpeciesGroup>();
+    public ICollection<ReactionGroup> ReactionGroups { get; set; } = new List<ReactionGroup>();
 
     /// <summary>
-    /// Deep-copies all Species, Phases, and Reactions from this version into a new FamilyVersion snapshot.
+    /// Deep-copies all Species, Phases, Reactions, and groups from this version into a new FamilyVersion snapshot.
     /// </summary>
     public (FamilyVersion NewVersion,
             Dictionary<Guid, Species> SpeciesMap,
@@ -40,11 +42,14 @@ public class FamilyVersion
 
         var speciesMap = Species.ToDictionary(s => s.Id, s => s.Clone(newVersion, now));
         var phaseMap = Phases.ToDictionary(p => p.Id, p => p.Clone(newVersion, speciesMap));
-        var reactionMap = Reactions.ToDictionary(r => r.Id, r => r.Clone(newVersion, now, speciesMap, phaseMap));
+        var reactionGroupMap = ReactionGroups.ToDictionary(g => g.Id, g => g.Clone(newVersion));
+        var reactionMap = Reactions.ToDictionary(r => r.Id, r => r.Clone(newVersion, now, speciesMap, phaseMap, reactionGroupMap));
 
         newVersion.Species = speciesMap.Values.ToList();
         newVersion.Phases = phaseMap.Values.ToList();
         newVersion.Reactions = reactionMap.Values.ToList();
+        newVersion.SpeciesGroups = SpeciesGroups.Select(g => g.Clone(newVersion, speciesMap)).ToList();
+        newVersion.ReactionGroups = reactionGroupMap.Values.ToList();
 
         return (newVersion, speciesMap, phaseMap, reactionMap);
     }

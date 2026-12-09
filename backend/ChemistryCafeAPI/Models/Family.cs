@@ -49,6 +49,20 @@ public partial class Family
         set => CurrentVersion.Phases = value;
     }
 
+    [NotMapped]
+    public ICollection<SpeciesGroup> SpeciesGroups
+    {
+        get => CurrentVersion?.SpeciesGroups ?? [];
+        set => CurrentVersion.SpeciesGroups = value;
+    }
+
+    [NotMapped]
+    public ICollection<ReactionGroup> ReactionGroups
+    {
+        get => CurrentVersion?.ReactionGroups ?? [];
+        set => CurrentVersion.ReactionGroups = value;
+    }
+
     // Collection of mechanisms belonging to this family
     public ICollection<Mechanism> Mechanisms { get; set; } = new List<Mechanism>();
 

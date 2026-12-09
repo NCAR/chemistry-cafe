@@ -8,7 +8,9 @@ public enum ChangeTargetType
     Species,
     Reaction,
     Phase,
-    Mechanism
+    Mechanism,
+    SpeciesGroup,
+    ReactionGroup
 }
 
 public enum ChangeAction

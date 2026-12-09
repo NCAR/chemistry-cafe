@@ -82,7 +82,7 @@ namespace ChemistryCafeAPI.Controllers
                 return code switch
                 {
                     QueryResult.OwnerNotFound => Unauthorized("User does not exist"),
-                    QueryResult.ValidationError => BadRequest("The family references an id that is not part of the family."),
+                    QueryResult.ValidationError => BadRequest("The family references an id that is not part of the family, or a group name is empty or used twice."),
                     QueryResult.DuplicateIdError => BadRequest("The specified ID is already in use by another object."),
                     _ => StatusCode(500),
                 };
@@ -127,7 +127,7 @@ namespace ChemistryCafeAPI.Controllers
                 QueryResult.NotFound => NotFound("Family not found"),
                 QueryResult.NoAccess => StatusCode(StatusCodes.Status403Forbidden),
                 QueryResult.ParseError => BadRequest("Invalid UUID format for user's name identifier claim"),
-                QueryResult.ValidationError => BadRequest("The family references an id that is not part of the family."),
+                QueryResult.ValidationError => BadRequest("The family references an id that is not part of the family, or a group name is empty or used twice."),
                 _ => NoContent(),
             };
 

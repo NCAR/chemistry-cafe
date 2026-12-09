@@ -128,6 +128,8 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
             Species = version.Species.Select(s => s.ToDto()).ToList(),
             Reactions = version.Reactions.Select(r => r.ToDto()).ToList(),
             Phases = version.Phases.Select(p => p.ToDto()).ToList(),
+            SpeciesGroups = version.SpeciesGroups.Select(g => g.ToDto()).ToList(),
+            ReactionGroups = version.ReactionGroups.Select(g => g.ToDto()).ToList(),
             Mechanisms = mechanisms.Select(m => m.ToDto()).ToList(),
             VerifiedVersions = verifiedVersions.Select(v => v.ToDto()).ToList(),
         };
@@ -153,7 +155,7 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
             return (QueryResult.DuplicateIdError, null);
         }
 
-        if (HasDuplicateChildIds(family))
+        if (HasDuplicateChildIds(family) || HasInvalidGroupNames(family))
         {
             return (QueryResult.ValidationError, null);
         }
@@ -207,6 +209,21 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
             .ToList();
         
         Dictionary<Guid, Phase> phasesById = initialVersion.Phases.ToDictionary(p => p.Id);
+
+        initialVersion.SpeciesGroups = family.SpeciesGroups
+            .Select(g =>
+            {
+                SpeciesGroup group = g.ToEntity();
+                group.Members = g.SpeciesIds
+                    .Distinct()
+                    .Select(id => new SpeciesGroupMember { Species = speciesById[id] })
+                    .ToList();
+                return group;
+            })
+            .ToList();
+
+        // Each reaction refers to its group by id, so EF links them on the save.
+        initialVersion.ReactionGroups = family.ReactionGroups.Select(g => g.ToEntity()).ToList();
         
         familyInfo.Mechanisms = family.Mechanisms
             .Select(m =>
@@ -285,7 +302,7 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
             return QueryResult.NoAccess;
         }
 
-        if (HasDuplicateChildIds(family))
+        if (HasDuplicateChildIds(family) || HasInvalidGroupNames(family))
         {
             return QueryResult.ValidationError;
         }
@@ -453,7 +470,9 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
     /// Finds every id that a family references but does not define. A phase or a
     /// mechanism may only reference a species, a reaction, or a phase that the
     /// same family contains. A reaction may only reference a species or a phase
-    /// that the same family contains. The method returns the ids that do not
+    /// that the same family contains. A species group may only reference a
+    /// species of the family, and a reaction may only reference a reaction group
+    /// of the family. The method returns the ids that do not
     /// resolve, so the caller can reject the graph before it saves.
     /// </summary>
     private static List<Guid> FindUnresolvedReferences(FamilyDto family)
@@ -461,6 +480,7 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
         HashSet<Guid> speciesIds = family.Species.Select(s => s.Id).ToHashSet();
         HashSet<Guid> reactionIds = family.Reactions.Select(r => r.Id).ToHashSet();
         HashSet<Guid> phaseIds = family.Phases.Select(p => p.Id).ToHashSet();
+        HashSet<Guid> reactionGroupIds = family.ReactionGroups.Select(g => g.Id).ToHashSet();
         Dictionary<Guid, HashSet<Guid>> speciesByPhase = family.Phases
             .ToDictionary(p => p.Id, p => p.SpeciesIds.ToHashSet());
 
@@ -473,6 +493,12 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
             // A diffusion coefficient or a density may only be given for a member species.
             missing.AddRange(phase.DiffusionCoefficients.Keys.Where(id => !phase.SpeciesIds.Contains(id)));
             missing.AddRange(phase.Densities.Keys.Where(id => !phase.SpeciesIds.Contains(id)));
+        }
+
+        // Species group membership.
+        foreach (SpeciesGroupDto group in family.SpeciesGroups)
+        {
+            missing.AddRange(group.SpeciesIds.Where(id => !speciesIds.Contains(id)));
         }
 
         // Mechanism memberships.
@@ -490,6 +516,10 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
             missing.AddRange(reaction.Reactants.Select(r => r.SpeciesId).Where(id => !speciesIds.Contains(id)));
             missing.AddRange(reaction.Products.Select(p => p.SpeciesId).Where(id => !speciesIds.Contains(id)));
 
+            if (reaction.ReactionGroupId is Guid reactionGroup && !reactionGroupIds.Contains(reactionGroup))
+            {
+                missing.Add(reactionGroup);
+            }
             if (reaction.GasPhaseSpeciesId is Guid gasSpecies && !speciesIds.Contains(gasSpecies))
             {
                 missing.Add(gasSpecies);
@@ -521,7 +551,24 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
         return family.Species.Count != family.Species.Select(s => s.Id).Distinct().Count()
             || family.Reactions.Count != family.Reactions.Select(r => r.Id).Distinct().Count()
             || family.Phases.Count != family.Phases.Select(p => p.Id).Distinct().Count()
-            || family.Mechanisms.Count != family.Mechanisms.Select(m => m.Id).Distinct().Count();
+            || family.Mechanisms.Count != family.Mechanisms.Select(m => m.Id).Distinct().Count()
+            || family.SpeciesGroups.Count != family.SpeciesGroups.Select(g => g.Id).Distinct().Count()
+            || family.ReactionGroups.Count != family.ReactionGroups.Select(g => g.Id).Distinct().Count();
+    }
+
+    /// <summary>
+    /// Returns true if a group has an empty name, or if two groups of the same
+    /// kind have the same name. The comparison uses the case of the name, so
+    /// "NOX" and "NOx" are two different groups.
+    /// </summary>
+    private static bool HasInvalidGroupNames(FamilyDto family)
+    {
+        static bool Invalid(IReadOnlyCollection<string?> names) =>
+            names.Any(string.IsNullOrWhiteSpace)
+            || names.Count != names.Distinct(StringComparer.Ordinal).Count();
+
+        return Invalid(family.SpeciesGroups.Select(g => g.Name).ToList())
+            || Invalid(family.ReactionGroups.Select(g => g.Name).ToList());
     }
 
     /// <summary>
@@ -650,9 +697,16 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
         {
             ReactionDto incomingReaction = incoming.Reactions.Single(r => r.Id == id);
             Reaction existingReaction = existing.Reactions.Single(r => r.Id == id);
-            if (existingReaction.IsDifferent(incomingReaction))
+            bool isDiff = existingReaction.IsDifferent(incomingReaction);
+            // A group change goes in the history, but it does not change the
+            // mechanisms that use the reaction.
+            bool groupChanged = existingReaction.ReactionGroupId != incomingReaction.ReactionGroupId;
+            if (isDiff)
             {
                 changedReactionIds.Add(id);
+            }
+            if (isDiff || groupChanged)
+            {
                 changeEntries.Add(new ChangeEntry
                 {
                     Id = Guid.NewGuid(),
@@ -736,6 +790,9 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
             }
             existingPhase.UpdateFrom(incomingPhase, existing.Species, ps => context.Remove(ps));
         });
+
+        changeEntries.AddRange(TrackChangesToSpeciesGroups(incoming, existing));
+        changeEntries.AddRange(TrackChangesToReactionGroups(incoming, existing));
 
         // Mechanism changes: only operate on editable (unverified) mechanisms in the current version
         var verifiedMechanismIds = context.VerifiedMechanismVersions
@@ -822,6 +879,160 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
 
             existingMechanism.UpdateFrom(incomingMechanism, existing, changed);
         });
+
+        return changeEntries;
+    }
+
+    /// <summary>
+    /// Adds, updates, and deletes the species groups of the family so that they
+    /// match the incoming graph. A group change does not change a species or a
+    /// mechanism, so it has no effect on verification.
+    /// </summary>
+    private List<ChangeEntry> TrackChangesToSpeciesGroups(FamilyDto incoming, Family existing)
+    {
+        var changeEntries = new List<ChangeEntry>();
+        FamilyVersion version = existing.CurrentVersion;
+
+        HashSet<Guid> incomingIds = incoming.SpeciesGroups.Select(g => g.Id).ToHashSet();
+        HashSet<Guid> existingIds = existing.SpeciesGroups.Select(g => g.Id).ToHashSet();
+
+        foreach (Guid id in existingIds.Except(incomingIds).ToList())
+        {
+            SpeciesGroup g = existing.SpeciesGroups.Single(g => g.Id == id);
+            changeEntries.Add(new ChangeEntry
+            {
+                Id = Guid.NewGuid(),
+                TargetType = ChangeTargetType.SpeciesGroup,
+                TargetId = g.Id,
+                TargetName = g.Name,
+                Action = ChangeAction.Deleted,
+                Before = JsonSerializer.Serialize(g.ToDto()),
+                After = null
+            });
+            context.SpeciesGroups.Remove(g);
+            existing.SpeciesGroups.Remove(g);
+        }
+
+        foreach (Guid id in incomingIds.Except(existingIds).ToList())
+        {
+            SpeciesGroupDto incomingGroup = incoming.SpeciesGroups.Single(g => g.Id == id);
+            SpeciesGroup added = incomingGroup.ToEntity();
+            added.FamilyVersionId = version.Id;
+            added.Members = incomingGroup.SpeciesIds
+                .Distinct()
+                .Select(sid => new SpeciesGroupMember { Species = existing.Species.Single(s => s.Id == sid) })
+                .ToList();
+            changeEntries.Add(new ChangeEntry
+            {
+                Id = Guid.NewGuid(),
+                TargetType = ChangeTargetType.SpeciesGroup,
+                TargetId = added.Id,
+                TargetName = incomingGroup.Name,
+                Action = ChangeAction.Added,
+                Before = null,
+                After = JsonSerializer.Serialize(incomingGroup)
+            });
+            context.SpeciesGroups.Add(added);
+            if (!existing.SpeciesGroups.Contains(added))
+            {
+                existing.SpeciesGroups.Add(added);
+            }
+        }
+
+        foreach (Guid id in existingIds.Intersect(incomingIds).ToList())
+        {
+            SpeciesGroupDto incomingGroup = incoming.SpeciesGroups.Single(g => g.Id == id);
+            SpeciesGroup existingGroup = existing.SpeciesGroups.Single(g => g.Id == id);
+            if (existingGroup.IsDifferent(incomingGroup))
+            {
+                changeEntries.Add(new ChangeEntry
+                {
+                    Id = Guid.NewGuid(),
+                    TargetType = ChangeTargetType.SpeciesGroup,
+                    TargetId = id,
+                    TargetName = incomingGroup.Name,
+                    Action = ChangeAction.Updated,
+                    Before = JsonSerializer.Serialize(existingGroup.ToDto()),
+                    After = JsonSerializer.Serialize(incomingGroup)
+                });
+            }
+            existingGroup.UpdateFrom(incomingGroup, existing.Species, m => context.Remove(m));
+        }
+
+        return changeEntries;
+    }
+
+    /// <summary>
+    /// Adds, updates, and deletes the reaction groups of the family so that they
+    /// match the incoming graph. The reactions refer to their group by id, and
+    /// the reaction reconcile sets that id.
+    /// </summary>
+    private List<ChangeEntry> TrackChangesToReactionGroups(FamilyDto incoming, Family existing)
+    {
+        var changeEntries = new List<ChangeEntry>();
+        FamilyVersion version = existing.CurrentVersion;
+
+        HashSet<Guid> incomingIds = incoming.ReactionGroups.Select(g => g.Id).ToHashSet();
+        HashSet<Guid> existingIds = existing.ReactionGroups.Select(g => g.Id).ToHashSet();
+
+        foreach (Guid id in existingIds.Except(incomingIds).ToList())
+        {
+            ReactionGroup g = existing.ReactionGroups.Single(g => g.Id == id);
+            changeEntries.Add(new ChangeEntry
+            {
+                Id = Guid.NewGuid(),
+                TargetType = ChangeTargetType.ReactionGroup,
+                TargetId = g.Id,
+                TargetName = g.Name,
+                Action = ChangeAction.Deleted,
+                Before = JsonSerializer.Serialize(g.ToDto()),
+                After = null
+            });
+            context.ReactionGroups.Remove(g);
+            existing.ReactionGroups.Remove(g);
+        }
+
+        foreach (Guid id in incomingIds.Except(existingIds).ToList())
+        {
+            ReactionGroupDto incomingGroup = incoming.ReactionGroups.Single(g => g.Id == id);
+            ReactionGroup added = incomingGroup.ToEntity();
+            added.FamilyVersionId = version.Id;
+            changeEntries.Add(new ChangeEntry
+            {
+                Id = Guid.NewGuid(),
+                TargetType = ChangeTargetType.ReactionGroup,
+                TargetId = added.Id,
+                TargetName = incomingGroup.Name,
+                Action = ChangeAction.Added,
+                Before = null,
+                After = JsonSerializer.Serialize(incomingGroup)
+            });
+            context.ReactionGroups.Add(added);
+            if (!existing.ReactionGroups.Contains(added))
+            {
+                existing.ReactionGroups.Add(added);
+            }
+        }
+
+        foreach (Guid id in existingIds.Intersect(incomingIds).ToList())
+        {
+            ReactionGroupDto incomingGroup = incoming.ReactionGroups.Single(g => g.Id == id);
+            ReactionGroup existingGroup = existing.ReactionGroups.Single(g => g.Id == id);
+            if (existingGroup.IsDifferent(incomingGroup))
+            {
+                changeEntries.Add(new ChangeEntry
+                {
+                    Id = Guid.NewGuid(),
+                    TargetType = ChangeTargetType.ReactionGroup,
+                    TargetId = id,
+                    TargetName = incomingGroup.Name,
+                    Action = ChangeAction.Updated,
+                    Before = JsonSerializer.Serialize(existingGroup.ToDto()),
+                    After = JsonSerializer.Serialize(incomingGroup)
+                });
+            }
+            existingGroup.UpdateFrom(incomingGroup);
+        }
 
         return changeEntries;
     }
