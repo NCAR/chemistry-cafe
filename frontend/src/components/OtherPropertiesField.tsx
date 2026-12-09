@@ -3,7 +3,10 @@ import { Box, IconButton, Tooltip, Typography } from "@mui/material";
 import { GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { OtherProperties, OtherPropertiesModal } from "./modals/OtherPropertiesModal";
+import {
+  OtherProperties,
+  OtherPropertiesModal,
+} from "./modals/OtherPropertiesModal";
 
 // Shows each other property as "__key = value". A nested value shows as JSON.
 export const otherPropertiesSummary = (

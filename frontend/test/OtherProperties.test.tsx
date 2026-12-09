@@ -1,10 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { UUID } from "crypto";
 import { OtherPropertiesModal } from "../src/components/modals/OtherPropertiesModal";
 import { SpeciesTable } from "../src/components/familyEditor/SpeciesTable";

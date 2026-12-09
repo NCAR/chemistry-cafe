@@ -28,10 +28,10 @@ import {
   ProblemText,
   rowsToShow,
 } from "./IssueIndicators";
-import { 
+import {
   OtherPropertiesModal,
-  JsonValue
- } from "../modals/OtherPropertiesModal";
+  JsonValue,
+} from "../modals/OtherPropertiesModal";
 import { otherPropertiesColumn } from "../OtherPropertiesField";
 
 const EXCLUSIVE_OPTION_MESSAGE =
