@@ -28,6 +28,11 @@ import {
   ProblemText,
   rowsToShow,
 } from "./IssueIndicators";
+import { 
+  OtherPropertiesModal,
+  JsonValue
+ } from "../modals/OtherPropertiesModal";
+import { otherPropertiesColumn } from "../OtherPropertiesField";
 
 const EXCLUSIVE_OPTION_MESSAGE =
   "Only one of constant concentration, constant mixing ratio, or third body may be set.";
@@ -113,6 +118,11 @@ export const SpeciesTable = ({
   // Shows only the species with problems.
   const [onlyProblems, setOnlyProblems] = useState<boolean>(false);
   const problemCount = countRowsWithIssues(species, issues);
+  // The species whose other properties the modal edits.
+  const [otherPropertiesId, setOtherPropertiesId] = useState<UUID | null>(null);
+  const otherPropertiesSpecies = species.find(
+    (element) => element.id === otherPropertiesId,
+  );
 
   const speciesColumns: GridColDef[] = [
     ...(getRowActions
@@ -268,82 +278,104 @@ export const SpeciesTable = ({
       preProcessEditCellProps: exclusiveOptionPreProcess("isThirdBody"),
       renderEditCell: (params) => <ExclusiveBooleanEditCell {...params} />,
     },
+    otherPropertiesColumn<Species>(),
   ];
 
   return (
-    <DataGrid
-      apiRef={apiRef}
-      // The search replaces the filter panel. The free DataGrid allows only
-      // one filter condition at a time.
-      disableColumnFilter
-      getRowId={(row) => row.id}
-      editMode="cell"
-      processRowUpdate={(updatedRow: Species) => {
-        onRowUpdate?.(updatedRow);
-        return updatedRow;
-      }}
-      initialState={{
-        density: "compact",
-        pagination: { paginationModel: { pageSize: 20 } },
-        sorting: { sortModel: [{ field: "name", sort: "asc" }] },
-      }}
-      rows={rowsToShow(species, issues, onlyProblems && problemCount > 0)}
-      columns={speciesColumns}
-      pageSizeOptions={[5, 10, 20, 100]}
-      disableRowSelectionOnClick
-      checkboxSelection={checkboxSelection}
-      rowSelectionModel={selection}
-      onRowSelectionModelChange={setSelection}
-      disableVirtualization // Enables DataGrid to be rendered in testing
-      sx={{
-        flex: 1,
-        "& .MuiDataGrid-cell": {
-          display: "flex",
-          alignItems: "center",
-        },
-        ".MuiDataGrid-columnHeaderTitle": {
-          fontFamily: theme.typography.fontFamily,
-        },
-        ".MuiDataGrid-overlay": {
-          fontFamily: theme.typography.fontFamily,
-        },
-      }}
-      slots={{ toolbar: DataViewToolbar, footer: DataViewFooter }}
-      slotProps={{
-        footer: { totalCount: species.length },
-        toolbar: {
-          addLabel: "Add Species",
-          addTooltip: "Add species to family",
-          addTestId: "add-species-button",
-          onAdd,
-          importLabel: "Import",
-          importTooltip: "Import species from a CSV file or a list of names",
-          importTestId: "import-species-button",
-          onImport,
-          importOptions: onImportList
-            ? [
-                {
-                  label: "From a list of names",
-                  onClick: onImportList,
-                  testId: "import-species-list",
-                },
-              ]
-            : undefined,
-          exportLabel: "Export",
-          exportTooltip: "Export the species to a CSV file",
-          exportTestId: "export-species-button",
-          onExport,
-          searchPlaceholder: "Search species",
-          filters: (
-            <ProblemsFilter
-              count={problemCount}
-              selected={onlyProblems}
-              onChange={setOnlyProblems}
-            />
-          ),
-          selectionActions: toolbarActions,
-        },
-      }}
-    />
+    <>
+      <DataGrid
+        apiRef={apiRef}
+        // The search replaces the filter panel. The free DataGrid allows only
+        // one filter condition at a time.
+        disableColumnFilter
+        getRowId={(row) => row.id}
+        editMode="cell"
+        // A double-click on the other properties opens the modal to edit them,
+        // or only to view them when the table is read-only. The other cells
+        // use the in-cell edit.
+        onCellDoubleClick={(params) => {
+          if (params.field === "otherProperties") {
+            setOtherPropertiesId(params.id as UUID);
+          }
+        }}
+        processRowUpdate={(updatedRow: Species) => {
+          onRowUpdate?.(updatedRow);
+          return updatedRow;
+        }}
+        initialState={{
+          density: "compact",
+          pagination: { paginationModel: { pageSize: 20 } },
+          sorting: { sortModel: [{ field: "name", sort: "asc" }] },
+        }}
+        rows={rowsToShow(species, issues, onlyProblems && problemCount > 0)}
+        columns={speciesColumns}
+        pageSizeOptions={[5, 10, 20, 100]}
+        disableRowSelectionOnClick
+        checkboxSelection={checkboxSelection}
+        rowSelectionModel={selection}
+        onRowSelectionModelChange={setSelection}
+        disableVirtualization // Enables DataGrid to be rendered in testing
+        sx={{
+          flex: 1,
+          "& .MuiDataGrid-cell": {
+            display: "flex",
+            alignItems: "center",
+          },
+          ".MuiDataGrid-columnHeaderTitle": {
+            fontFamily: theme.typography.fontFamily,
+          },
+          ".MuiDataGrid-overlay": {
+            fontFamily: theme.typography.fontFamily,
+          },
+        }}
+        slots={{ toolbar: DataViewToolbar, footer: DataViewFooter }}
+        slotProps={{
+          footer: { totalCount: species.length },
+          toolbar: {
+            addLabel: "Add Species",
+            addTooltip: "Add species to family",
+            addTestId: "add-species-button",
+            onAdd,
+            importLabel: "Import",
+            importTooltip: "Import species from a CSV file or a list of names",
+            importTestId: "import-species-button",
+            onImport,
+            importOptions: onImportList
+              ? [
+                  {
+                    label: "From a list of names",
+                    onClick: onImportList,
+                    testId: "import-species-list",
+                  },
+                ]
+              : undefined,
+            exportLabel: "Export",
+            exportTooltip: "Export the species to a CSV file",
+            exportTestId: "export-species-button",
+            onExport,
+            searchPlaceholder: "Search species",
+            filters: (
+              <ProblemsFilter
+                count={problemCount}
+                selected={onlyProblems}
+                onChange={setOnlyProblems}
+              />
+            ),
+            selectionActions: toolbarActions,
+          },
+        }}
+      />
+      <OtherPropertiesModal
+        open={otherPropertiesSpecies !== undefined}
+        properties={otherPropertiesSpecies?.otherProperties}
+        readOnly={!editable}
+        onClose={() => setOtherPropertiesId(null)}
+        onSubmit={(otherProperties: Record<string, JsonValue>) => {
+          if (otherPropertiesSpecies) {
+            onRowUpdate?.({ ...otherPropertiesSpecies, otherProperties });
+          }
+        }}
+      />
+    </>
   );
 };

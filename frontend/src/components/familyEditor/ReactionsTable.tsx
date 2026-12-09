@@ -49,6 +49,10 @@ import {
   rowsToShow,
   unmarkedProblems,
 } from "./IssueIndicators";
+import { 
+  OtherPropertiesModal,
+  JsonValue
+ } from "../modals/OtherPropertiesModal";
 import { ReactionTypeInfo } from "./ReactionTypeInfo";
 import { useUserPreferences } from "../UserPreferencesContext";
 import {
@@ -70,6 +74,7 @@ import {
   showsAttribute,
   withActivationValue,
 } from "../../helpers/activationEnergy";
+import { otherPropertiesColumn } from "../OtherPropertiesField";
 
 /**
  * Gives a column width that shows the whole name and unit of a parameter
@@ -465,6 +470,12 @@ export const ReactionsTable = ({
   // Without a way to save an edit, the cells are read-only.
   const editable = onRowUpdate !== undefined;
 
+  // The reaction whose other properties the modal edits.
+  const [otherPropertiesId, setOtherPropertiesId] = useState<UUID | null>(null);
+  const otherPropertiesReaction = reactions.find(
+    (element) => element.id === otherPropertiesId,
+  );
+
   const reactionsColumns = useMemo<Array<GridColDef<Reaction>>>(
     () => [
       ...(getRowActions
@@ -682,7 +693,7 @@ export const ReactionsTable = ({
 
   // When all visible rows have one type, the table shows the parameters of
   // that type in their own columns. Otherwise, it shows a short summary.
-  const columns = useMemo<Array<GridColDef>>(
+  const typeColumns = useMemo<Array<GridColDef>>(
     () =>
       visibleType
         ? [
@@ -723,115 +734,143 @@ export const ReactionsTable = ({
     ],
   );
 
+  // The Other Properties column is the last column, for every reaction type.
+  const columns = useMemo<Array<GridColDef>>(
+    () => [
+      ...typeColumns,
+      otherPropertiesColumn<Reaction>(),
+    ],
+    [typeColumns],
+  );
+
   return (
-    <DataGrid
-      apiRef={apiRef}
-      checkboxSelection={checkboxSelection}
-      rowSelectionModel={selection}
-      onRowSelectionModelChange={(model) => {
-        setSelection(model);
-        // The information about the rate constant uses one selected reaction.
-        setSelectedRowId(
-          model.length === 1 ? ((model[0] as UUID | undefined) ?? null) : null,
-        );
-      }}
-      // The search and the Type menu replace the filter panel. The free
-      // DataGrid allows only one filter condition at a time.
-      disableColumnFilter
-      // A parameter column has a second line for its unit.
-      columnHeaderHeight={visibleType ? 72 : 56}
-      initialState={{
-        density: "compact",
-        filter: {
-          filterModel: {
-            items: [],
-            quickFilterExcludeHiddenColumns: false,
+    <>
+      <DataGrid
+        apiRef={apiRef}
+        checkboxSelection={checkboxSelection}
+        rowSelectionModel={selection}
+        onRowSelectionModelChange={(model) => {
+          setSelection(model);
+          // The information about the rate constant uses one selected reaction.
+          setSelectedRowId(
+            model.length === 1 ? ((model[0] as UUID | undefined) ?? null) : null,
+          );
+        }}
+        // The search and the Type menu replace the filter panel. The free
+        // DataGrid allows only one filter condition at a time.
+        disableColumnFilter
+        // A parameter column has a second line for its unit.
+        columnHeaderHeight={visibleType ? 72 : 56}
+        initialState={{
+          density: "compact",
+          filter: {
+            filterModel: {
+              items: [],
+              quickFilterExcludeHiddenColumns: false,
+            },
           },
-        },
-        pagination: { paginationModel: { pageSize: 20 } },
-      }}
-      columnVisibilityModel={columnVisibility}
-      onColumnVisibilityModelChange={setColumnVisibility}
-      rows={rows}
-      columns={columns}
-      // A double-click opens the reaction editor. An editable cell, for
-      // example the name or a parameter, keeps its in-cell edit.
-      onCellDoubleClick={(params) => {
-        if (params.isEditable || params.colDef.type === "actions") {
-          return;
-        }
-        onEdit?.(params.id as UUID);
-      }}
-      processRowUpdate={(updatedRow: Reaction) => {
-        onRowUpdate?.(updatedRow);
-        return updatedRow;
-      }}
-      pageSizeOptions={[5, 10, 20, 100]}
-      disableVirtualization
-      sx={{
-        flex: 1,
-        "& .MuiDataGrid-cell": {
-          display: "flex",
-          alignItems: "center",
-        },
-        ".MuiDataGrid-columnHeaderTitle": {
-          fontFamily: theme.typography.fontFamily,
-        },
-        ".MuiDataGrid-overlay": {
-          fontFamily: theme.typography.fontFamily,
-        },
-      }}
-      slots={{ toolbar: DataViewToolbar, footer: DataViewFooter }}
-      slotProps={{
-        footer: { totalCount: reactions.length },
-        toolbar: {
-          addLabel: "Add Reaction",
-          addTooltip: "Add reaction to family",
-          addTestId: "add-reaction-button",
-          onAdd,
-          importLabel: "Import",
-          importTooltip: "Import reactions from a CSV file",
-          importTestId: "import-reaction-button",
-          onImport,
-          exportLabel: "Export",
-          exportTooltip: "Export the reactions to a CSV file",
-          exportTestId: "export-reaction-button",
-          onExport,
-          searchPlaceholder: "Search reactions",
-          filters: (
-            <>
-              <TypeFilter
-                options={typeOptions}
-                selectedTypes={activeTypes}
-                onSelect={setTypeFilter}
-              />
-              <ProblemsFilter
-                count={problemCount}
-                selected={onlyProblems}
-                onChange={setOnlyProblems}
-              />
-            </>
-          ),
-          selectionActions: toolbarActions,
-          actions: visibleType && (
-            <RateConstantButton
-              info={
-                <ReactionTypeInfo
-                  type={visibleType}
-                  rateUnits={rateUnitsFor(preferences.rateUnits, visibleType)}
-                  activationParameter={activationParameter}
-                  reaction={reactions.find(
-                    (reaction) =>
-                      reaction.id === selectedRowId &&
-                      reaction.type === visibleType,
-                  )}
-                  species={species}
+          pagination: { paginationModel: { pageSize: 20 } },
+        }}
+        columnVisibilityModel={columnVisibility}
+        onColumnVisibilityModelChange={setColumnVisibility}
+        rows={rows}
+        columns={columns}
+        // A double-click opens the reaction editor. An editable cell, for
+        // example the name or a parameter, keeps its in-cell edit.
+        onCellDoubleClick={(params) => {
+          // The other properties have their own modal. It only shows them when
+          // the table is read-only.
+          if (params.field === "otherProperties") {
+            setOtherPropertiesId(params.id as UUID);
+            return;
+          }
+          if (params.isEditable || params.colDef.type === "actions") {
+            return;
+          }
+          onEdit?.(params.id as UUID);
+        }}
+        processRowUpdate={(updatedRow: Reaction) => {
+          onRowUpdate?.(updatedRow);
+          return updatedRow;
+        }}
+        pageSizeOptions={[5, 10, 20, 100]}
+        disableVirtualization
+        sx={{
+          flex: 1,
+          "& .MuiDataGrid-cell": {
+            display: "flex",
+            alignItems: "center",
+          },
+          ".MuiDataGrid-columnHeaderTitle": {
+            fontFamily: theme.typography.fontFamily,
+          },
+          ".MuiDataGrid-overlay": {
+            fontFamily: theme.typography.fontFamily,
+          },
+        }}
+        slots={{ toolbar: DataViewToolbar, footer: DataViewFooter }}
+        slotProps={{
+          footer: { totalCount: reactions.length },
+          toolbar: {
+            addLabel: "Add Reaction",
+            addTooltip: "Add reaction to family",
+            addTestId: "add-reaction-button",
+            onAdd,
+            importLabel: "Import",
+            importTooltip: "Import reactions from a CSV file",
+            importTestId: "import-reaction-button",
+            onImport,
+            exportLabel: "Export",
+            exportTooltip: "Export the reactions to a CSV file",
+            exportTestId: "export-reaction-button",
+            onExport,
+            searchPlaceholder: "Search reactions",
+            filters: (
+              <>
+                <TypeFilter
+                  options={typeOptions}
+                  selectedTypes={activeTypes}
+                  onSelect={setTypeFilter}
                 />
-              }
-            />
-          ),
-        },
-      }}
-    />
+                <ProblemsFilter
+                  count={problemCount}
+                  selected={onlyProblems}
+                  onChange={setOnlyProblems}
+                />
+              </>
+            ),
+            selectionActions: toolbarActions,
+            actions: visibleType && (
+              <RateConstantButton
+                info={
+                  <ReactionTypeInfo
+                    type={visibleType}
+                    rateUnits={rateUnitsFor(preferences.rateUnits, visibleType)}
+                    activationParameter={activationParameter}
+                    reaction={reactions.find(
+                      (reaction) =>
+                        reaction.id === selectedRowId &&
+                        reaction.type === visibleType,
+                    )}
+                    species={species}
+                  />
+                }
+              />
+            ),
+          },
+        }}
+      />
+      <OtherPropertiesModal
+        open={otherPropertiesReaction !== undefined}
+        properties={otherPropertiesReaction?.otherProperties}
+        readOnly={!editable}
+        onClose={() => setOtherPropertiesId(null)}
+        onSubmit={(otherProperties: Record<string, JsonValue>) => {
+          if (otherPropertiesReaction) {
+            onRowUpdate?.({ ...otherPropertiesReaction, otherProperties });
+          }
+        }}
+      />
+    </>
   );
 };

@@ -37,6 +37,21 @@ const num = (value: unknown, fallback: number): number =>
     ? fallback
     : Number(value);
 
+/**
+ * Reads the other properties of an object from a parsed configuration. Each
+ * key that starts with "__" is an other property. The "__" is removed, and
+ * the value stays as it is, also when it is a nested object or an array.
+ * Gives undefined when the object has no other properties.
+ */
+const readOtherProperties = (
+  obj: Record<string, unknown>,
+): Record<string, unknown> | undefined => {
+  const entries = Object.entries(obj)
+    .filter(([key]) => key.startsWith("__"))
+    .map(([key, value]): [string, unknown] => [key.slice(2), value]);
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+};
+
 /** Build a reaction.attributes object from a params record, dropping undefined. */
 const attrsFromParams = (
   params: Record<string, number | number[] | string | undefined>,
@@ -526,6 +541,7 @@ export function toMusicaMechanism(mech: Mechanism, family: Family) {
   return new MusicaMechanism({
     name: mech.name,
     version: V1_VERSION,
+    other_properties: mech.otherProperties,
     species: items.species.map(speciesToMusica),
     phases: items.phases.map((p) => phaseToMusica(p, ctx)),
     reactions: items.reactions.map((r) => {
@@ -533,7 +549,11 @@ export function toMusicaMechanism(mech: Mechanism, family: Family) {
       if (!adapter) {
         throw new Error(`Unsupported reaction type for export: ${r.type}`);
       }
-      return adapter.toMusica(r, ctx);
+      const musicaReaction = adapter.toMusica(r, ctx);
+      // The adapters write only the fields of the reaction type. The other
+      // properties are the same for every type, so they are added here.
+      musicaReaction.other_properties = { ...r.otherProperties };
+      return musicaReaction;
     }),
   });
 }
@@ -548,9 +568,9 @@ export function serializeMechanism(mech: Mechanism, family: Family) {
 }
 
 /**
- * Build a new Family (with one mechanism's worth of data) from a parsed V1
- * object. Species/phase references arrive as names on the wire and are relinked
- * to freshly generated frontend ids.
+ * Build a new Family from a parsed V1 object. The family has one mechanism
+ * that holds all of its items. Species/phase references arrive as names on
+ * the wire and are relinked to freshly generated frontend ids.
  * @throws if the object is missing the required top-level arrays.
  */
 export function deserializeMechanism(parsed: Record<string, any>): Family {
@@ -636,6 +656,7 @@ export function deserializeMechanism(parsed: Record<string, any>): Family {
       speciesIds,
       diffusionCoefficients,
       densities,
+      otherProperties: readOtherProperties(p),
     });
   }
 
@@ -646,28 +667,34 @@ export function deserializeMechanism(parsed: Record<string, any>): Family {
       console.warn(`Unsupported reaction type on import: ${r.type}`);
       continue;
     }
-    let reaction = adapter.fromMusica(r);
+    let reaction: Reaction = {
+      ...adapter.fromMusica(r),
+      otherProperties: readOtherProperties(r),
+    };
     componentNames(reaction).forEach(speciesIdOf);
     reaction = linkPhaseIds(reaction, phaseToId);
     reaction = linkComponentIds(reaction, nameToId);
     family.reactions.push(reaction);
   }
 
+  // 4. mechanism — the file is one mechanism, so the family gets one
+  // mechanism with all of the imported items and the other properties of
+  // the file.
+  family.mechanisms.push({
+    id: generateID(),
+    name: parsed.name ?? "New Mechanism",
+    description: null,
+    familyId,
+    speciesIds: family.species.map((s) => s.id),
+    reactionIds: family.reactions.map((r) => r.id),
+    phaseIds: family.phases.map((p) => p.id),
+    otherProperties: readOtherProperties(parsed),
+  });
+
   return family;
 }
 
 function speciesFromJSON(s: Record<string, unknown>, id: UUID): Species {
-  const otherProperties: Record<string, string | number | boolean> = {};
-  for (const [rawKey, value] of Object.entries(s)) {
-    if (!rawKey.startsWith("__")) continue;
-    if (
-      typeof value === "number" ||
-      typeof value === "string" ||
-      typeof value === "boolean"
-    ) {
-      otherProperties[rawKey.replace(/^__/, "")] = value;
-    }
-  }
   const species: Species = {
     absoluteTolerance: s["absolute tolerance"] as number | undefined,
     constantConcentration: s["constant concentration [mol m-3]"] as
@@ -681,9 +708,7 @@ function speciesFromJSON(s: Record<string, unknown>, id: UUID): Species {
     isThirdBody: s["is third body"] as boolean | undefined,
     molecularWeight: s["molecular weight [kg mol-1]"] as number | undefined,
     name: String(s.name),
-    otherProperties: Object.keys(otherProperties).length
-      ? otherProperties
-      : undefined,
+    otherProperties: readOtherProperties(s),
   };
   return species;
 }

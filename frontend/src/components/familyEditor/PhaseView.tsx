@@ -30,14 +30,17 @@ export const PhaseView = ({ family, updateFamily, readOnly }: ViewProps) => {
     speciesIds: UUID[],
     diffusionCoefficients: Record<UUID, number>,
     densities: Record<UUID, number>,
+    otherProperties?: Phase["otherProperties"],
   ) => {
     const phase: Phase = {
+      ...selectedPhase,
       id: selectedPhase?.id ?? generateID(),
       name,
       description,
       speciesIds,
       diffusionCoefficients,
       densities,
+      otherProperties,
     };
 
     const removedSpeciesIds = new Set(

@@ -25,6 +25,12 @@ import {
   rowsToShow,
   unmarkedProblems,
 } from "./IssueIndicators";
+import { 
+  OtherPropertiesModal,
+  JsonValue
+ } from "../modals/OtherPropertiesModal";
+import { otherPropertiesColumn } from "../OtherPropertiesField";
+
 
 export type PhaseTableProps = {
   /** The phases that the table shows. */
@@ -80,6 +86,11 @@ export const PhaseTable = ({
   // Shows only the phases with problems.
   const [onlyProblems, setOnlyProblems] = useState<boolean>(false);
   const problemCount = countRowsWithIssues(phases, issues);
+  // The phase whose other properties the modal edits.
+  const [otherPropertiesId, setOtherPropertiesId] = useState<UUID | null>(null);
+  const otherPropertiesPhase = phases.find(
+    (element) => element.id === otherPropertiesId,
+  );
 
   const phaseColumns: GridColDef[] = [
     ...(getRowActions
@@ -171,67 +182,90 @@ export const PhaseTable = ({
         );
       },
     },
+    otherPropertiesColumn<Phase>(),
   ];
 
   return (
-    <DataGrid
-      apiRef={apiRef}
-      // The search replaces the filter panel. The free DataGrid allows only
-      // one filter condition at a time.
-      disableColumnFilter
-      getRowId={(row: Phase) => row.id}
-      initialState={{
-        density: "compact",
-        pagination: { paginationModel: { pageSize: 20 } },
-      }}
-      rows={rowsToShow(phases, issues, onlyProblems && problemCount > 0)}
-      columns={phaseColumns}
-      processRowUpdate={onRowUpdate}
-      // A double-click on the species opens the phase editor. The name and
-      // the description use the in-cell edit.
-      onCellDoubleClick={(params) => {
-        if (params.field !== "speciesIds") {
-          return;
-        }
-        onEdit?.(params.id as UUID);
-      }}
-      pageSizeOptions={[5, 10, 20, 100]}
-      checkboxSelection={checkboxSelection}
-      rowSelectionModel={selection}
-      onRowSelectionModelChange={setSelection}
-      disableVirtualization
-      sx={{
-        flex: 1,
-        "& .MuiDataGrid-cell": {
-          display: "flex",
-          alignItems: "center",
-        },
-        ".MuiDataGrid-columnHeaderTitle": {
-          fontFamily: theme.typography.fontFamily,
-        },
-        ".MuiDataGrid-overlay": {
-          fontFamily: theme.typography.fontFamily,
-        },
-      }}
-      slots={{ toolbar: DataViewToolbar, footer: DataViewFooter }}
-      slotProps={{
-        footer: { totalCount: phases.length },
-        toolbar: {
-          addLabel: "Add Phase",
-          addTooltip: "Add phase to family",
-          addTestId: "add-phase-button",
-          onAdd,
-          searchPlaceholder: "Search phases",
-          filters: (
-            <ProblemsFilter
-              count={problemCount}
-              selected={onlyProblems}
-              onChange={setOnlyProblems}
-            />
-          ),
-          selectionActions: toolbarActions,
-        },
-      }}
-    />
+    <>
+      <DataGrid
+        apiRef={apiRef}
+        // The search replaces the filter panel. The free DataGrid allows only
+        // one filter condition at a time.
+        disableColumnFilter
+        getRowId={(row: Phase) => row.id}
+        initialState={{
+          density: "compact",
+          pagination: { paginationModel: { pageSize: 20 } },
+        }}
+        rows={rowsToShow(phases, issues, onlyProblems && problemCount > 0)}
+        columns={phaseColumns}
+        processRowUpdate={onRowUpdate}
+        // A double-click on the species opens the phase editor, and one on the
+        // other properties opens the modal to edit them, or only to view them
+        // when the table is read-only. The name and the description use the
+        // in-cell edit.
+        onCellDoubleClick={(params) => {
+          if (params.field === "otherProperties") {
+            setOtherPropertiesId(params.id as UUID);
+            return;
+          }
+          if (params.field !== "speciesIds") {
+            return;
+          }
+          onEdit?.(params.id as UUID);
+        }}
+        pageSizeOptions={[5, 10, 20, 100]}
+        checkboxSelection={checkboxSelection}
+        rowSelectionModel={selection}
+        onRowSelectionModelChange={setSelection}
+        disableVirtualization
+        sx={{
+          flex: 1,
+          "& .MuiDataGrid-cell": {
+            display: "flex",
+            alignItems: "center",
+          },
+          ".MuiDataGrid-columnHeaderTitle": {
+            fontFamily: theme.typography.fontFamily,
+          },
+          ".MuiDataGrid-overlay": {
+            fontFamily: theme.typography.fontFamily,
+          },
+        }}
+        slots={{ toolbar: DataViewToolbar, footer: DataViewFooter }}
+        slotProps={{
+          footer: { totalCount: phases.length },
+          toolbar: {
+            addLabel: "Add Phase",
+            addTooltip: "Add phase to family",
+            addTestId: "add-phase-button",
+            onAdd,
+            searchPlaceholder: "Search phases",
+            filters: (
+              <ProblemsFilter
+                count={problemCount}
+                selected={onlyProblems}
+                onChange={setOnlyProblems}
+              />
+            ),
+            selectionActions: toolbarActions,
+          },
+        }}
+      />
+      <OtherPropertiesModal
+        open={otherPropertiesPhase !== undefined}
+        properties={otherPropertiesPhase?.otherProperties}
+        readOnly={!editable}
+        onClose={() => setOtherPropertiesId(null)}
+        onSubmit={(otherProperties: Record<string, JsonValue>) => {
+          if (otherPropertiesPhase) {
+            onRowUpdate?.(
+              { ...otherPropertiesPhase, otherProperties },
+              otherPropertiesPhase,
+            );
+          }
+        }}
+      />
+    </>
   );
 };
