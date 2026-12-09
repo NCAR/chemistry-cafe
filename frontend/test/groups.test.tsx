@@ -29,6 +29,7 @@ import {
   computeStructuralChanges,
   createEntityNameResolver,
   formatTargetType,
+  groupChangeEntries,
 } from "../src/helpers/historyFormatting";
 import { GroupsView } from "../src/components/familyEditor/GroupsView";
 import { SpeciesView } from "../src/components/familyEditor/SpeciesView";
@@ -216,6 +217,57 @@ describe("group history", () => {
     );
     expect(changes.addedSpecies).toEqual(["O3"]);
     expect(changes.removedSpecies).toEqual(["NO"]);
+  });
+
+  it("puts the group-only reaction changes into one item for each new group", () => {
+    const entry = (
+      n: number,
+      before: object,
+      after: object,
+    ): import("../src/types/chemistryModels").ChangeEntry =>
+      ({
+        id: `e-${n}`,
+        changeSetId: "cs",
+        targetType: "Reaction",
+        targetId: `r-${n}`,
+        targetName: `R${n}`,
+        action: "Updated",
+        before: JSON.stringify(before),
+        after: JSON.stringify(after),
+      }) as never;
+    const items = groupChangeEntries([
+      entry(
+        1,
+        { name: "R1", reactionGroupId: null },
+        { name: "R1", reactionGroupId: C5 },
+      ),
+      entry(
+        2,
+        { name: "R2", reactionGroupId: ODD_OX },
+        { name: "R2", reactionGroupId: C5 },
+      ),
+      entry(
+        3,
+        { name: "R3", reactionGroupId: C5 },
+        { name: "R3", reactionGroupId: null },
+      ),
+      entry(
+        4,
+        { name: "R4", reactionGroupId: null },
+        { name: "R4 new", reactionGroupId: C5 },
+      ),
+    ]);
+
+    expect(items).toHaveLength(3);
+    expect(items[0]).toMatchObject({
+      kind: "group",
+      action: "Updated",
+      reactionGroupId: C5,
+    });
+    expect(items[0].kind === "group" && items[0].entries).toHaveLength(2);
+    expect(items[1]).toMatchObject({ kind: "group", reactionGroupId: null });
+    // A rename with the group change is a normal reaction update.
+    expect(items[2]).toMatchObject({ kind: "single" });
   });
 
   it("labels the group target types", () => {
@@ -428,5 +480,60 @@ describe("group pickers in the editors", () => {
 
     const updated: Family = updateFamily.mock.calls[0][0];
     expect(updated.reactions[0].reactionGroupId).toBe(C5);
+  });
+});
+
+describe("species of a group in the group editor", () => {
+  afterEach(cleanup);
+
+  /**
+   * Opens the editor of the NOx group, which contains NO2. The row stays
+   * selected after the editor closes, so only the first open selects it.
+   */
+  const openNox = (select: boolean) => {
+    if (select) selectRow("NOx", screen.getAllByRole("grid")[0]);
+    fireEvent.click(screen.getByTestId("edit-species-group-button"));
+    return screen.getByRole("menu");
+  };
+
+  it("selects all species and then none with the header checkbox", () => {
+    const updateFamily = vi.fn();
+    renderView(
+      <GroupsView family={buildFamily()} updateFamily={updateFamily} />,
+    );
+
+    let dialog = openNox(true);
+    // The table has only the Species column, with no phase values.
+    expect(within(dialog).queryByText(/Diffusion coefficient/)).toBeNull();
+    expect(within(dialog).getByText("Only species in this group")).toBeTruthy();
+    expect(
+      within(dialog).queryByRole("button", { name: /columns/i }),
+    ).toBeNull();
+
+    // Some species are selected, so the first click selects none, and the
+    // second click selects all.
+    fireEvent.click(
+      within(dialog).getByRole("checkbox", { name: "Unselect all rows" }),
+    );
+    fireEvent.click(
+      within(dialog).getByRole("checkbox", { name: "Select all rows" }),
+    );
+    fireEvent.click(within(dialog).getByTestId("save-group-button"));
+    let updated: Family = updateFamily.mock.calls[0][0];
+    expect(
+      [
+        ...updated.speciesGroups!.find((g) => g.id === NOX_LOWER)!.speciesIds,
+      ].sort(),
+    ).toEqual([NO, NO2, O3].sort());
+
+    dialog = openNox(false);
+    fireEvent.click(
+      within(dialog).getByRole("checkbox", { name: "Unselect all rows" }),
+    );
+    fireEvent.click(within(dialog).getByTestId("save-group-button"));
+    updated = updateFamily.mock.calls[1][0];
+    expect(
+      updated.speciesGroups!.find((g) => g.id === NOX_LOWER)!.speciesIds,
+    ).toEqual([]);
   });
 });

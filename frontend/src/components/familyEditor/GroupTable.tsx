@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Typography } from "@mui/material";
 import { DataGrid, GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
 import { UUID } from "crypto";
@@ -10,11 +9,6 @@ import {
   SelectionActions,
   useRowSelection,
 } from "./DataViewToolbar";
-import {
-  OtherPropertiesModal,
-  JsonValue,
-} from "../modals/OtherPropertiesModal";
-import { otherPropertiesColumn } from "../OtherPropertiesField";
 
 type Group = SpeciesGroup | ReactionGroup;
 
@@ -53,28 +47,28 @@ export const GroupTable = <T extends Group>({
   const { checkboxSelection, selection, setSelection, toolbarActions } =
     useRowSelection(selectionActions);
   const editable = onRowUpdate !== undefined;
-  const [otherPropertiesId, setOtherPropertiesId] = useState<UUID | null>(null);
-  const otherPropertiesGroup = groups.find(
-    (group) => group.id === otherPropertiesId,
-  );
   const members = kind === "species" ? "Species" : "Reactions";
 
+  // The columns have equal widths. The minimum width keeps each header and
+  // its sort and menu icons readable in a narrow window.
   const columns: GridColDef[] = [
     {
       field: "sortOrder",
       headerName: "Order",
       type: "number",
       editable,
-      width: 90,
+      flex: 1,
+      minWidth: 110,
       align: "left",
       headerAlign: "left",
     },
-    { field: "name", headerName: "Name", editable, flex: 1 },
+    { field: "name", headerName: "Name", editable, flex: 1, minWidth: 110 },
     {
       field: "description",
       headerName: "Description",
       editable,
-      flex: 2,
+      flex: 1,
+      minWidth: 110,
       renderCell: (params: GridRenderCellParams<T>) => (
         <Typography noWrap title={params.value || ""}>
           {params.value || "<Empty>"}
@@ -85,78 +79,59 @@ export const GroupTable = <T extends Group>({
       field: "count",
       headerName: members,
       type: "number",
-      width: 110,
+      flex: 1,
+      minWidth: 110,
       align: "left",
       headerAlign: "left",
       valueGetter: (_value, row: T) => countOf(row),
     },
-    otherPropertiesColumn<T>(),
   ];
 
   return (
-    <>
-      <DataGrid
-        disableColumnFilter
-        getRowId={(row: T) => row.id}
-        initialState={{
-          density: "compact",
-          pagination: { paginationModel: { pageSize: 20 } },
-        }}
-        rows={groups}
-        columns={columns}
-        processRowUpdate={onRowUpdate}
-        // A double-click on the count opens the group editor, and one on the
-        // other properties opens the modal to edit them. The other cells use
-        // the in-cell edit.
-        onCellDoubleClick={(params) => {
-          if (params.field === "otherProperties") {
-            setOtherPropertiesId(params.id as UUID);
-          } else if (params.field === "count") {
-            onEdit?.(params.id as UUID);
-          }
-        }}
-        pageSizeOptions={[5, 10, 20, 100]}
-        checkboxSelection={checkboxSelection}
-        rowSelectionModel={selection}
-        onRowSelectionModelChange={setSelection}
-        disableVirtualization
-        sx={{
-          "& .MuiDataGrid-cell": { display: "flex", alignItems: "center" },
-          ".MuiDataGrid-columnHeaderTitle": {
-            fontFamily: theme.typography.fontFamily,
-          },
-          ".MuiDataGrid-overlay": {
-            fontFamily: theme.typography.fontFamily,
-          },
-        }}
-        slots={{ toolbar: DataViewToolbar, footer: DataViewFooter }}
-        slotProps={{
-          footer: { totalCount: groups.length },
-          toolbar: {
-            addLabel:
-              kind === "species" ? "Add Species Group" : "Add Reaction Group",
-            addTooltip: `Add ${kind} group to family`,
-            addTestId: `add-${kind}-group-button`,
-            onAdd,
-            searchPlaceholder: `Search ${kind} groups`,
-            selectionActions: toolbarActions,
-          },
-        }}
-      />
-      <OtherPropertiesModal
-        open={otherPropertiesGroup !== undefined}
-        properties={otherPropertiesGroup?.otherProperties}
-        readOnly={!editable}
-        onClose={() => setOtherPropertiesId(null)}
-        onSubmit={(otherProperties: Record<string, JsonValue>) => {
-          if (otherPropertiesGroup) {
-            onRowUpdate?.(
-              { ...otherPropertiesGroup, otherProperties },
-              otherPropertiesGroup,
-            );
-          }
-        }}
-      />
-    </>
+    <DataGrid
+      disableColumnFilter
+      getRowId={(row: T) => row.id}
+      initialState={{
+        density: "compact",
+        pagination: { paginationModel: { pageSize: 20 } },
+      }}
+      rows={groups}
+      columns={columns}
+      processRowUpdate={onRowUpdate}
+      // A double-click on the count opens the group editor. The other cells
+      // use the in-cell edit.
+      onCellDoubleClick={(params) => {
+        if (params.field === "count") {
+          onEdit?.(params.id as UUID);
+        }
+      }}
+      pageSizeOptions={[5, 10, 20, 100]}
+      checkboxSelection={checkboxSelection}
+      rowSelectionModel={selection}
+      onRowSelectionModelChange={setSelection}
+      disableVirtualization
+      sx={{
+        "& .MuiDataGrid-cell": { display: "flex", alignItems: "center" },
+        ".MuiDataGrid-columnHeaderTitle": {
+          fontFamily: theme.typography.fontFamily,
+        },
+        ".MuiDataGrid-overlay": {
+          fontFamily: theme.typography.fontFamily,
+        },
+      }}
+      slots={{ toolbar: DataViewToolbar, footer: DataViewFooter }}
+      slotProps={{
+        footer: { totalCount: groups.length },
+        toolbar: {
+          addLabel:
+            kind === "species" ? "Add Species Group" : "Add Reaction Group",
+          addTooltip: `Add ${kind} group to family`,
+          addTestId: `add-${kind}-group-button`,
+          onAdd,
+          searchPlaceholder: `Search ${kind} groups`,
+          selectionActions: toolbarActions,
+        },
+      }}
+    />
   );
 };

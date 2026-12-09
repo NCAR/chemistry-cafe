@@ -280,7 +280,6 @@ export interface APISpeciesGroup {
   description?: string | null;
   sortOrder?: number | null;
   speciesIds: Array<UUID>;
-  otherProperties?: Record<string, unknown> | null;
 }
 
 export interface APIReactionGroup {
@@ -289,7 +288,6 @@ export interface APIReactionGroup {
   name: string;
   description?: string | null;
   sortOrder?: number | null;
-  otherProperties?: Record<string, unknown> | null;
 }
 
 export interface APIMechanism {

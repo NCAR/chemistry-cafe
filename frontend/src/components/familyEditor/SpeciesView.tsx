@@ -23,6 +23,7 @@ import { EntityHistoryModal } from "../modals/EntityHistoryModal";
 import { exportCSV, importCSV } from "../../helpers/importExportHelpers.ts";
 import {
   addSpeciesToGroup,
+  NO_GROUPS,
   removeSpeciesFromAllGroups,
   removeSpeciesFromGroup,
   setGroupsOfSpecies,
@@ -167,7 +168,7 @@ export const SpeciesView = ({
       <SpeciesTable
         issues={byItem}
         species={family.species}
-        speciesGroups={family.speciesGroups ?? []}
+        speciesGroups={family.speciesGroups ?? NO_GROUPS}
         selectionActions={
           readOnly && !canViewHistory
             ? undefined
@@ -266,7 +267,7 @@ export const SpeciesView = ({
         }}
         onUpdate={updateSpecies}
         species={selectedSpecies}
-        speciesGroups={family.speciesGroups ?? []}
+        speciesGroups={family.speciesGroups ?? NO_GROUPS}
       />
       {historySpecies && (
         <EntityHistoryModal

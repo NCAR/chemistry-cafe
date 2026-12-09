@@ -558,7 +558,6 @@ export function apiToFrontendSpeciesGroup(
     description: group.description ?? null,
     sortOrder: group.sortOrder ?? null,
     speciesIds: group.speciesIds,
-    otherProperties: group.otherProperties ?? undefined,
     sourceObjectId: group.sourceObjectId,
   };
 }
@@ -576,7 +575,6 @@ export function frontendToAPISpeciesGroup(
     description: group.description,
     sortOrder: group.sortOrder ?? null,
     speciesIds: group.speciesIds,
-    otherProperties: group.otherProperties,
     sourceObjectId: group.sourceObjectId,
   };
 }
@@ -593,7 +591,6 @@ export function apiToFrontendReactionGroup(
     name: group.name,
     description: group.description ?? null,
     sortOrder: group.sortOrder ?? null,
-    otherProperties: group.otherProperties ?? undefined,
     sourceObjectId: group.sourceObjectId,
   };
 }
@@ -610,7 +607,6 @@ export function frontendToAPIReactionGroup(
     name: group.name,
     description: group.description,
     sortOrder: group.sortOrder ?? null,
-    otherProperties: group.otherProperties,
     sourceObjectId: group.sourceObjectId,
   };
 }

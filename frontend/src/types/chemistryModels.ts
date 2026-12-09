@@ -221,9 +221,6 @@ export type SpeciesGroup = {
 
   /** Source object ID if this group was copied from another group */
   sourceObjectId?: UUID | null;
-
-  /** Optional, additional properties for the group */
-  otherProperties?: Record<string, unknown>;
 };
 
 /**
@@ -246,9 +243,6 @@ export type ReactionGroup = {
 
   /** Source object ID if this group was copied from another group */
   sourceObjectId?: UUID | null;
-
-  /** Optional, additional properties for the group */
-  otherProperties?: Record<string, unknown>;
 };
 
 /**

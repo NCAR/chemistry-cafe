@@ -1,16 +1,9 @@
 import { useEffect, useState } from "react";
-import {
-  Autocomplete,
-  Box,
-  Button,
-  Modal,
-  TextField,
-  Typography,
-} from "@mui/material";
+import { Box, Button, Modal, TextField, Typography } from "@mui/material";
 import { UUID } from "crypto";
 import { Species } from "../../types/chemistryModels";
 import { modalStyle } from "./modalStyle";
-import { OtherPropertiesField } from "../OtherPropertiesField";
+import { PhaseSpeciesTable } from "../familyEditor/PhaseSpeciesTable";
 
 /** The values that the group editor gives to its caller. */
 export type GroupEditorValues = {
@@ -19,7 +12,6 @@ export type GroupEditorValues = {
   sortOrder: number | null;
   /** The member species. Only a species group has members. */
   speciesIds: Array<UUID>;
-  otherProperties?: Record<string, unknown>;
 };
 
 type GroupEditorModalProps = {
@@ -32,7 +24,6 @@ type GroupEditorModalProps = {
     description: string | null;
     sortOrder?: number | null;
     speciesIds?: Array<UUID>;
-    otherProperties?: Record<string, unknown>;
   };
   /** The species of the family. A species group can contain them. */
   species?: Array<Species>;
@@ -44,8 +35,7 @@ type GroupEditorModalProps = {
 
 /**
  * Creates or edits a species group or a reaction group: the name, the
- * description, the sort order, the other properties, and, for a species group,
- * the member species.
+ * description, the sort order, and, for a species group, the member species.
  */
 export const GroupEditorModal = ({
   open,
@@ -60,8 +50,6 @@ export const GroupEditorModal = ({
   const [description, setDescription] = useState("");
   const [sortOrder, setSortOrder] = useState("");
   const [speciesIds, setSpeciesIds] = useState<Array<UUID>>([]);
-  const [otherProperties, setOtherProperties] =
-    useState<Record<string, unknown>>();
   const [nameError, setNameError] = useState<string | null>(null);
   const [sortOrderError, setSortOrderError] = useState(false);
 
@@ -75,7 +63,6 @@ export const GroupEditorModal = ({
           : String(group.sortOrder),
       );
       setSpeciesIds(group?.speciesIds ?? []);
-      setOtherProperties(group?.otherProperties);
       setNameError(null);
       setSortOrderError(false);
     }
@@ -103,15 +90,18 @@ export const GroupEditorModal = ({
       description: description.trim() || null,
       sortOrder: order,
       speciesIds,
-      otherProperties,
     });
   };
 
-  const speciesById = new Map(species.map((s) => [s.id, s]));
-
   return (
     <Modal open={open} onClose={onClose}>
-      <Box sx={modalStyle} role="menu">
+      {/* A species group has a fixed height, and its table fills the space
+          that the other fields leave. The buttons then stay in view. The
+          modal scrolls only when the window is too short for the table. */}
+      <Box
+        sx={kind === "species" ? { ...modalStyle, height: "85vh" } : modalStyle}
+        role="menu"
+      >
         <Typography color="textPrimary" variant="h5">
           {group ? `Edit ${noun}` : `Create ${noun}`}
         </Typography>
@@ -153,30 +143,28 @@ export const GroupEditorModal = ({
           }}
         />
         {kind === "species" && (
-          <Autocomplete
-            multiple
-            disableCloseOnSelect
-            limitTags={20}
-            options={species.map((s) => s.id)}
-            value={speciesIds}
-            getOptionLabel={(id) => speciesById.get(id)?.name || "<No Name>"}
-            onChange={(_event, value) => setSpeciesIds(value)}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                label="Species"
-                placeholder="Add species"
-                inputProps={{ ...params.inputProps, "aria-label": "Species" }}
+          <>
+            <Typography color="textPrimary" variant="subtitle1">
+              Species
+            </Typography>
+            <Box sx={{ flex: 1, minHeight: "15em", display: "flex" }}>
+              <PhaseSpeciesTable
+                species={species}
+                memberIds={speciesIds}
+                onMembersChange={setSpeciesIds}
+                containerNoun="group"
               />
-            )}
-          />
+            </Box>
+          </>
         )}
-        <OtherPropertiesField
-          noun="group"
-          properties={otherProperties}
-          onChange={setOtherProperties}
-        />
-        <Box sx={{ display: "flex", flexDirection: "row", columnGap: "1em" }}>
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "row",
+            columnGap: "1em",
+            flexShrink: 0,
+          }}
+        >
           <Button
             sx={{ flex: 1 }}
             data-testid="save-group-button"

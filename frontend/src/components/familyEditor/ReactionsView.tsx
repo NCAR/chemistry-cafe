@@ -14,7 +14,7 @@ import { useFamilyValidation } from "./FamilyValidationContext";
 import { ReactionsTable } from "./ReactionsTable";
 import { setGasPhase, SetGasPhaseButton } from "./SetGasPhaseButton";
 import { GroupMenuButton } from "./GroupMenuButton";
-import { setReactionGroup } from "../../helpers/groups";
+import { NO_GROUPS, setReactionGroup } from "../../helpers/groups";
 import {
   countOf,
   DeleteSelectedButton,
@@ -222,7 +222,7 @@ export const ReactionsView = ({
         reactions={family.reactions}
         phases={family.phases}
         species={family.species}
-        reactionGroups={family.reactionGroups ?? []}
+        reactionGroups={family.reactionGroups ?? NO_GROUPS}
         onRowUpdate={readOnly ? undefined : updateReaction}
         onAdd={readOnly ? undefined : createReaction}
         onImport={readOnly ? undefined : importReaction}

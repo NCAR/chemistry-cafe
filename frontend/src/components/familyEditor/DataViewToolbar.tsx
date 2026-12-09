@@ -72,6 +72,8 @@ declare module "@mui/x-data-grid" {
      * selection changes.
      */
     selectionActions?: ReactNode;
+    /** Hides the Columns button, for a table with only one column. */
+    hideColumnsButton?: boolean;
   }
 
   interface FooterPropsOverrides {
@@ -192,6 +194,7 @@ export const DataViewToolbar = ({
   filters,
   actions,
   selectionActions,
+  hideColumnsButton,
   quickFilterProps,
 }: GridToolbarProps & ToolbarPropsOverrides) => (
   <GridToolbarContainer
@@ -210,7 +213,7 @@ export const DataViewToolbar = ({
     {selectionActions}
     <Box sx={{ flexGrow: 1 }} />
     {actions}
-    <GridToolbarColumnsButton />
+    {!hideColumnsButton && <GridToolbarColumnsButton />}
     <GridToolbarDensitySelector
       slotProps={{ tooltip: { title: "Change density" } }}
     />

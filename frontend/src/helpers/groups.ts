@@ -2,6 +2,12 @@ import { UUID } from "crypto";
 import { Family, ReactionGroup, SpeciesGroup } from "../types/chemistryModels";
 
 /**
+ * An empty list of groups for a family that has none. A table gets the same
+ * array on each render, so its memoized columns do not change.
+ */
+export const NO_GROUPS: Array<never> = [];
+
+/**
  * Sorts groups by their sort order, and then by name. A group without a sort
  * order comes after the groups that have one.
  */

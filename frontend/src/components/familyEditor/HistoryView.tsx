@@ -487,13 +487,15 @@ const StructuralChangesView: React.FC<{
 };
 
 /**
- * Compact card consolidating multiple Added or Deleted Species/Reactions in the same save.
+ * Compact card consolidating multiple Added or Deleted Species/Reactions in
+ * the same save, or the reactions that a save moved to one group.
  */
 const ConsolidatedEntriesCard: React.FC<{
   group: ConsolidatedEntryGroup;
   allSpecies: Species[];
   reactionResolver: (id: string) => Reaction | null;
-}> = ({ group, allSpecies, reactionResolver }) => {
+  nameResolver: (id: string, fallbackPrefix?: string) => string;
+}> = ({ group, allSpecies, reactionResolver, nameResolver }) => {
   const [showAll, setShowAll] = useState(false);
   const previewLimit = group.targetType === "Species" ? 20 : 12;
   const hasMore = group.entries.length > previewLimit;
@@ -501,14 +503,23 @@ const ConsolidatedEntriesCard: React.FC<{
     showAll || !hasMore ? group.entries : group.entries.slice(0, previewLimit);
 
   const color = actionColor(group.action);
-  const prefix = group.action === "Added" ? "+" : "-";
+  // A group change has no prefix, because the reaction stays in the family.
+  const prefix =
+    group.action === "Added" ? "+ " : group.action === "Deleted" ? "- " : "";
   const noun =
     group.targetType === "Species"
       ? "species"
       : group.entries.length === 1
         ? "reaction"
         : "reactions";
-  const verb = group.action === "Added" ? "added" : "deleted";
+  const verb =
+    group.action === "Added"
+      ? "added"
+      : group.action === "Deleted"
+        ? "deleted"
+        : group.reactionGroupId
+          ? `moved to the group "${nameResolver(group.reactionGroupId, "Group")}"`
+          : "removed from their group";
 
   return (
     <Box
@@ -604,7 +615,8 @@ const ConsolidatedEntriesCard: React.FC<{
                           variant="body2"
                           sx={{ fontWeight: 600, fontSize: "0.78rem" }}
                         >
-                          {prefix} {displayName}
+                          {prefix}
+                          {displayName}
                         </Typography>
                         {reaction && (
                           <Typography
@@ -627,7 +639,7 @@ const ConsolidatedEntriesCard: React.FC<{
                         variant="body2"
                         sx={{ fontWeight: 600, fontSize: "0.78rem" }}
                       >
-                        {prefix}{" "}
+                        {prefix}
                         <EquationText
                           reaction={reaction}
                           species={allSpecies}
@@ -639,7 +651,7 @@ const ConsolidatedEntriesCard: React.FC<{
                         variant="body2"
                         sx={{ fontWeight: 600, fontSize: "0.78rem" }}
                       >
-                        {prefix} Unnamed reaction
+                        {prefix}Unnamed reaction
                       </Typography>
                     )}
                   </Box>
@@ -655,7 +667,7 @@ const ConsolidatedEntriesCard: React.FC<{
           return (
             <Chip
               key={entry.id}
-              label={`${prefix} ${entry.targetName}`}
+              label={`${prefix}${entry.targetName}`}
               size="small"
               color={color}
               variant="outlined"
@@ -1004,6 +1016,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
                             group={item}
                             allSpecies={allSpecies}
                             reactionResolver={reactionResolver}
+                            nameResolver={nameResolver}
                           />
                         );
                       }

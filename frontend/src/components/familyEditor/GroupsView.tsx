@@ -96,7 +96,6 @@ export const GroupsView = ({ family, updateFamily, readOnly }: ViewProps) => {
       name: values.name,
       description: values.description,
       sortOrder: values.sortOrder,
-      otherProperties: values.otherProperties,
     };
     if (editor.kind === "species") {
       const group: SpeciesGroup = {
