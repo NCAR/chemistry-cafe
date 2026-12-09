@@ -62,14 +62,13 @@ jobs:
 
       # Step 7: Restore backend dependencies
       - name: Install backend dependencies
-        run: dotnet restore
-        working-directory: ./backend
+        run: dotnet restore backend/ChemistryCafe.sln
 
       - name: Install entity framework tool
         run: dotnet tool install --global dotnet-ef --version 8.0.10
 
       - name: Migrate Database
-        working-directory: ./backend
+        working-directory: ./backend/ChemistryCafeAPI
         env:
           MYSQL_SERVER: "127.0.0.1"
           MYSQL_USER: chemistrycafedev
@@ -86,7 +85,7 @@ jobs:
           MYSQL_USER: chemistrycafedev
           MYSQL_PASSWORD: chemistrycafe
           MYSQL_DATABASE: chemistry_db
-        run: dotnet test backend --collect:"Code Coverage;Format=cobertura"
+        run: dotnet test backend/ChemistryCafeAPI.Tests --collect:"Code Coverage;Format=cobertura"
 
       # Step 9: Stop Docker
       - name: Stop docker
@@ -101,7 +100,7 @@ jobs:
 
       # Step 11: Generate backend test report
       - name: Generate backend test report
-        run: reportgenerator -reports:"backend/TestResults/**/**.cobertura.xml" -targetdir:coveragereport -reporttypes:Html,lcov -classfilters:"-MySqlConnector.*;-ChemistryCafeAPI.Migrations.*" -filefilters:-/_/src/MySqlConnector/*,-backend/TestResults/**/coverage.cobertura.xml
+        run: reportgenerator -reports:"backend/ChemistryCafeAPI.Tests/TestResults/**/**.cobertura.xml" -targetdir:backend/ChemistryCafeAPI.Tests/coveragereport -reporttypes:Html,lcov -classfilters:"-MySqlConnector.*;-ChemistryCafeAPI.Migrations.*" -filefilters:-/_/src/MySqlConnector/*,-backend/ChemistryCafeAPI.Tests/TestResults/**/coverage.cobertura.xml
 
         # Step 12: Upload the code coverage report to Codecov
       - name: Upload backend coverage to Codecov

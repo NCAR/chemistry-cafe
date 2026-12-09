@@ -33,18 +33,16 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Restore dependencies
-        working-directory: ./backend
-        run: dotnet restore
+        run: dotnet restore backend/ChemistryCafe.sln
 
       - name: Build
-        working-directory: ./backend
-        run: dotnet build --no-restore
+        run: dotnet build backend/ChemistryCafe.sln --no-restore
       
       - name: Install entity framework
         run: dotnet tool install --global dotnet-ef --version 8.0.10
 
       - name: Migrate Database
-        working-directory: ./backend
+        working-directory: ./backend/ChemistryCafeAPI
         env:
           MYSQL_SERVER: "127.0.0.1"
           MYSQL_USER: chemistrycafedev
@@ -55,13 +53,12 @@ jobs:
         run: dotnet ef database update
 
       - name: Test
-        working-directory: ./backend
         env:
           MYSQL_SERVER: "127.0.0.1"
           MYSQL_USER: chemistrycafedev
           MYSQL_PASSWORD: chemistrycafe
           MYSQL_DATABASE: chemistry_db
-        run: dotnet test --no-build --verbosity normal --environment MYSQL_SERVER="127.0.0.1" --environment MYSQL_USER="chemistrycafedev" --environment MYSQL_PASSWORD="chemistrycafe" --environment MYSQL_DATABASE="chemistry_db"
+        run: dotnet test backend/ChemistryCafeAPI.Tests --no-build --verbosity normal --environment MYSQL_SERVER="127.0.0.1" --environment MYSQL_USER="chemistrycafedev" --environment MYSQL_PASSWORD="chemistrycafe" --environment MYSQL_DATABASE="chemistry_db"
 
       - name: Stop and remove database container
         run: docker compose down

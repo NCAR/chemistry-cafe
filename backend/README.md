@@ -30,7 +30,7 @@ BACKEND_BASE_URL=/
 SEED_DATABASE=        # true or false; empty seeds only in Development
 ```
 
-`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` can be found in a google cloud project. These variables may be set in a `.env` file in the `/backend` directory or created on the machine itself.
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` can be found in a google cloud project. These variables may be set in a `.env` file in the `/backend/ChemistryCafeAPI` directory or created on the machine itself.
 
 `FRONTEND_HOST` specifies where the frontend is located and `BACKEND_BASE_URL` specifies what prefix the backend is on for its current host.  
 

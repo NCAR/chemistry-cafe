@@ -50,7 +50,7 @@ services:
   backend:
     container_name: backend
     build:
-      context: ./backend # Path to your back-end repository
+      context: ./backend/ChemistryCafeAPI # Path to your back-end repository
       dockerfile: Dockerfile
       target: build
       args:
