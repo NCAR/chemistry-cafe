@@ -2398,7 +2398,7 @@ DROP PROCEDURE IF EXISTS MigrationsScript;
 DELIMITER //
 CREATE PROCEDURE MigrationsScript()
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209202720_AddSpeciesAndReactionGroups') THEN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209205526_AddSpeciesAndReactionGroups') THEN
 
     ALTER TABLE `Reactions` ADD `ReactionGroupId` char(36) COLLATE ascii_general_ci NULL;
 
@@ -2412,7 +2412,7 @@ DROP PROCEDURE IF EXISTS MigrationsScript;
 DELIMITER //
 CREATE PROCEDURE MigrationsScript()
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209202720_AddSpeciesAndReactionGroups') THEN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209205526_AddSpeciesAndReactionGroups') THEN
 
     CREATE TABLE `ReactionGroups` (
         `Id` char(36) COLLATE ascii_general_ci NOT NULL,
@@ -2422,7 +2422,6 @@ BEGIN
         `Name` longtext CHARACTER SET utf8mb4 NOT NULL,
         `Description` longtext CHARACTER SET utf8mb4 NULL,
         `SortOrder` int NULL,
-        `OtherProperties` json NULL,
         `FamilyVersionId` char(36) COLLATE ascii_general_ci NOT NULL,
         CONSTRAINT `PK_ReactionGroups` PRIMARY KEY (`Id`),
         CONSTRAINT `FK_ReactionGroups_FamilyVersions_FamilyVersionId` FOREIGN KEY (`FamilyVersionId`) REFERENCES `FamilyVersions` (`Id`) ON DELETE CASCADE
@@ -2438,7 +2437,7 @@ DROP PROCEDURE IF EXISTS MigrationsScript;
 DELIMITER //
 CREATE PROCEDURE MigrationsScript()
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209202720_AddSpeciesAndReactionGroups') THEN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209205526_AddSpeciesAndReactionGroups') THEN
 
     CREATE TABLE `SpeciesGroups` (
         `Id` char(36) COLLATE ascii_general_ci NOT NULL,
@@ -2448,7 +2447,6 @@ BEGIN
         `Name` longtext CHARACTER SET utf8mb4 NOT NULL,
         `Description` longtext CHARACTER SET utf8mb4 NULL,
         `SortOrder` int NULL,
-        `OtherProperties` json NULL,
         `FamilyVersionId` char(36) COLLATE ascii_general_ci NOT NULL,
         CONSTRAINT `PK_SpeciesGroups` PRIMARY KEY (`Id`),
         CONSTRAINT `FK_SpeciesGroups_FamilyVersions_FamilyVersionId` FOREIGN KEY (`FamilyVersionId`) REFERENCES `FamilyVersions` (`Id`) ON DELETE CASCADE
@@ -2464,7 +2462,7 @@ DROP PROCEDURE IF EXISTS MigrationsScript;
 DELIMITER //
 CREATE PROCEDURE MigrationsScript()
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209202720_AddSpeciesAndReactionGroups') THEN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209205526_AddSpeciesAndReactionGroups') THEN
 
     CREATE TABLE `SpeciesGroupMembers` (
         `SpeciesGroupId` char(36) COLLATE ascii_general_ci NOT NULL,
@@ -2484,7 +2482,7 @@ DROP PROCEDURE IF EXISTS MigrationsScript;
 DELIMITER //
 CREATE PROCEDURE MigrationsScript()
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209202720_AddSpeciesAndReactionGroups') THEN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209205526_AddSpeciesAndReactionGroups') THEN
 
     CREATE INDEX `IX_Reactions_ReactionGroupId` ON `Reactions` (`ReactionGroupId`);
 
@@ -2498,7 +2496,7 @@ DROP PROCEDURE IF EXISTS MigrationsScript;
 DELIMITER //
 CREATE PROCEDURE MigrationsScript()
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209202720_AddSpeciesAndReactionGroups') THEN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209205526_AddSpeciesAndReactionGroups') THEN
 
     CREATE INDEX `IX_ReactionGroups_FamilyVersionId` ON `ReactionGroups` (`FamilyVersionId`);
 
@@ -2512,7 +2510,7 @@ DROP PROCEDURE IF EXISTS MigrationsScript;
 DELIMITER //
 CREATE PROCEDURE MigrationsScript()
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209202720_AddSpeciesAndReactionGroups') THEN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209205526_AddSpeciesAndReactionGroups') THEN
 
     CREATE INDEX `IX_SpeciesGroupMembers_SpeciesId` ON `SpeciesGroupMembers` (`SpeciesId`);
 
@@ -2526,7 +2524,7 @@ DROP PROCEDURE IF EXISTS MigrationsScript;
 DELIMITER //
 CREATE PROCEDURE MigrationsScript()
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209202720_AddSpeciesAndReactionGroups') THEN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209205526_AddSpeciesAndReactionGroups') THEN
 
     CREATE INDEX `IX_SpeciesGroups_FamilyVersionId` ON `SpeciesGroups` (`FamilyVersionId`);
 
@@ -2540,7 +2538,7 @@ DROP PROCEDURE IF EXISTS MigrationsScript;
 DELIMITER //
 CREATE PROCEDURE MigrationsScript()
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209202720_AddSpeciesAndReactionGroups') THEN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209205526_AddSpeciesAndReactionGroups') THEN
 
     ALTER TABLE `Reactions` ADD CONSTRAINT `FK_Reactions_ReactionGroups_ReactionGroupId` FOREIGN KEY (`ReactionGroupId`) REFERENCES `ReactionGroups` (`Id`) ON DELETE SET NULL;
 
@@ -2554,10 +2552,10 @@ DROP PROCEDURE IF EXISTS MigrationsScript;
 DELIMITER //
 CREATE PROCEDURE MigrationsScript()
 BEGIN
-    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209202720_AddSpeciesAndReactionGroups') THEN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261209205526_AddSpeciesAndReactionGroups') THEN
 
     INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
-    VALUES ('20261209202720_AddSpeciesAndReactionGroups', '8.0.10');
+    VALUES ('20261209205526_AddSpeciesAndReactionGroups', '8.0.10');
 
     END IF;
 END //

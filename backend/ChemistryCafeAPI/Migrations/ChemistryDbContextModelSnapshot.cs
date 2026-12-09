@@ -504,9 +504,6 @@ namespace ChemistryCafeAPI.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<string>("OtherProperties")
-                        .HasColumnType("json");
-
                     b.Property<int?>("SortOrder")
                         .HasColumnType("int");
 
@@ -591,9 +588,6 @@ namespace ChemistryCafeAPI.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("longtext");
-
-                    b.Property<string>("OtherProperties")
-                        .HasColumnType("json");
 
                     b.Property<int?>("SortOrder")
                         .HasColumnType("int");

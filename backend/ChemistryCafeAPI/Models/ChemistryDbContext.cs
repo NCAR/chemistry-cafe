@@ -297,13 +297,6 @@ public partial class ChemistryDbContext : DbContext
 
         // Configure group relationships
         modelBuilder.Entity<SpeciesGroup>()
-            .Property(g => g.OtherProperties)
-            .HasConversion(
-                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-                v => JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(v, (JsonSerializerOptions?)null) ?? new Dictionary<string, JsonElement>(),
-                OtherPropertiesComparer);
-
-        modelBuilder.Entity<SpeciesGroup>()
             .HasOne(g => g.FamilyVersion)
             .WithMany(fv => fv.SpeciesGroups)
             .HasForeignKey(g => g.FamilyVersionId)
@@ -324,13 +317,6 @@ public partial class ChemistryDbContext : DbContext
             .WithMany(s => s.GroupMemberships)
             .HasForeignKey(m => m.SpeciesId)
             .OnDelete(DeleteBehavior.Cascade);
-
-        modelBuilder.Entity<ReactionGroup>()
-            .Property(g => g.OtherProperties)
-            .HasConversion(
-                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-                v => JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(v, (JsonSerializerOptions?)null) ?? new Dictionary<string, JsonElement>(),
-                OtherPropertiesComparer);
 
         modelBuilder.Entity<ReactionGroup>()
             .HasOne(g => g.FamilyVersion)

@@ -1,9 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using ChemistryCafeAPI.Models.Dto;
-using ChemistryCafeAPI.Models.Mappers;
 
 namespace ChemistryCafeAPI.Models;
 
@@ -26,9 +24,6 @@ public class ReactionGroup
     // The position of the group in a list. A lower value comes first.
     public int? SortOrder { get; set; }
 
-    [Column(TypeName = "json")]
-    public Dictionary<string, JsonElement>? OtherProperties { get; set; }
-
     // FamilyVersion this group is a part of
     [ForeignKey("FamilyVersion")]
     public Guid FamilyVersionId { get; set; }
@@ -46,8 +41,7 @@ public class ReactionGroup
     {
         return (Name ?? "") != (other.Name ?? "")
             || (Description ?? "") != (other.Description ?? "")
-            || SortOrder != other.SortOrder
-            || OtherProperties.IsDifferentFrom(other.OtherProperties);
+            || SortOrder != other.SortOrder;
     }
 
     /// <summary>
@@ -58,7 +52,6 @@ public class ReactionGroup
         Name = other.Name;
         Description = other.Description;
         SortOrder = other.SortOrder;
-        OtherProperties = other.OtherProperties;
     }
 
     /// <summary>
@@ -75,7 +68,6 @@ public class ReactionGroup
             Name = Name,
             Description = Description,
             SortOrder = SortOrder,
-            OtherProperties = OtherProperties.CloneDictionary(),
         };
     }
 }

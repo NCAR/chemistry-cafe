@@ -1,9 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using ChemistryCafeAPI.Models.Dto;
-using ChemistryCafeAPI.Models.Mappers;
 
 namespace ChemistryCafeAPI.Models;
 
@@ -25,9 +23,6 @@ public class SpeciesGroup
     // The position of the group in a list. A lower value comes first.
     public int? SortOrder { get; set; }
 
-    [Column(TypeName = "json")]
-    public Dictionary<string, JsonElement>? OtherProperties { get; set; }
-
     // FamilyVersion this group is a part of
     [ForeignKey("FamilyVersion")]
     public Guid FamilyVersionId { get; set; }
@@ -46,7 +41,6 @@ public class SpeciesGroup
         return (Name ?? "") != (other.Name ?? "")
             || (Description ?? "") != (other.Description ?? "")
             || SortOrder != other.SortOrder
-            || OtherProperties.IsDifferentFrom(other.OtherProperties)
             || !Members.Select(m => m.SpeciesId).ToHashSet().SetEquals(other.SpeciesIds);
     }
 
@@ -59,7 +53,6 @@ public class SpeciesGroup
         Name = other.Name;
         Description = other.Description;
         SortOrder = other.SortOrder;
-        OtherProperties = other.OtherProperties;
 
         var toRemove = Members
             .Where(m => !other.SpeciesIds.Contains(m.SpeciesId))
@@ -95,7 +88,6 @@ public class SpeciesGroup
             Name = Name,
             Description = Description,
             SortOrder = SortOrder,
-            OtherProperties = OtherProperties.CloneDictionary(),
         };
 
         clonedGroup.Members = Members

@@ -14,7 +14,6 @@ public static class GroupMapper
             Description = group.Description,
             SortOrder = group.SortOrder,
             SpeciesIds = group.Members.Select(m => m.SpeciesId).ToList(),
-            OtherProperties = group.OtherProperties,
         };
     }
 
@@ -31,7 +30,6 @@ public static class GroupMapper
             Name = groupDto.Name,
             Description = groupDto.Description,
             SortOrder = groupDto.SortOrder,
-            OtherProperties = groupDto.OtherProperties,
         };
     }
 
@@ -44,7 +42,6 @@ public static class GroupMapper
             Name = group.Name,
             Description = group.Description,
             SortOrder = group.SortOrder,
-            OtherProperties = group.OtherProperties,
         };
     }
 
@@ -57,7 +54,6 @@ public static class GroupMapper
             Name = groupDto.Name,
             Description = groupDto.Description,
             SortOrder = groupDto.SortOrder,
-            OtherProperties = groupDto.OtherProperties,
         };
     }
 }

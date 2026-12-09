@@ -5,7 +5,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 
 namespace ChemistryCafeAPI.Tests
 {
@@ -24,10 +23,6 @@ namespace ChemistryCafeAPI.Tests
                 Name = "RO2",
                 Description = "peroxy radicals",
                 SortOrder = 3,
-                OtherProperties = new Dictionary<string, JsonElement>
-                {
-                    ["cam_chem"] = JsonSerializer.SerializeToElement("RO2"),
-                },
             };
             group.Members = members
                 .Select(s => new SpeciesGroupMember { SpeciesGroupId = group.Id, SpeciesId = s.Id, Species = s })
@@ -61,10 +56,6 @@ namespace ChemistryCafeAPI.Tests
             var fewer = Same();
             fewer.SpeciesIds = new List<Guid> { a.Id };
             Assert.IsTrue(group.IsDifferent(fewer));
-
-            var otherProps = Same();
-            otherProps.OtherProperties = null;
-            Assert.IsTrue(group.IsDifferent(otherProps));
 
             var shuffled = Same();
             shuffled.SpeciesIds = new List<Guid> { b.Id, a.Id };
@@ -112,7 +103,6 @@ namespace ChemistryCafeAPI.Tests
             Assert.AreEqual(group.Name, cloned.Name);
             Assert.AreEqual(group.Description, cloned.Description);
             Assert.AreEqual(group.SortOrder, cloned.SortOrder);
-            Assert.AreNotSame(group.OtherProperties, cloned.OtherProperties);
             Assert.AreEqual(1, cloned.Members.Count);
             Assert.AreEqual(newA.Id, cloned.Members.Single().SpeciesId);
             Assert.AreEqual(cloned.Id, cloned.Members.Single().SpeciesGroupId);

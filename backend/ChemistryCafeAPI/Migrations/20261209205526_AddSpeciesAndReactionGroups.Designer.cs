@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace ChemistryCafeAPI.Migrations
 {
     [DbContext(typeof(ChemistryDbContext))]
-    [Migration("20261209202720_AddSpeciesAndReactionGroups")]
+    [Migration("20261209205526_AddSpeciesAndReactionGroups")]
     partial class AddSpeciesAndReactionGroups
     {
         /// <inheritdoc />
@@ -507,9 +507,6 @@ namespace ChemistryCafeAPI.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<string>("OtherProperties")
-                        .HasColumnType("json");
-
                     b.Property<int?>("SortOrder")
                         .HasColumnType("int");
 
@@ -594,9 +591,6 @@ namespace ChemistryCafeAPI.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("longtext");
-
-                    b.Property<string>("OtherProperties")
-                        .HasColumnType("json");
 
                     b.Property<int?>("SortOrder")
                         .HasColumnType("int");

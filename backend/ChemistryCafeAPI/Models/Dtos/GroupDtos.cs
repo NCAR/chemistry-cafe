@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace ChemistryCafeAPI.Models.Dto;
 
 /// <summary>
@@ -14,7 +12,6 @@ public class SpeciesGroupDto
     public string? Description { get; set; }
     public int? SortOrder { get; set; }
     public List<Guid> SpeciesIds { get; set; } = new();
-    public Dictionary<string, JsonElement>? OtherProperties { get; set; }
 }
 
 /// <summary>
@@ -28,5 +25,4 @@ public class ReactionGroupDto
     public string Name { get; set; } = null!;
     public string? Description { get; set; }
     public int? SortOrder { get; set; }
-    public Dictionary<string, JsonElement>? OtherProperties { get; set; }
 }
