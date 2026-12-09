@@ -25,12 +25,11 @@ import {
   rowsToShow,
   unmarkedProblems,
 } from "./IssueIndicators";
-import { 
+import {
   OtherPropertiesModal,
-  JsonValue
- } from "../modals/OtherPropertiesModal";
+  JsonValue,
+} from "../modals/OtherPropertiesModal";
 import { otherPropertiesColumn } from "../OtherPropertiesField";
-
 
 export type PhaseTableProps = {
   /** The phases that the table shows. */

@@ -49,10 +49,10 @@ import {
   rowsToShow,
   unmarkedProblems,
 } from "./IssueIndicators";
-import { 
+import {
   OtherPropertiesModal,
-  JsonValue
- } from "../modals/OtherPropertiesModal";
+  JsonValue,
+} from "../modals/OtherPropertiesModal";
 import { ReactionTypeInfo } from "./ReactionTypeInfo";
 import { useUserPreferences } from "../UserPreferencesContext";
 import {
@@ -736,10 +736,7 @@ export const ReactionsTable = ({
 
   // The Other Properties column is the last column, for every reaction type.
   const columns = useMemo<Array<GridColDef>>(
-    () => [
-      ...typeColumns,
-      otherPropertiesColumn<Reaction>(),
-    ],
+    () => [...typeColumns, otherPropertiesColumn<Reaction>()],
     [typeColumns],
   );
 
@@ -753,7 +750,9 @@ export const ReactionsTable = ({
           setSelection(model);
           // The information about the rate constant uses one selected reaction.
           setSelectedRowId(
-            model.length === 1 ? ((model[0] as UUID | undefined) ?? null) : null,
+            model.length === 1
+              ? ((model[0] as UUID | undefined) ?? null)
+              : null,
           );
         }}
         // The search and the Type menu replace the filter panel. The free

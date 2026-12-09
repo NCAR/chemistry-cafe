@@ -288,7 +288,9 @@ describe("MechanismEditor info tab", () => {
   it("opens the other properties only to view them when read-only", () => {
     renderEditor({ ...mechanism, otherProperties: { scale: 2 } }, family, true);
 
-    expect(screen.queryByLabelText("Edit mechanism other properties")).toBeNull();
+    expect(
+      screen.queryByLabelText("Edit mechanism other properties"),
+    ).toBeNull();
     fireEvent.click(screen.getByLabelText("View mechanism other properties"));
 
     expect(screen.queryByText("Save Changes")).toBeNull();
