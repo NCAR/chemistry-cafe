@@ -38,6 +38,7 @@ import {
   areReactionEquationsDifferent,
   computePropertyDiffs,
   computeStructuralChanges,
+  formatTargetType,
   ConsolidatedEntryGroup,
   createEntityNameResolver,
   createReactionResolver,
@@ -538,7 +539,7 @@ const ConsolidatedEntriesCard: React.FC<{
           }}
         >
           <Chip
-            label={group.targetType}
+            label={formatTargetType(group.targetType)}
             size="small"
             variant="outlined"
             sx={{ fontWeight: 600, height: 22, fontSize: "0.75rem" }}
@@ -814,6 +815,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
             <MenuItem value="Reaction">Reactions</MenuItem>
             <MenuItem value="Phase">Phases</MenuItem>
             <MenuItem value="Mechanism">Mechanisms</MenuItem>
+            <MenuItem value="SpeciesGroup">Species Groups</MenuItem>
+            <MenuItem value="ReactionGroup">Reaction Groups</MenuItem>
           </Select>
         </FormControl>
 
@@ -1094,7 +1097,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
                             }}
                           >
                             <Chip
-                              label={entry.targetType}
+                              label={formatTargetType(entry.targetType)}
                               size="small"
                               variant="outlined"
                               sx={{

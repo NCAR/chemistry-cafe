@@ -53,6 +53,14 @@ export function isIdOrInternalKey(key: string): boolean {
 }
 
 /**
+ * Gives the label of a change target type, for example "Species Group" for
+ * "SpeciesGroup".
+ */
+export function formatTargetType(targetType: string): string {
+  return targetType.replace(/([a-z])([A-Z])/g, "$1 $2");
+}
+
+/**
  * Checks whether a value is a UUID string.
  */
 export function isUuidString(val: unknown): boolean {
@@ -84,6 +92,10 @@ export function formatFieldLabel(key: string): string {
       return "Molecular Weight";
     case "otherproperties":
       return "Other Properties";
+    case "sortorder":
+      return "Sort Order";
+    case "reactiongroupid":
+      return "Group";
     case "description":
       return "Description";
     case "name":
@@ -226,6 +238,26 @@ export function computePropertyDiffs(
   const rows: PropertyDiffRow[] = [];
 
   for (const key of allKeys) {
+    // The group of a reaction is an id, so the row shows the group names.
+    if (key.toLowerCase() === "reactiongroupid") {
+      const beforeId = (beforeObj[key] as string | null | undefined) ?? null;
+      const afterId = (afterObj[key] as string | null | undefined) ?? null;
+      if (beforeId !== afterId) {
+        const nameOf = (id: string | null) =>
+          id
+            ? nameResolver
+              ? nameResolver(id, "Group")
+              : id.slice(0, 8)
+            : "—";
+        rows.push({
+          key,
+          label: formatFieldLabel(key),
+          before: nameOf(beforeId),
+          after: nameOf(afterId),
+        });
+      }
+      continue;
+    }
     if (isIdOrInternalKey(key)) continue;
 
     const beforeVal = beforeObj[key];
@@ -331,7 +363,9 @@ export function areReactionEquationsDifferent(
 }
 
 /**
- * Extracts added and removed reactions, species, and phases from mechanism (or phase) JSON representations.
+ * Extracts added and removed reactions, species, and phases from mechanism
+ * JSON representations, and the added and removed species of a phase or of a
+ * species group.
  */
 export function computeStructuralChanges(
   targetType: string,
@@ -349,7 +383,11 @@ export function computeStructuralChanges(
     removedPhases: [],
   };
 
-  if (targetType !== "Mechanism" && targetType !== "Phase") {
+  if (
+    targetType !== "Mechanism" &&
+    targetType !== "Phase" &&
+    targetType !== "SpeciesGroup"
+  ) {
     return result;
   }
 
@@ -456,6 +494,12 @@ export function createEntityNameResolver(
   });
   family?.mechanisms?.forEach((m) => {
     if (m.id && m.name) map.set(m.id.toLowerCase(), m.name);
+  });
+  family?.speciesGroups?.forEach((g) => {
+    if (g.id && g.name) map.set(g.id.toLowerCase(), g.name);
+  });
+  family?.reactionGroups?.forEach((g) => {
+    if (g.id && g.name) map.set(g.id.toLowerCase(), g.name);
   });
 
   // The history gives names only for the items that are not in the family

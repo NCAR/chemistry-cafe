@@ -1,5 +1,6 @@
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Checkbox,
@@ -12,7 +13,9 @@ import {
 } from "@mui/material";
 import { speciesExclusiveConflict } from "../../helpers/editorHelpers";
 import React, { useLayoutEffect, useState } from "react";
-import { Species } from "../../types/chemistryModels";
+import { Species, SpeciesGroup } from "../../types/chemistryModels";
+import { UUID } from "crypto";
+import { sortGroups } from "../../helpers/groups";
 import UnitComponent from "../UnitComponent";
 import { modalStyle } from "./modalStyle";
 import { OtherPropertiesField } from "../OtherPropertiesField";
@@ -20,8 +23,17 @@ import { OtherPropertiesField } from "../OtherPropertiesField";
 type SpeciesEditorModalProps = {
   open: boolean;
   onClose: () => void;
-  onUpdate: (species: Species) => void;
+  /**
+   * Saves the species. With speciesGroups, it also gives the ids of the
+   * species groups that the species is in after the edit.
+   */
+  onUpdate: (species: Species, groupIds?: Array<UUID>) => void;
   species?: Species;
+  /**
+   * The species groups of the family. With them, the editor has a Groups
+   * field.
+   */
+  speciesGroups?: Array<SpeciesGroup>;
 };
 
 const stringDisplayValues = [
@@ -69,14 +81,25 @@ export const SpeciesEditorModal: React.FC<SpeciesEditorModalProps> = ({
   onClose,
   onUpdate,
   species,
+  speciesGroups,
 }) => {
   const [modifiedSpecies, setModifiedSpecies] = useState<Species | undefined>();
+  const [groupIds, setGroupIds] = useState<Array<UUID>>([]);
   const [showAlert, setShowAlert] = useState<boolean>(false);
   const [alertMessage, setAlertMessage] = useState<string>("None");
 
   useLayoutEffect(() => {
     setModifiedSpecies(species);
   }, [species]);
+
+  // The groups of the species when the editor opens.
+  useLayoutEffect(() => {
+    setGroupIds(
+      (speciesGroups ?? [])
+        .filter((group) => species && group.speciesIds.includes(species.id))
+        .map((group) => group.id),
+    );
+  }, [species, speciesGroups, open]);
 
   const getDisplayValue = (key: keyof Species) => {
     const currentValue = modifiedSpecies?.[key] ?? species?.[key];
@@ -99,7 +122,7 @@ export const SpeciesEditorModal: React.FC<SpeciesEditorModalProps> = ({
     }
 
     if (modifiedSpecies) {
-      onUpdate(modifiedSpecies);
+      onUpdate(modifiedSpecies, speciesGroups ? groupIds : undefined);
     }
     onClose();
   };
@@ -194,6 +217,29 @@ export const SpeciesEditorModal: React.FC<SpeciesEditorModalProps> = ({
                 }
                 label="Third body (M)"
               />
+              {speciesGroups && (
+                <Autocomplete
+                  multiple
+                  disableCloseOnSelect
+                  options={sortGroups(speciesGroups).map((group) => group.id)}
+                  value={groupIds}
+                  getOptionLabel={(id) =>
+                    speciesGroups.find((group) => group.id === id)?.name ?? ""
+                  }
+                  onChange={(_event, value) => setGroupIds(value)}
+                  noOptionsText="This family has no species groups."
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Groups"
+                      inputProps={{
+                        ...params.inputProps,
+                        "aria-label": "Groups",
+                      }}
+                    />
+                  )}
+                />
+              )}
               <OtherPropertiesField
                 noun="species"
                 properties={(modifiedSpecies ?? species).otherProperties}

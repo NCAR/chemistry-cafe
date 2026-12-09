@@ -132,6 +132,9 @@ export type Reaction = {
   /** Optional id for the gas phase species. Required in certain reactions */
   gasPhaseSpeciesId?: UUID;
 
+  /** ID of the reaction group of the reaction. A reaction without a group has no value */
+  reactionGroupId?: UUID;
+
   /** List of reactants in the reaction */
   reactants: Array<Reactant>;
 
@@ -193,6 +196,58 @@ export type Phase = {
   sourceObjectId?: UUID | null;
 
   /** Optional, additional properties for the phases which are not defined in the mechanism configuration schema but can be queried for in musica */
+  otherProperties?: Record<string, unknown>;
+};
+
+/**
+ * Represents a named group of species in a family, for example "VOC".
+ * A species can be in more than one group. A group has no effect on a mechanism.
+ */
+export type SpeciesGroup = {
+  /** ID stored in the SQL database */
+  id: UUID;
+
+  /** Name of the group. Two species groups of one family cannot have the same name */
+  name: string;
+
+  /** Description of the group */
+  description: string | null;
+
+  /** Position of the group in a list. A lower value comes first */
+  sortOrder?: number | null;
+
+  /** Species in the group */
+  speciesIds: Array<UUID>;
+
+  /** Source object ID if this group was copied from another group */
+  sourceObjectId?: UUID | null;
+
+  /** Optional, additional properties for the group */
+  otherProperties?: Record<string, unknown>;
+};
+
+/**
+ * Represents a named group of reactions in a family, for example "odd-oxygen".
+ * A reaction refers to its group with Reaction.reactionGroupId.
+ * A group has no effect on a mechanism.
+ */
+export type ReactionGroup = {
+  /** ID stored in the SQL database */
+  id: UUID;
+
+  /** Name of the group. Two reaction groups of one family cannot have the same name */
+  name: string;
+
+  /** Description of the group */
+  description: string | null;
+
+  /** Position of the group in a list. A lower value comes first */
+  sortOrder?: number | null;
+
+  /** Source object ID if this group was copied from another group */
+  sourceObjectId?: UUID | null;
+
+  /** Optional, additional properties for the group */
   otherProperties?: Record<string, unknown>;
 };
 
@@ -310,6 +365,12 @@ export type Family = {
 
   /** Phases inside the family */
   phases: Array<Phase>;
+
+  /** Species groups inside the family. A family without groups can omit this */
+  speciesGroups?: Array<SpeciesGroup>;
+
+  /** Reaction groups inside the family. A family without groups can omit this */
+  reactionGroups?: Array<ReactionGroup>;
 
   /** Determines whether the family has been modified from its original state */
   isModified?: boolean;

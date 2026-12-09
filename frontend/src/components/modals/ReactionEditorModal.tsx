@@ -39,6 +39,7 @@ import { bySpeciesName, SelectSpeciesButton } from "../SelectSpeciesButton";
 import { reactionTypeToString } from "../../helpers/stringify";
 import { modalStyle } from "./modalStyle";
 import { OtherPropertiesField } from "../OtherPropertiesField";
+import { sortGroups } from "../../helpers/groups";
 import { UUID } from "crypto";
 import { useUserPreferences } from "../UserPreferencesContext";
 import {
@@ -1076,6 +1077,34 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
             {family.phases.map((phase) => (
               <MenuItem key={phase.id} value={phase.id}>
                 {phase.name || "<No Name>"}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            select
+            size="small"
+            fullWidth
+            data-testid="reaction-group-select"
+            disabled={(family.reactionGroups ?? []).length === 0}
+            label="Group"
+            value={modifiedReaction?.reactionGroupId ?? ""}
+            helperText={
+              (family.reactionGroups ?? []).length === 0
+                ? "This family has no reaction groups. Add a group in the Groups section first."
+                : undefined
+            }
+            onChange={(event) =>
+              changeReactionProperties({
+                reactionGroupId: (event.target.value as UUID) || undefined,
+              })
+            }
+          >
+            <MenuItem value="">
+              <em>No group</em>
+            </MenuItem>
+            {sortGroups(family.reactionGroups ?? []).map((group) => (
+              <MenuItem key={group.id} value={group.id}>
+                {group.name}
               </MenuItem>
             ))}
           </TextField>

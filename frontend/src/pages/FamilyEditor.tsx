@@ -49,6 +49,7 @@ import { GeneralInfoView } from "../components/familyEditor/GeneralInfoView";
 import { MechanismsView } from "../components/familyEditor/MechanismsView";
 import { MechanismEditor } from "../components/MechanismEditor";
 import { PhaseView } from "../components/familyEditor/PhaseView";
+import { GroupsView } from "../components/familyEditor/GroupsView";
 import { ReactionsView } from "../components/familyEditor/ReactionsView";
 import { SpeciesView } from "../components/familyEditor/SpeciesView";
 import { ContributorsView } from "../components/familyEditor/ContributorsView";
@@ -70,6 +71,7 @@ export type ActiveView =
   | { type: "reactions" }
   | { type: "species" }
   | { type: "phases" }
+  | { type: "groups" }
   | { type: "history" }
   | { type: "mechanism"; mechanismId: UUID };
 
@@ -1206,6 +1208,20 @@ const FamilyEditor = () => {
                   testId="family-phases-tab"
                 />
 
+                {/* Groups */}
+                <SidebarItem
+                  label="Groups"
+                  count={
+                    (family.speciesGroups?.length ?? 0) +
+                    (family.reactionGroups?.length ?? 0)
+                  }
+                  isSelected={selectedView.type === "groups"}
+                  onClick={() => {
+                    setSelectedView({ type: "groups" });
+                  }}
+                  testId="family-groups-tab"
+                />
+
                 {/* History */}
                 {canViewHistory && (
                   <SidebarItem
@@ -1348,6 +1364,13 @@ const FamilyEditor = () => {
                 )}
                 {selectedView.type === "phases" && (
                   <PhaseView
+                    family={family}
+                    updateFamily={updateFamily}
+                    readOnly={!canEdit}
+                  />
+                )}
+                {selectedView.type === "groups" && (
+                  <GroupsView
                     family={family}
                     updateFamily={updateFamily}
                     readOnly={!canEdit}
