@@ -32,6 +32,7 @@ import {
   OtherPropertiesModal,
   JsonValue
  } from "../modals/OtherPropertiesModal";
+import { otherPropertiesColumn } from "../OtherPropertiesField";
 
 const EXCLUSIVE_OPTION_MESSAGE =
   "Only one of constant concentration, constant mixing ratio, or third body may be set.";
@@ -277,31 +278,7 @@ export const SpeciesTable = ({
       preProcessEditCellProps: exclusiveOptionPreProcess("isThirdBody"),
       renderEditCell: (params) => <ExclusiveBooleanEditCell {...params} />,
     },
-    {
-      field: "otherProperties",
-      headerName: "Other Properties",
-      flex: 1.5,
-      minWidth: 200,
-      sortable: false,
-      valueGetter: (_value, row: Species): string =>
-          Object.entries(row.otherProperties ?? {})
-            .map(([key, value]) => {
-              const text =
-                typeof value === "string" ? value || '""' : JSON.stringify(value);
-              return `__${key} = ${text ?? "null"}`;
-            })
-            .join(", "),
-      renderCell: (params: GridRenderCellParams<Species>) => (
-        <Typography
-          variant="body2"
-          color={params.value ? "textSecondary" : "text.disabled"}
-          noWrap
-          title={params.value || ""}
-        >
-          {params.value || "<None>"}
-        </Typography>
-      ),
-    },
+    otherPropertiesColumn<Species>(),
   ];
 
   return (

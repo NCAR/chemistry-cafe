@@ -128,6 +128,7 @@ const editor = (props: MechanismEditorProps) => (
 function renderEditor(
   shownMechanism: Mechanism = mechanism,
   shownFamily: Family = family,
+  readOnly = false,
 ) {
   const updateMechanism = vi.fn();
   const navigateBack = vi.fn();
@@ -136,6 +137,7 @@ function renderEditor(
     mechanism: shownMechanism,
     updateMechanism,
     navigateBack,
+    readOnly,
   };
   const view = render(editor(props));
   return {
@@ -273,6 +275,25 @@ describe("MechanismEditor info tab", () => {
       name: "Renamed",
       description: "New description",
     });
+  });
+
+  it("opens the other properties to edit them", () => {
+    renderEditor({ ...mechanism, otherProperties: { scale: 2 } });
+
+    fireEvent.click(screen.getByLabelText("Edit mechanism other properties"));
+
+    expect(screen.getByText("Save Changes")).toBeTruthy();
+  });
+
+  it("opens the other properties only to view them when read-only", () => {
+    renderEditor({ ...mechanism, otherProperties: { scale: 2 } }, family, true);
+
+    expect(screen.queryByLabelText("Edit mechanism other properties")).toBeNull();
+    fireEvent.click(screen.getByLabelText("View mechanism other properties"));
+
+    expect(screen.queryByText("Save Changes")).toBeNull();
+    expect(screen.queryByText("Import JSON")).toBeNull();
+    expect(screen.getByText("Close")).toBeTruthy();
   });
 
   it("disables Apply Changes again when the saved mechanism comes back", () => {

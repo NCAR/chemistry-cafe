@@ -205,16 +205,25 @@ const checkValue = (row: Row): Pick<RowCheck, "valueError" | "value"> => {
   }
 };
 
+/**
+ * The key of a row as stored. The field already shows the "__", so a "__"
+ * that the user types at the start is removed, as the Edit JSON tab does.
+ */
+const keyOf = (row: Row): string => {
+  const key = row.key.trim();
+  return key.startsWith(PREFIX) ? key.slice(PREFIX.length).trim() : key;
+};
+
 /** Checks the key and the value of every row, by row id. */
 const checkRows = (rows: Array<Row>): Map<number, RowCheck> => {
   const uses = new Map<string, number>();
   for (const row of rows) {
-    const key = row.key.trim();
+    const key = keyOf(row);
     uses.set(key, (uses.get(key) ?? 0) + 1);
   }
   return new Map(
     rows.map((row): [number, RowCheck] => {
-      const key = row.key.trim();
+      const key = keyOf(row);
       const keyError =
         key === ""
           ? EMPTY_KEY
@@ -242,7 +251,7 @@ const propertiesOf = (
     ) {
       return undefined;
     }
-    entries.push([row.key.trim(), check.value]);
+    entries.push([keyOf(row), check.value]);
   }
   return Object.fromEntries(entries);
 };

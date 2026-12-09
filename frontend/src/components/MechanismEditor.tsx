@@ -414,6 +414,7 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
             />
             <OtherPropertiesField
               noun="mechanism"
+              readOnly={readOnly}
               properties={modifiedMechanism.otherProperties}
               onChange={(otherProperties) =>
                 changeMechanismProperties({ otherProperties })

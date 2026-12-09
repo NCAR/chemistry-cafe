@@ -74,7 +74,7 @@ import {
   showsAttribute,
   withActivationValue,
 } from "../../helpers/activationEnergy";
-import { otherPropertiesSummary } from "../OtherPropertiesField";
+import { otherPropertiesColumn } from "../OtherPropertiesField";
 
 /**
  * Gives a column width that shows the whole name and unit of a parameter
@@ -738,25 +738,7 @@ export const ReactionsTable = ({
   const columns = useMemo<Array<GridColDef>>(
     () => [
       ...typeColumns,
-      {
-        field: "otherProperties",
-        headerName: "Other Properties",
-        flex: 1.5,
-        minWidth: 200,
-        sortable: false,
-        valueGetter: (_value, row: Reaction) =>
-          otherPropertiesSummary(row.otherProperties),
-        renderCell: (params: GridRenderCellParams<Reaction>) => (
-          <Typography
-            variant="body2"
-            color={params.value ? "textSecondary" : "text.disabled"}
-            noWrap
-            title={params.value || ""}
-          >
-            {params.value || "<None>"}
-          </Typography>
-        ),
-      },
+      otherPropertiesColumn<Reaction>(),
     ],
     [typeColumns],
   );

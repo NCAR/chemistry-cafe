@@ -495,6 +495,76 @@ describe("Gas phase name fidelity (non-'gas')", () => {
   });
 });
 
+describe("Other properties round trip", () => {
+  // A nested value, as the model namespaces (for example __cam_chem) use.
+  const nested = {
+    cam_chem: { fixed: true, label: "jo3", list: [1, "a", null] },
+    scale: 2.5,
+  };
+  const withNested = <T extends { id: string }>(items: T[], id: string) =>
+    items.map((item) =>
+      item.id === id ? { ...item, otherProperties: nested } : item,
+    );
+
+  const nestedMechanism: Mechanism = { ...mechanism, otherProperties: nested };
+  const nestedFamily: Family = {
+    ...family,
+    species: withNested(family.species, otherPropertiesSpecies.id),
+    phases: withNested(family.phases, gasPhase.id),
+    reactions: withNested(family.reactions, arrheniusReaction.id),
+  };
+
+  it("exports the other properties of each object with the __ prefix", () => {
+    const parsed = serialize(nestedMechanism, nestedFamily);
+    const expected = { __cam_chem: nested.cam_chem, __scale: 2.5 };
+    expect(parsed).toMatchObject(expected);
+    expect(
+      parsed.species.find((s: any) => s.name === otherPropertiesSpecies.name),
+    ).toMatchObject(expected);
+    expect(
+      parsed.phases.find((p: any) => p.name === gasPhase.name),
+    ).toMatchObject(expected);
+    expect(
+      parsed.reactions.find((r: any) => r.name === arrheniusReaction.name),
+    ).toMatchObject(expected);
+  });
+
+  it("imports nested other properties on every object, and makes the mechanism", async () => {
+    const back = (await deserializeV1Mechanism(
+      serializeMechanismJSON(nestedMechanism, nestedFamily),
+    ))!;
+    expect(
+      back.species.find((s) => s.name === otherPropertiesSpecies.name)
+        ?.otherProperties,
+    ).toEqual(nested);
+    expect(
+      back.phases.find((p) => p.name === gasPhase.name)?.otherProperties,
+    ).toEqual(nested);
+    expect(
+      back.reactions.find((r) => r.name === arrheniusReaction.name)
+        ?.otherProperties,
+    ).toEqual(nested);
+    // The import makes one mechanism with all of the items.
+    expect(back.mechanisms).toHaveLength(1);
+    expect(back.mechanisms[0]).toMatchObject({
+      name: mechanism.name,
+      familyId: back.id,
+      otherProperties: nested,
+    });
+    expect(back.mechanisms[0].speciesIds).toEqual(
+      back.species.map((s) => s.id),
+    );
+    expect(back.mechanisms[0].reactionIds).toEqual(
+      back.reactions.map((r) => r.id),
+    );
+    expect(back.mechanisms[0].phaseIds).toEqual(back.phases.map((p) => p.id));
+    // An object without other properties gets none.
+    expect(
+      back.phases.find((p) => p.name === aerosolPhase.name)?.otherProperties,
+    ).toBeUndefined();
+  });
+});
+
 describe("Species serialization", () => {
   beforeAll(initFixtures);
 

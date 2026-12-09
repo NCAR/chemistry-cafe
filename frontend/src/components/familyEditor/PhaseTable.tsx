@@ -1,6 +1,5 @@
 import { Fragment, ReactElement, useState } from "react";
-import { Box, IconButton, Tooltip, Typography } from "@mui/material";
-import EditIcon from "@mui/icons-material/Edit";
+import { Typography } from "@mui/material";
 import {
   DataGrid,
   GridColDef,
@@ -30,7 +29,7 @@ import {
   OtherPropertiesModal,
   JsonValue
  } from "../modals/OtherPropertiesModal";
-import { otherPropertiesSummary } from "../OtherPropertiesField";
+import { otherPropertiesColumn } from "../OtherPropertiesField";
 
 
 export type PhaseTableProps = {
@@ -183,48 +182,7 @@ export const PhaseTable = ({
         );
       },
     },
-    {
-      field: "otherProperties",
-      headerName: "Other Properties",
-      flex: 1.5,
-      minWidth: 200,
-      sortable: false,
-      valueGetter: (_value, row: Phase) =>
-        otherPropertiesSummary(row.otherProperties),
-      renderCell: (params: GridRenderCellParams<Phase>) => (
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            columnGap: 0.5,
-            width: "100%",
-            minWidth: 0,
-          }}
-        >
-          <Typography
-            variant="body2"
-            color={params.value ? "textSecondary" : "text.disabled"}
-            noWrap
-            title={params.value || ""}
-            sx={{ flex: 1, minWidth: 0 }}
-          >
-            {params.value || "<None>"}
-          </Typography>
-          {editable && (
-            <Tooltip title="Edit other properties" disableInteractive>
-              <IconButton
-                size="small"
-                aria-label="Edit other properties"
-                data-testid="edit-other-properties-button"
-                onClick={() => setOtherPropertiesId(params.id as UUID)}
-              >
-                <EditIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
-          )}
-        </Box>
-      ),
-    },
+    otherPropertiesColumn<Phase>(),
   ];
 
   return (

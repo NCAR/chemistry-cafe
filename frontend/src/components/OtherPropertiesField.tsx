@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
+import { GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
 import EditIcon from "@mui/icons-material/Edit";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { OtherProperties, OtherPropertiesModal } from "./modals/OtherPropertiesModal";
 
 // Shows each other property as "__key = value". A nested value shows as JSON.
@@ -15,6 +17,31 @@ export const otherPropertiesSummary = (
     })
     .join(", ");
 
+/**
+ * The Other Properties column of a table. The cell shows the summary of the
+ * properties. The table opens the modal when the cell is double-clicked.
+ */
+export const otherPropertiesColumn = <
+  T extends { otherProperties?: Record<string, unknown> | null },
+>(): GridColDef => ({
+  field: "otherProperties",
+  headerName: "Other Properties",
+  flex: 1.5,
+  minWidth: 200,
+  sortable: false,
+  valueGetter: (_value, row: T) => otherPropertiesSummary(row.otherProperties),
+  renderCell: (params: GridRenderCellParams) => (
+    <Typography
+      variant="body2"
+      color={params.value ? "textSecondary" : "text.disabled"}
+      noWrap
+      title={params.value || ""}
+    >
+      {params.value || "<None>"}
+    </Typography>
+  ),
+});
+
 type OtherPropertiesFieldProps = {
   /** The other properties that the item has now. */
   properties?: Record<string, unknown> | null;
@@ -22,6 +49,8 @@ type OtherPropertiesFieldProps = {
   onChange: (properties: OtherProperties) => void;
   /** What the properties belong to, for example "species". */
   noun: string;
+  /** Opens the modal only to view the properties. There is no editing. */
+  readOnly?: boolean;
 };
 
 /**
@@ -33,6 +62,7 @@ export const OtherPropertiesField = ({
   properties,
   onChange,
   noun,
+  readOnly = false,
 }: OtherPropertiesFieldProps) => {
   const [open, setOpen] = useState<boolean>(false);
   const summary = otherPropertiesSummary(properties);
@@ -43,15 +73,22 @@ export const OtherPropertiesField = ({
         <Typography color="textPrimary" variant="subtitle2">
           Other Properties
         </Typography>
-        <Tooltip title="Edit other properties" disableInteractive>
+        <Tooltip
+          title={readOnly ? "View other properties" : "Edit other properties"}
+          disableInteractive
+        >
           <IconButton
             size="small"
             color="primary"
-            aria-label={`Edit ${noun} other properties`}
+            aria-label={`${readOnly ? "View" : "Edit"} ${noun} other properties`}
             data-testid={`edit-${noun}-other-properties`}
             onClick={() => setOpen(true)}
           >
-            <EditIcon fontSize="small" />
+            {readOnly ? (
+              <VisibilityIcon fontSize="small" />
+            ) : (
+              <EditIcon fontSize="small" />
+            )}
           </IconButton>
         </Tooltip>
       </Box>
@@ -65,6 +102,7 @@ export const OtherPropertiesField = ({
       <OtherPropertiesModal
         open={open}
         properties={properties ?? undefined}
+        readOnly={readOnly}
         onClose={() => setOpen(false)}
         onSubmit={onChange}
       />
