@@ -79,20 +79,26 @@ export type PhaseSpeciesTableProps = {
   memberIds: Array<UUID>;
   /** Saves a change to the species in the phase. */
   onMembersChange: (memberIds: Array<UUID>) => void;
-  /** The values of the member species in the phase. */
-  values: PhaseSpeciesValues;
+  /**
+   * The values of the member species in the phase. Without it, the table has
+   * only the Species column, for example to select the species of a group.
+   */
+  values?: PhaseSpeciesValues;
   /** Saves the values of one species. A null value removes the value. */
-  onValuesChange: (
+  onValuesChange?: (
     speciesId: UUID,
     diffusionCoefficient: number | null,
     density: number | null,
   ) => void;
+  /** The noun in the filter label "Only species in this ...". */
+  containerNoun?: string;
 };
 
 /**
- * The species of a phase. The checkbox of a row puts the species in the
- * phase. The other columns hold the values that a member species has in this
- * phase, and the user edits them in the cell.
+ * The species of a phase or of a group. The checkbox of a row puts the
+ * species in the phase or the group. The header checkbox selects all or none.
+ * With values, the other columns hold the values that a member species has in
+ * the phase, and the user edits them in the cell.
  */
 export const PhaseSpeciesTable = ({
   species,
@@ -100,7 +106,9 @@ export const PhaseSpeciesTable = ({
   onMembersChange,
   values,
   onValuesChange,
+  containerNoun = "phase",
 }: PhaseSpeciesTableProps) => {
+  const hasValues = values !== undefined;
   const { theme } = useCustomTheme();
   const apiRef = useGridApiRef();
   // Shows only the species in the phase.
@@ -118,8 +126,9 @@ export const PhaseSpeciesTable = ({
           id: option.id,
           name: option.name,
           member: members.has(option.id),
-          diffusionCoefficient: values.diffusionCoefficients[option.id] ?? null,
-          density: values.densities[option.id] ?? null,
+          diffusionCoefficient:
+            values?.diffusionCoefficients[option.id] ?? null,
+          density: values?.densities[option.id] ?? null,
         })),
     [species, onlyMembers, members, values],
   );
@@ -145,10 +154,17 @@ export const PhaseSpeciesTable = ({
     });
     return [
       { field: "name", headerName: "Species", flex: 1 },
-      valueColumn("diffusionCoefficient", "Diffusion coefficient [m² s⁻¹]"),
-      valueColumn("density", "Density [kg m⁻³]"),
+      ...(hasValues
+        ? [
+            valueColumn(
+              "diffusionCoefficient",
+              "Diffusion coefficient [m² s⁻¹]",
+            ),
+            valueColumn("density", "Density [kg m⁻³]"),
+          ]
+        : []),
     ];
-  }, []);
+  }, [hasValues]);
 
   return (
     <DataGrid
@@ -159,14 +175,15 @@ export const PhaseSpeciesTable = ({
       columns={columns}
       getRowId={(row) => row.id}
       editMode="cell"
-      isCellEditable={(params) => params.row.member}
+      isCellEditable={(params) => hasValues && params.row.member}
       processRowUpdate={(row: PhaseSpeciesRow) => {
-        onValuesChange(row.id, row.diffusionCoefficient, row.density);
+        onValuesChange?.(row.id, row.diffusionCoefficient, row.density);
         return row;
       }}
       checkboxSelection
       disableRowSelectionOnClick
-      // The search hides rows, but a hidden member stays in the phase.
+      // The search hides rows, but a hidden member stays in the phase or
+      // the group.
       keepNonExistentRowsSelected
       rowSelectionModel={memberIds}
       onRowSelectionModelChange={(model: GridRowSelectionModel) =>
@@ -198,6 +215,8 @@ export const PhaseSpeciesTable = ({
         footer: { totalCount: species.length },
         toolbar: {
           searchPlaceholder: "Search species",
+          // A group has only the Species column, so it has no columns to hide.
+          hideColumnsButton: !hasValues,
           filters: (
             <FormControlLabel
               control={
@@ -207,7 +226,7 @@ export const PhaseSpeciesTable = ({
                   onChange={(event) => setOnlyMembers(event.target.checked)}
                 />
               }
-              label="Only species in this phase"
+              label={`Only species in this ${containerNoun}`}
             />
           ),
         },

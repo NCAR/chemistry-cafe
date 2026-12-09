@@ -53,6 +53,14 @@ export function isIdOrInternalKey(key: string): boolean {
 }
 
 /**
+ * Gives the label of a change target type, for example "Species Group" for
+ * "SpeciesGroup".
+ */
+export function formatTargetType(targetType: string): string {
+  return targetType.replace(/([a-z])([A-Z])/g, "$1 $2");
+}
+
+/**
  * Checks whether a value is a UUID string.
  */
 export function isUuidString(val: unknown): boolean {
@@ -84,6 +92,10 @@ export function formatFieldLabel(key: string): string {
       return "Molecular Weight";
     case "otherproperties":
       return "Other Properties";
+    case "sortorder":
+      return "Sort Order";
+    case "reactiongroupid":
+      return "Group";
     case "description":
       return "Description";
     case "name":
@@ -226,6 +238,26 @@ export function computePropertyDiffs(
   const rows: PropertyDiffRow[] = [];
 
   for (const key of allKeys) {
+    // The group of a reaction is an id, so the row shows the group names.
+    if (key.toLowerCase() === "reactiongroupid") {
+      const beforeId = (beforeObj[key] as string | null | undefined) ?? null;
+      const afterId = (afterObj[key] as string | null | undefined) ?? null;
+      if (beforeId !== afterId) {
+        const nameOf = (id: string | null) =>
+          id
+            ? nameResolver
+              ? nameResolver(id, "Group")
+              : id.slice(0, 8)
+            : "—";
+        rows.push({
+          key,
+          label: formatFieldLabel(key),
+          before: nameOf(beforeId),
+          after: nameOf(afterId),
+        });
+      }
+      continue;
+    }
     if (isIdOrInternalKey(key)) continue;
 
     const beforeVal = beforeObj[key];
@@ -331,7 +363,9 @@ export function areReactionEquationsDifferent(
 }
 
 /**
- * Extracts added and removed reactions, species, and phases from mechanism (or phase) JSON representations.
+ * Extracts added and removed reactions, species, and phases from mechanism
+ * JSON representations, and the added and removed species of a phase or of a
+ * species group.
  */
 export function computeStructuralChanges(
   targetType: string,
@@ -349,7 +383,11 @@ export function computeStructuralChanges(
     removedPhases: [],
   };
 
-  if (targetType !== "Mechanism" && targetType !== "Phase") {
+  if (
+    targetType !== "Mechanism" &&
+    targetType !== "Phase" &&
+    targetType !== "SpeciesGroup"
+  ) {
     return result;
   }
 
@@ -457,6 +495,12 @@ export function createEntityNameResolver(
   family?.mechanisms?.forEach((m) => {
     if (m.id && m.name) map.set(m.id.toLowerCase(), m.name);
   });
+  family?.speciesGroups?.forEach((g) => {
+    if (g.id && g.name) map.set(g.id.toLowerCase(), g.name);
+  });
+  family?.reactionGroups?.forEach((g) => {
+    if (g.id && g.name) map.set(g.id.toLowerCase(), g.name);
+  });
 
   // The history gives names only for the items that are not in the family
   // now. The history is newest first, so a deleted item gets its last name.
@@ -549,9 +593,53 @@ export type ConsolidatedEntryGroup = {
   kind: "group";
   key: string;
   targetType: "Species" | "Reaction";
-  action: "Added" | "Deleted";
+  /** "Updated" is only for reactions whose one change is their group. */
+  action: "Added" | "Deleted" | "Updated";
+  /**
+   * For an "Updated" group, the new reaction group of the reactions. Null
+   * means that the reactions have no group after the change.
+   */
+  reactionGroupId?: string | null;
   entries: ChangeEntry[];
 };
+
+/** Gives the parsed JSON of an entry state, or an empty object. */
+const parseState = (json?: string | null): Record<string, unknown> => {
+  try {
+    return json ? JSON.parse(json) : {};
+  } catch {
+    return {};
+  }
+};
+
+/**
+ * Gives the new reaction group id when the only change of a reaction update
+ * is its group. Gives undefined for any other entry. Null means no group.
+ */
+export function reactionGroupOnlyChange(
+  entry: ChangeEntry,
+): string | null | undefined {
+  if (entry.targetType !== "Reaction" || entry.action !== "Updated") {
+    return undefined;
+  }
+  const before = parseState(entry.before);
+  const after = parseState(entry.after);
+  const isGroupKey = (key: string) => key.toLowerCase() === "reactiongroupid";
+  const groupKey = Object.keys(after).find(isGroupKey);
+  const beforeGroup = Object.entries(before).find(([k]) => isGroupKey(k))?.[1];
+  const afterGroup = groupKey ? after[groupKey] : undefined;
+  if ((beforeGroup ?? null) === (afterGroup ?? null)) {
+    return undefined;
+  }
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  for (const key of keys) {
+    if (isGroupKey(key)) continue;
+    if (!areValuesEqual(before[key], after[key])) {
+      return undefined;
+    }
+  }
+  return (afterGroup as string | null | undefined) ?? null;
+}
 
 export type SingleEntryItem = {
   kind: "single";
@@ -563,19 +651,28 @@ export type DisplayHistoryItem = ConsolidatedEntryGroup | SingleEntryItem;
 /**
  * Groups Added or Deleted Species/Reaction entries within the same ChangeSet
  * into chip-card groups (including single items for consistent display).
+ * Reaction updates whose only change is the group are also grouped, one card
+ * for each new group, so that a bulk "Set group" gives one card.
  * Other target types or actions remain individual items in their original order.
  */
 export function groupChangeEntries(
   entries: ChangeEntry[],
 ): DisplayHistoryItem[] {
   const isConsolidatable = (e: ChangeEntry): boolean =>
-    (e.targetType === "Species" || e.targetType === "Reaction") &&
-    (e.action === "Added" || e.action === "Deleted");
+    ((e.targetType === "Species" || e.targetType === "Reaction") &&
+      (e.action === "Added" || e.action === "Deleted")) ||
+    reactionGroupOnlyChange(e) !== undefined;
+  const keyOf = (e: ChangeEntry): string => {
+    const groupId = reactionGroupOnlyChange(e);
+    return groupId === undefined
+      ? `${e.targetType}:${e.action}`
+      : `Reaction:Group:${groupId ?? "none"}`;
+  };
 
   const buckets = new Map<string, ChangeEntry[]>();
   for (const entry of entries) {
     if (isConsolidatable(entry)) {
-      const key = `${entry.targetType}:${entry.action}`;
+      const key = keyOf(entry);
       const list = buckets.get(key);
       if (list) {
         list.push(entry);
@@ -594,7 +691,7 @@ export function groupChangeEntries(
       continue;
     }
 
-    const key = `${entry.targetType}:${entry.action}`;
+    const key = keyOf(entry);
     if (emittedGroups.has(key)) continue;
     emittedGroups.add(key);
 
@@ -603,7 +700,10 @@ export function groupChangeEntries(
       kind: "group",
       key,
       targetType: entry.targetType as "Species" | "Reaction",
-      action: entry.action as "Added" | "Deleted",
+      action: entry.action as "Added" | "Deleted" | "Updated",
+      ...(entry.action === "Updated"
+        ? { reactionGroupId: reactionGroupOnlyChange(entry) ?? null }
+        : {}),
       entries: groupEntries,
     });
   }

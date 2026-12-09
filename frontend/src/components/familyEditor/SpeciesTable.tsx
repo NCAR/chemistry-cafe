@@ -1,5 +1,5 @@
 import { ReactElement, useState } from "react";
-import { Tooltip, Typography } from "@mui/material";
+import { Box, Chip, Tooltip, Typography } from "@mui/material";
 import {
   DataGrid,
   GridColDef,
@@ -12,7 +12,8 @@ import {
   useGridApiRef,
 } from "@mui/x-data-grid";
 import { UUID } from "crypto";
-import { Family, Species } from "../../types/chemistryModels";
+import { Family, Species, SpeciesGroup } from "../../types/chemistryModels";
+import { sortGroups } from "../../helpers/groups";
 import { speciesExclusiveConflict } from "../../helpers/editorHelpers";
 import { useCustomTheme } from "../CustomThemeContext";
 import {
@@ -67,6 +68,33 @@ const ExclusiveBooleanEditCell = (props: GridRenderEditCellParams) => {
   );
 };
 
+/** The column that shows the species groups of each species as chips. */
+const groupsColumn = (groups: Array<SpeciesGroup>): GridColDef<Species> => {
+  const groupsOf = (speciesId: UUID) =>
+    groups.filter((group) => group.speciesIds.includes(speciesId));
+  return {
+    field: "groups",
+    headerName: "Groups",
+    flex: 1,
+    minWidth: 140,
+    sortable: false,
+    valueGetter: (_value, row) =>
+      groupsOf(row.id)
+        .map((group) => group.name)
+        .join(", "),
+    renderCell: (params: GridRenderCellParams<Species>) => (
+      <Box
+        sx={{ display: "flex", gap: 0.5, overflow: "hidden" }}
+        title={String(params.value ?? "")}
+      >
+        {groupsOf(params.row.id).map((group) => (
+          <Chip key={group.id} label={group.name} size="small" />
+        ))}
+      </Box>
+    ),
+  };
+};
+
 export type SpeciesTableProps = {
   /** The species that the table shows. */
   species: Array<Species>;
@@ -92,6 +120,11 @@ export type SpeciesTableProps = {
    * checkbox on each row.
    */
   selectionActions?: SelectionActions;
+  /**
+   * The species groups of the family. With them, the table shows a Groups
+   * column with the groups of each species.
+   */
+  speciesGroups?: Array<SpeciesGroup>;
 };
 
 /**
@@ -108,6 +141,7 @@ export const SpeciesTable = ({
   onExport,
   issues,
   selectionActions,
+  speciesGroups,
 }: SpeciesTableProps) => {
   const { theme } = useCustomTheme();
   const apiRef = useGridApiRef();
@@ -278,6 +312,9 @@ export const SpeciesTable = ({
       preProcessEditCellProps: exclusiveOptionPreProcess("isThirdBody"),
       renderEditCell: (params) => <ExclusiveBooleanEditCell {...params} />,
     },
+    ...(speciesGroups
+      ? [groupsColumn(sortGroups(speciesGroups)) as GridColDef]
+      : []),
     otherPropertiesColumn<Species>(),
   ];
 

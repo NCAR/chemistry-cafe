@@ -19,6 +19,8 @@ export const cloneFamily = (family: Family): Family => {
     ...family,
     species: [],
     phases: [],
+    speciesGroups: [],
+    reactionGroups: [],
     reactions: [],
     mechanisms: [],
     verifiedVersions: [],
@@ -70,6 +72,23 @@ export const cloneFamily = (family: Family): Family => {
     });
   }
 
+  for (const group of family.speciesGroups ?? []) {
+    clonedFamily.speciesGroups!.push({
+      ...group,
+      id: generateID(),
+      speciesIds: group.speciesIds.flatMap((id) => {
+        const mappedId = idMappings.get(id);
+        return mappedId ? [mappedId] : [];
+      }),
+    });
+  }
+
+  for (const group of family.reactionGroups ?? []) {
+    const frontendId = generateID();
+    idMappings.set(group.id, frontendId);
+    clonedFamily.reactionGroups!.push({ ...group, id: frontendId });
+  }
+
   for (const reaction of family.reactions) {
     const frontendId = generateID();
     idMappings.set(reaction.id, frontendId);
@@ -104,6 +123,9 @@ export const cloneFamily = (family: Family): Family => {
         : undefined,
       gasPhaseSpeciesId: reaction.gasPhaseSpeciesId
         ? idMappings.get(reaction.gasPhaseSpeciesId)
+        : undefined,
+      reactionGroupId: reaction.reactionGroupId
+        ? idMappings.get(reaction.reactionGroupId)
         : undefined,
     });
   }

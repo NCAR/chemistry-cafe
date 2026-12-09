@@ -13,6 +13,8 @@ import { ViewProps } from "./ViewProps";
 import { useFamilyValidation } from "./FamilyValidationContext";
 import { ReactionsTable } from "./ReactionsTable";
 import { setGasPhase, SetGasPhaseButton } from "./SetGasPhaseButton";
+import { GroupMenuButton } from "./GroupMenuButton";
+import { NO_GROUPS, setReactionGroup } from "../../helpers/groups";
 import {
   countOf,
   DeleteSelectedButton,
@@ -187,6 +189,22 @@ export const ReactionsView = ({
                           clearSelection();
                         }}
                       />
+                      <GroupMenuButton
+                        label="Set group"
+                        testId="set-reaction-group-button"
+                        groups={family.reactionGroups ?? []}
+                        disabled={ids.length === 0}
+                        emptyTitle="This family has no reaction groups. Add a group in the Groups section first."
+                        noGroupLabel={
+                          (family.reactionGroups ?? []).length > 0
+                            ? "No group"
+                            : undefined
+                        }
+                        onSelect={(groupId) => {
+                          updateFamily(setReactionGroup(family, ids, groupId));
+                          clearSelection();
+                        }}
+                      />
                       <DeleteSelectedButton
                         testId="delete-reactions-button"
                         disabled={ids.length === 0}
@@ -204,6 +222,7 @@ export const ReactionsView = ({
         reactions={family.reactions}
         phases={family.phases}
         species={family.species}
+        reactionGroups={family.reactionGroups ?? NO_GROUPS}
         onRowUpdate={readOnly ? undefined : updateReaction}
         onAdd={readOnly ? undefined : createReaction}
         onImport={readOnly ? undefined : importReaction}

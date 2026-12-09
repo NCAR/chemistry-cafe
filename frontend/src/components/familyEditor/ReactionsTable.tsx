@@ -21,6 +21,7 @@ import {
   Phase,
   Reaction,
   reactionAttributeOptions,
+  ReactionGroup,
   ReactionTypeName,
   Species,
 } from "../../types/chemistryModels";
@@ -413,6 +414,11 @@ export type ReactionsTableProps = {
    * phase. With it, the table shows a checkbox on each row.
    */
   selectionActions?: SelectionActions;
+  /**
+   * The reaction groups of the family. With them, the table shows a Group
+   * column with the group of each reaction.
+   */
+  reactionGroups?: Array<ReactionGroup>;
 };
 
 /**
@@ -431,6 +437,7 @@ export const ReactionsTable = ({
   onEdit,
   issues,
   selectionActions,
+  reactionGroups,
 }: ReactionsTableProps) => {
   const { theme } = useCustomTheme();
   // The reaction types that the Type field selects. None means all types.
@@ -734,11 +741,41 @@ export const ReactionsTable = ({
     ],
   );
 
-  // The Other Properties column is the last column, for every reaction type.
-  const columns = useMemo<Array<GridColDef>>(
-    () => [...typeColumns, otherPropertiesColumn<Reaction>()],
-    [typeColumns],
-  );
+  // The Group column comes before the Other Properties column, which is the
+  // last column for every reaction type.
+  const columns = useMemo<Array<GridColDef>>(() => {
+    const groupColumn: Array<GridColDef<Reaction>> = reactionGroups
+      ? [
+          {
+            field: "reactionGroupId",
+            headerName: "Group",
+            flex: 0.75,
+            minWidth: 110,
+            valueGetter: (_value, row) =>
+              reactionGroups.find((group) => group.id === row.reactionGroupId)
+                ?.name ?? "",
+            renderCell: (params: GridRenderCellParams<Reaction>) => (
+              <Typography
+                variant="body1"
+                noWrap
+                sx={{
+                  color: params.value
+                    ? theme.palette.text.primary
+                    : theme.palette.text.disabled,
+                }}
+              >
+                {params.value || "<None>"}
+              </Typography>
+            ),
+          },
+        ]
+      : [];
+    return [
+      ...typeColumns,
+      ...(groupColumn as Array<GridColDef>),
+      otherPropertiesColumn<Reaction>(),
+    ];
+  }, [typeColumns, reactionGroups, theme]);
 
   return (
     <>

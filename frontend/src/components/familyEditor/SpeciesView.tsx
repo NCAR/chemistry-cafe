@@ -21,6 +21,14 @@ import {
 } from "./SelectionButtons";
 import { EntityHistoryModal } from "../modals/EntityHistoryModal";
 import { exportCSV, importCSV } from "../../helpers/importExportHelpers.ts";
+import {
+  addSpeciesToGroup,
+  NO_GROUPS,
+  removeSpeciesFromAllGroups,
+  removeSpeciesFromGroup,
+  setGroupsOfSpecies,
+} from "../../helpers/groups";
+import { GroupMenuButton } from "./GroupMenuButton";
 
 export const SpeciesView = ({
   family,
@@ -89,7 +97,7 @@ export const SpeciesView = ({
   const removeSpecies = (speciesIds: Array<UUID>) => {
     const ids = new Set<string>(speciesIds);
     updateFamily({
-      ...family,
+      ...removeSpeciesFromAllGroups(family, speciesIds),
       species: family.species.filter((element) => !ids.has(element.id)),
       // Strip every reference to the removed species so the graph stays valid.
       phases: family.phases.map((phase) => ({
@@ -127,8 +135,11 @@ export const SpeciesView = ({
    * Updates a given species or inserts it if it doesn't already exist in the list
    * @param species
    */
-  const updateSpecies = (species: Species) => {
-    updateFamily(applySpeciesRowUpdate(family, species));
+  const updateSpecies = (species: Species, groupIds?: Array<UUID>) => {
+    const updated = applySpeciesRowUpdate(family, species);
+    updateFamily(
+      groupIds ? setGroupsOfSpecies(updated, species.id, groupIds) : updated,
+    );
   };
 
   return (
@@ -157,6 +168,7 @@ export const SpeciesView = ({
       <SpeciesTable
         issues={byItem}
         species={family.species}
+        speciesGroups={family.speciesGroups ?? NO_GROUPS}
         selectionActions={
           readOnly && !canViewHistory
             ? undefined
@@ -187,6 +199,40 @@ export const SpeciesView = ({
                         if (sp) setHistorySpecies(sp);
                       }}
                     />
+                  )}
+                  {!readOnly && (
+                    <>
+                      <GroupMenuButton
+                        label="Add to group"
+                        testId="add-to-species-group-button"
+                        groups={family.speciesGroups ?? []}
+                        disabled={ids.length === 0}
+                        emptyTitle="This family has no species groups. Add a group in the Groups section first."
+                        onSelect={(groupId) => {
+                          if (groupId) {
+                            updateFamily(
+                              addSpeciesToGroup(family, groupId, ids),
+                            );
+                          }
+                        }}
+                      />
+                      <GroupMenuButton
+                        label="Remove from group"
+                        testId="remove-from-species-group-button"
+                        groups={(family.speciesGroups ?? []).filter((group) =>
+                          group.speciesIds.some((id) => ids.includes(id)),
+                        )}
+                        disabled={ids.length === 0}
+                        emptyTitle="The selected species are not in a group."
+                        onSelect={(groupId) => {
+                          if (groupId) {
+                            updateFamily(
+                              removeSpeciesFromGroup(family, groupId, ids),
+                            );
+                          }
+                        }}
+                      />
+                    </>
                   )}
                   {!readOnly && (
                     <DeleteSelectedButton
@@ -221,6 +267,7 @@ export const SpeciesView = ({
         }}
         onUpdate={updateSpecies}
         species={selectedSpecies}
+        speciesGroups={family.speciesGroups ?? NO_GROUPS}
       />
       {historySpecies && (
         <EntityHistoryModal

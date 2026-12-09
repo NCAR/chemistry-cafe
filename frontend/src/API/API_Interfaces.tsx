@@ -111,6 +111,8 @@ export interface APIFamily {
   species: Array<APISpecies>;
   reactions: Array<APIReaction>;
   phases: Array<APIPhase>;
+  speciesGroups?: Array<APISpeciesGroup>;
+  reactionGroups?: Array<APIReactionGroup>;
   mechanisms: Array<APIMechanism>;
   verifiedVersions?: Array<APIVerifiedMechanismVersion>;
   saveNote?: string;
@@ -243,6 +245,7 @@ export interface APIReaction {
   products: Array<APIProduct>;
   gasPhaseId?: UUID | null;
   gasPhaseSpeciesId?: UUID | null;
+  reactionGroupId?: UUID | null;
   otherProperties?: Record<string, unknown>;
 }
 
@@ -268,6 +271,23 @@ export interface APIPhase {
   diffusionCoefficients?: Record<UUID, number>;
   densities?: Record<UUID, number>;
   otherProperties?: Record<string, unknown>;
+}
+
+export interface APISpeciesGroup {
+  id: UUID;
+  sourceObjectId?: UUID | null;
+  name: string;
+  description?: string | null;
+  sortOrder?: number | null;
+  speciesIds: Array<UUID>;
+}
+
+export interface APIReactionGroup {
+  id: UUID;
+  sourceObjectId?: UUID | null;
+  name: string;
+  description?: string | null;
+  sortOrder?: number | null;
 }
 
 export interface APIMechanism {

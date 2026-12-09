@@ -385,6 +385,57 @@ describe("HistoryView", () => {
     });
   });
 
+  it("shows one card for the reactions that a save moved to a group", async () => {
+    const groupId = "00000000-0000-0000-0000-0000000000c5";
+    const family: Family = {
+      ...mockFamily,
+      reactionGroups: [{ id: groupId as UUID, name: "C5", description: null }],
+    };
+    const groupOnly = (n: number) => ({
+      id: `rx-entry-${n}` as UUID,
+      changeSetId: "cs-group" as UUID,
+      targetType: "Reaction" as const,
+      targetId: `rx-${n}` as UUID,
+      targetName: `R${n}`,
+      action: "Updated" as const,
+      before: JSON.stringify({ name: `R${n}`, reactionGroupId: null }),
+      after: JSON.stringify({ name: `R${n}`, reactionGroupId: groupId }),
+    });
+    const changeSets: ChangeSet[] = [
+      {
+        id: "cs-group" as UUID,
+        familyId,
+        userId: "u-1" as UUID,
+        timestamp: "2026-11-10T15:00:00Z",
+        note: null,
+        user: { id: "u-1" as UUID, username: "alice", role: "none" },
+        entries: [
+          groupOnly(1),
+          groupOnly(2),
+          groupOnly(3),
+          // A rename and a group change stays a separate entry.
+          {
+            ...groupOnly(4),
+            after: JSON.stringify({ name: "R4 new", reactionGroupId: groupId }),
+          },
+        ],
+      },
+    ];
+    vi.mocked(GetMethods.getFamilyHistory).mockResolvedValue(changeSets);
+
+    render(<HistoryView family={family} />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('3 reactions moved to the group "C5"'),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText("R1")).toBeInTheDocument();
+    expect(screen.getByText("R3")).toBeInTheDocument();
+    // R4 is a separate entry, which shows its rename.
+    expect(screen.getAllByText("R4 new").length).toBeGreaterThan(0);
+  });
+
   it("does not display reaction GUIDs when reactions have no name", async () => {
     const rxnGuid1 = "11111111-2222-3333-4444-555555555555" as UUID;
     const rxnGuid2 = "66666666-7777-8888-9999-aaaaaaaaaaaa" as UUID;

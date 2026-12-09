@@ -6,7 +6,9 @@ import {
   APIProduct,
   APIReactant,
   APIReaction,
+  APIReactionGroup,
   APISpecies,
+  APISpeciesGroup,
   APIUser,
 } from "../API/API_Interfaces";
 import {
@@ -15,8 +17,10 @@ import {
   Phase,
   Reaction,
   reactionAttributeOptions,
+  ReactionGroup,
   ReactionTypeName,
   Species,
+  SpeciesGroup,
 } from "../types/chemistryModels";
 import { updateFamily } from "../API/API_UpdateMethods";
 import { getFamily } from "../API/API_GetMethods";
@@ -89,6 +93,7 @@ export function apiToFrontendReaction(apiReaction: APIReaction): Reaction {
     products: apiReaction.products,
     gasPhaseId: apiReaction.gasPhaseId as UUID | undefined,
     gasPhaseSpeciesId: apiReaction.gasPhaseSpeciesId as UUID | undefined,
+    reactionGroupId: apiReaction.reactionGroupId ?? undefined,
     sourceObjectId: apiReaction.sourceObjectId,
     otherProperties: apiReaction.otherProperties ?? undefined,
     attributes: {},
@@ -337,6 +342,7 @@ export function frontendToAPIReaction(reaction: Reaction): APIReaction {
     products: reaction.products as Array<APIProduct>,
     gasPhaseId: reaction.gasPhaseId as UUID,
     gasPhaseSpeciesId: reaction.gasPhaseSpeciesId as UUID,
+    reactionGroupId: reaction.reactionGroupId ?? null,
     sourceObjectId: reaction.sourceObjectId,
     otherProperties: reaction.otherProperties,
     reactionType: reaction.type,
@@ -540,6 +546,72 @@ export function frontendToAPIMechanism(
 }
 
 /**
+ * Converts a species group as defined by the backend to a species group as
+ * defined by the frontend.
+ */
+export function apiToFrontendSpeciesGroup(
+  group: APISpeciesGroup,
+): SpeciesGroup {
+  return {
+    id: group.id,
+    name: group.name,
+    description: group.description ?? null,
+    sortOrder: group.sortOrder ?? null,
+    speciesIds: group.speciesIds,
+    sourceObjectId: group.sourceObjectId,
+  };
+}
+
+/**
+ * Converts a species group as defined by the frontend to a species group as
+ * defined by the backend.
+ */
+export function frontendToAPISpeciesGroup(
+  group: SpeciesGroup,
+): APISpeciesGroup {
+  return {
+    id: group.id,
+    name: group.name,
+    description: group.description,
+    sortOrder: group.sortOrder ?? null,
+    speciesIds: group.speciesIds,
+    sourceObjectId: group.sourceObjectId,
+  };
+}
+
+/**
+ * Converts a reaction group as defined by the backend to a reaction group as
+ * defined by the frontend.
+ */
+export function apiToFrontendReactionGroup(
+  group: APIReactionGroup,
+): ReactionGroup {
+  return {
+    id: group.id,
+    name: group.name,
+    description: group.description ?? null,
+    sortOrder: group.sortOrder ?? null,
+    sourceObjectId: group.sourceObjectId,
+  };
+}
+
+/**
+ * Converts a reaction group as defined by the frontend to a reaction group as
+ * defined by the backend.
+ */
+export function frontendToAPIReactionGroup(
+  group: ReactionGroup,
+): APIReactionGroup {
+  return {
+    id: group.id,
+    name: group.name,
+    description: group.description,
+    sortOrder: group.sortOrder ?? null,
+    sourceObjectId: group.sourceObjectId,
+  };
+}
+
+/**
  * Converts a family as defined by the backend to a family as defined by the frontend.
  * This is intended to be called right after a backend request.
  *
@@ -562,6 +634,12 @@ export function apiToFrontendFamily(apiFamily: APIFamily): Family {
     species: apiFamily.species.map((e) => apiToFrontendSpecies(e)),
     reactions: apiFamily.reactions.map((e) => apiToFrontendReaction(e)),
     phases: apiFamily.phases.map((e) => apiToFrontendPhase(e)),
+    speciesGroups: (apiFamily.speciesGroups ?? []).map((e) =>
+      apiToFrontendSpeciesGroup(e),
+    ),
+    reactionGroups: (apiFamily.reactionGroups ?? []).map((e) =>
+      apiToFrontendReactionGroup(e),
+    ),
     isInDatabase: true,
     isModified: false,
     isDeleted: false,
@@ -597,6 +675,12 @@ export function frontendToAPIFamily(
       ? family.reactions.map((e) => frontendToAPIReaction(e))
       : [],
     phases: expand ? family.phases.map((e) => frontendToAPIPhase(e)) : [],
+    speciesGroups: expand
+      ? (family.speciesGroups ?? []).map((e) => frontendToAPISpeciesGroup(e))
+      : [],
+    reactionGroups: expand
+      ? (family.reactionGroups ?? []).map((e) => frontendToAPIReactionGroup(e))
+      : [],
     mechanisms: expand
       ? family.mechanisms.map((e) => frontendToAPIMechanism(e, family))
       : [],
