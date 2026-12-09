@@ -26,6 +26,11 @@ ENV VITE_AUTH_URL=${VITE_BASE_URL}/auth \
 ARG VITE_GA_MEASUREMENT_ID=""
 ENV VITE_GA_MEASUREMENT_ID=${VITE_GA_MEASUREMENT_ID}
 
+# VITE_MUSICBOX_URL is the MusicBox Interactive site that "Open in MusicBox
+# Interactive" opens (#234). Leave it empty to use the production site.
+ARG VITE_MUSICBOX_URL=""
+ENV VITE_MUSICBOX_URL=${VITE_MUSICBOX_URL}
+
 # Create a production build
 RUN npm run build
 

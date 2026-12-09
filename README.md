@@ -244,7 +244,14 @@ The frontend *requires* a file named `.env.production` in its directory. This is
 ```py
 VITE_BASE_URL=http://localhost:8080/api  # Backend API endpoint
 VITE_AUTH_URL=http://localhost:8080/auth # Backend auth endpoint
+VITE_MUSICBOX_URL=https://musicbox.acom.ucar.edu # Optional: MusicBox Interactive
 ```
+
+"Open in MusicBox Interactive" sends a mechanism to `VITE_MUSICBOX_URL`. Without it, the
+button uses the production site. MusicBox Interactive accepts the mechanism only from the
+origins in its `VITE_CHEMISTRY_CAFE_ORIGINS`. To test locally, run MusicBox Interactive on
+port 5174 and set `VITE_MUSICBOX_URL=http://localhost:5174` in the root `.env`. Docker Compose
+passes it to the frontend container.
 
 **For Contributors**: Do *not* put secrets in this environment file. These environment variables are served directly to the web browser meaning they are *public*. Any functionality requiring API keys should solely be dealt with in the backend.
 
