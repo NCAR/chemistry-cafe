@@ -26,7 +26,7 @@ defaults. Copy it to create the files you need:
 cp .env.example .env
 
 # ONLY if you also run the backend outside Docker:
-cp .env.example backend/.env      # then edit it: MYSQL_SERVER=localhost
+cp .env.example backend/ChemistryCafeAPI/.env  # then edit it: MYSQL_SERVER=localhost
 ```
 
 Then fill in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` — the only values
@@ -43,10 +43,10 @@ client and add `http://localhost:8080/signin-orcid` to its "Redirect URIs".
 | File | Read by | Notes |
 |------|---------|-------|
 | `.env` (repo root) | `docker compose` | The normal way to run the app. |
-| `backend/.env` | the backend **only when run outside Docker** (`dotnet run`, `dotnet test`, `dotnet ef …`) | Not read inside Docker. Set `MYSQL_SERVER=localhost` here. |
+| `backend/ChemistryCafeAPI/.env` | the backend **only when run outside Docker** (`dotnet run`, `dotnet test`, `dotnet ef …`) | Not read inside Docker. Set `MYSQL_SERVER=localhost` here. |
 | `.env.example` | nobody at runtime | Committed template — update it when adding a variable. |
 
-`.env` and `backend/.env` are git-ignored, so secrets are never committed.
+`.env` and `backend/ChemistryCafeAPI/.env` are git-ignored, so secrets are never committed.
 
 **Variables** (all live in each `.env`; the only value that differs by run mode is `MYSQL_SERVER`)
 
@@ -134,7 +134,7 @@ and run the following commands:
     ```
 4. **Install dependencies for backend**
     ```
-    $ dotnet restore ChemistryCafe.sln
+    $ dotnet restore backend/ChemistryCafe.sln
     ```
 
 ### Database Migrations
@@ -147,7 +147,7 @@ To install the tool:
 $ dotnet tool install --global dotnet-ef --version 8
 ```
 
-The following commands are useful when developing the application. All of these must be executed in the `./backend` directory.
+The following commands are useful when developing the application. All of these must be executed in the `./backend/ChemistryCafeAPI` directory.
 
 To create a migration:
 
@@ -172,7 +172,7 @@ $ dotnet ef migrations script --idempotent -o init.sql
 ## Testing
 
 Both suites run **outside Docker**, so make sure you've done the local setup
-above (frontend `npm install`, `dotnet restore` from the repository root).
+above (frontend `npm install`, `dotnet restore backend/ChemistryCafe.sln`).
 
 ### Frontend
 
@@ -184,28 +184,28 @@ Coverage report: `frontend/coverage/index.html`.
 
 ### Backend
 
-The backend tests need a running MySQL and a `backend/.env` with
+The backend tests need a running MySQL and a `backend/ChemistryCafeAPI/.env` with
 `MYSQL_SERVER=localhost` (see [Environment variables](#environment-variables)).
 The command below starts *only* the database in Docker and runs the tests on
 your host:
 
 ```bash
 docker compose up mysql -d      # start just the database
-dotnet test --collect:"Code Coverage;Format=cobertura"
+dotnet test backend/ChemistryCafeAPI.Tests --collect:"Code Coverage;Format=cobertura"
 docker compose down
 ```
 
 Generate an HTML + lcov coverage report:
 
 ```bash
-reportgenerator -reports:"backend-tests/ChemistryCafeAPI.Tests/TestResults/**/**.cobertura.xml" -targetdir:backend-tests/ChemistryCafeAPI.Tests/coveragereport -reporttypes:Html,lcov -classfilters:"-MySqlConnector.*;-ChemistryCafeAPI.Migrations.*" -filefilters:-/_/src/MySqlConnector/*,-backend-tests/ChemistryCafeAPI.Tests/TestResults/**/coverage.cobertura.xml; rm -r ./backend-tests/ChemistryCafeAPI.Tests/TestResults
+reportgenerator -reports:"backend/ChemistryCafeAPI.Tests/TestResults/**/**.cobertura.xml" -targetdir:backend/ChemistryCafeAPI.Tests/coveragereport -reporttypes:Html,lcov -classfilters:"-MySqlConnector.*;-ChemistryCafeAPI.Migrations.*" -filefilters:-/_/src/MySqlConnector/*,-backend/ChemistryCafeAPI.Tests/TestResults/**/coverage.cobertura.xml; rm -r ./backend/ChemistryCafeAPI.Tests/TestResults
 ```
-Report: `backend-tests/ChemistryCafeAPI.Tests/coveragereport/index.html`.
+Report: `backend/ChemistryCafeAPI.Tests/coveragereport/index.html`.
 
 ### Build check (compiles both, no tests)
 
 ```bash
-dotnet build backend
+dotnet build backend/ChemistryCafe.sln
 cd frontend && npm run build
 ```
 

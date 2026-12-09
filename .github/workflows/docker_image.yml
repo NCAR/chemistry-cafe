@@ -35,8 +35,8 @@ jobs:
       if: github.ref == 'refs/heads/main'
       uses: docker/build-push-action@v4
       with:
-        context: ./backend
-        file: ./backend/Dockerfile
+        context: ./backend/ChemistryCafeAPI
+        file: ./backend/ChemistryCafeAPI/Dockerfile
         push: true
         tags: ghcr.io/ncar/chemistry-cafe-backend:${{ env.SHORT_SHA }},ghcr.io/ncar/chemistry-cafe-backend:latest
 
@@ -44,8 +44,8 @@ jobs:
       if: startsWith(github.ref, 'refs/tags/')
       uses: docker/build-push-action@v4
       with:
-        context: ./backend
-        file: ./backend/Dockerfile
+        context: ./backend/ChemistryCafeAPI
+        file: ./backend/ChemistryCafeAPI/Dockerfile
         push: true
         tags: ghcr.io/ncar/chemistry-cafe-backend:${{ github.ref_name }}
 

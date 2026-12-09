@@ -1,8 +1,8 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ChemistryCafeAPI", "backend/ChemistryCafeAPI.csproj", "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ChemistryCafeAPI", "ChemistryCafeAPI\ChemistryCafeAPI.csproj", "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ChemistryCafeAPI.Tests", "backend-tests\ChemistryCafeAPI.Tests\ChemistryCafeAPI.Tests.csproj", "{C3A7B415-DC5B-4BAC-9CCB-AC25D360B239}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ChemistryCafeAPI.Tests", "ChemistryCafeAPI.Tests\ChemistryCafeAPI.Tests.csproj", "{C3A7B415-DC5B-4BAC-9CCB-AC25D360B239}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

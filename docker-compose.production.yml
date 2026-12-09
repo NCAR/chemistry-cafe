@@ -42,7 +42,7 @@ services:
   backend_production:
     container_name: backend_production
     build:
-      context: ./backend # Path to your back-end repository
+      context: ./backend/ChemistryCafeAPI # Path to your back-end repository
       dockerfile: Dockerfile
       target: final
       args:
