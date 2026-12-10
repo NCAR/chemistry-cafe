@@ -33,8 +33,13 @@ public partial class User
     /// <summary>
     /// Returns the user's full name if available, otherwise their username.
     /// </summary>
-    public string GetDisplayName() =>
-        !string.IsNullOrWhiteSpace(FirstName) || !string.IsNullOrWhiteSpace(LastName)
-            ? $"{FirstName ?? ""} {LastName ?? ""}".Trim()
-            : Username;
+    public string GetDisplayName() => DisplayName(FirstName, LastName, Username);
+
+    /// <summary>
+    /// Returns the full name if available, otherwise the username.
+    /// </summary>
+    public static string DisplayName(string? firstName, string? lastName, string username) =>
+        !string.IsNullOrWhiteSpace(firstName) || !string.IsNullOrWhiteSpace(lastName)
+            ? $"{firstName ?? ""} {lastName ?? ""}".Trim()
+            : username;
 }
