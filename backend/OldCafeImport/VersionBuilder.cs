@@ -96,7 +96,7 @@ public class VersionBuilder
             {
                 properties["cam_chem"] = molecule.CamChem;
             }
-            properties["id"] = molecule.Id;
+            properties["oldcafe_id"] = molecule.Id;
         }
         else
         {
@@ -122,7 +122,7 @@ public class VersionBuilder
             return existing;
         }
 
-        var properties = new Dictionary<string, object> { ["id"] = old.Key };
+        var properties = new Dictionary<string, object> { ["oldcafe_id"] = old.Key };
         var camChem = new Dictionary<string, object>();
         var wrfChem = new Dictionary<string, object>();
         if (obsolete)

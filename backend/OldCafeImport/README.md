@@ -67,8 +67,8 @@ The old app does not change a reaction row. An edit makes a new row, and a tag p
   An old user with no match gets a placeholder user with the same username. The placeholder has no sign-in account.
   Each old user with `edit = 1` becomes an editor of the family.
 - **References.** The program writes the old references into `references` on each reaction.
-- **Traceability.** Each species, reaction, and mechanism has `id` with the old row id.
-  Each verified version has `tag_id` and `tag_file` with the old tag.
+- **Traceability.** Each species, reaction, and mechanism has `oldcafe_id` with the old row id.
+  Each verified version has `oldcafe_tag_id` and `oldcafe_tag_file` with the old tag.
 
 ### Reaction types
 

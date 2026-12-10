@@ -134,7 +134,7 @@ await using (var context = new ChemistryDbContext(options))
     {
         var reactions = (data.BranchReactions.GetValueOrDefault(branch.Id) ?? new())
             .Select(key => builder.Reactions[key]);
-        var properties = new Dictionary<string, object> { ["id"] = branch.Id };
+        var properties = new Dictionary<string, object> { ["oldcafe_id"] = branch.Id };
         if (data.MechanismCamChem.TryGetValue(branch.Id, out var cam))
         {
             properties["cam_chem"] = cam;
@@ -198,10 +198,10 @@ else
         }
         builder.AddSpeciesGroups();
 
-        var properties = new Dictionary<string, object> { ["tag_id"] = tag.Id };
+        var properties = new Dictionary<string, object> { ["oldcafe_tag_id"] = tag.Id };
         if (tag.FileName != null)
         {
-            properties["tag_file"] = tag.FileName;
+            properties["oldcafe_tag_file"] = tag.FileName;
         }
         Mechanism mechanism = builder.BuildMechanism(tag.Name, null, familyId, reactions,
             Array.Empty<int>(), properties, tag.Date);
