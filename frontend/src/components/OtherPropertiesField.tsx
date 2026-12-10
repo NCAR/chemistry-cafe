@@ -7,6 +7,7 @@ import {
   OtherProperties,
   OtherPropertiesModal,
 } from "./modals/OtherPropertiesModal";
+import type { OtherPropertiesItem } from "./modals/otherProperties/ModelTabs";
 
 // Shows each other property as "__key = value". A nested value shows as JSON.
 export const otherPropertiesSummary = (
@@ -54,6 +55,8 @@ type OtherPropertiesFieldProps = {
   noun: string;
   /** Opens the modal only to view the properties. There is no editing. */
   readOnly?: boolean;
+  /** The kind of item, so the modal shows the model tabs of that kind. */
+  item?: OtherPropertiesItem;
 };
 
 /**
@@ -66,6 +69,7 @@ export const OtherPropertiesField = ({
   onChange,
   noun,
   readOnly = false,
+  item,
 }: OtherPropertiesFieldProps) => {
   const [open, setOpen] = useState<boolean>(false);
   const summary = otherPropertiesSummary(properties);
@@ -106,6 +110,7 @@ export const OtherPropertiesField = ({
         open={open}
         properties={properties ?? undefined}
         readOnly={readOnly}
+        item={item}
         onClose={() => setOpen(false)}
         onSubmit={onChange}
       />
