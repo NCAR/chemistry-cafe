@@ -49,24 +49,26 @@ So a second run with the same name deletes the first import and then imports aga
 The old app does not change a reaction row. An edit makes a new row, and a tag points to the rows of that time.
 
 - **Current version.** The current version holds each reaction row that a branch uses.
-  It also holds each row that no branch and no tag uses. These rows get `__obsolete: true`.
+  It also holds each row that no branch and no tag uses. These rows get `obsolete: true`.
 - **Branches.** Each branch becomes a mechanism.
   The 2 deprecated branches and their tags are not imported.
 - **Tags.** Each tag that is not buggy becomes a verified mechanism version.
   Each verified version has its own frozen family version with only the species and reactions of the tag.
   The tag user is the verifier. The tag comments become the notes.
 - **Species.** Each molecule becomes a species.
-  The formula goes into `__formula`, and the CAM-chem columns go into `__cam_chem`.
+  The formula goes into `formula`, and the CAM-chem columns go into `cam_chem`.
   The molecular weight changes from g mol-1 to kg mol-1.
-  A name that a reaction uses but the molecules table does not have becomes a species with `__not_in_old_molecules: true`.
+  A name that a reaction uses but the molecules table does not have becomes a species with `not_in_molecules: true`.
 - **Phase.** Each version has one phase, "gas", with all of its species.
+- **Other properties.** The keys are stored without the `__` prefix. The editor and the export add it.
 - **Groups.** Each old family becomes a species group.
   The reaction groups and the photolysis groups become reaction groups. Two groups with the same name become one group.
 - **Users.** The program matches each old user by username.
-  An old user with no match gets a placeholder user with the prefix `oldcafe-`.
+  An old user with no match gets a placeholder user with the same username. The placeholder has no sign-in account.
   Each old user with `edit = 1` becomes an editor of the family.
-- **References.** The program writes the old references into `__references` on each reaction.
-- **Traceability.** Each species, reaction, and mechanism has `__old_cafe_id` with the old row id.
+- **References.** The program writes the old references into `references` on each reaction.
+- **Traceability.** Each species, reaction, and mechanism has `id` with the old row id.
+  Each verified version has `tag_id` and `tag_file` with the old tag.
 
 ### Reaction types
 
@@ -76,7 +78,7 @@ The program changes the rate constants from (cm3 molecule-1)^(order-1) s-1 to SI
 |---|---|---|
 | All of `r1` to `r5` | Troe | `k0A = r1`, `k0B = -r2`, `kinfA = r3`, `kinfB = -r4`, `Fc = r5`, `N = 1` |
 | `r1`, and maybe `r2` | Arrhenius | `A = r1`, `C = r2` |
-| Photolysis row | Photolysis | `scalingFactor = tuv_coeff`. The CAM label goes into `__cam_chem.rate`. |
+| Photolysis row | Photolysis | `scalingFactor = tuv_coeff`. The CAM label goes into `cam_chem.rate`. |
 | No rate columns | User defined | The CAM user rate (`usr_*`) is the reaction name. |
 
 The new Troe type includes `[M]`. So the program removes `M` from the reactants and the products of each Troe reaction.

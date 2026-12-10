@@ -90,19 +90,19 @@ public class VersionBuilder
             }
             if (!string.IsNullOrWhiteSpace(molecule.Formula))
             {
-                properties["__formula"] = molecule.Formula.Trim();
+                properties["formula"] = molecule.Formula.Trim();
             }
             if (molecule.CamChem.Count > 0)
             {
-                properties["__cam_chem"] = molecule.CamChem;
+                properties["cam_chem"] = molecule.CamChem;
             }
-            properties["__old_cafe_id"] = molecule.Id;
+            properties["id"] = molecule.Id;
         }
         else
         {
             // A reaction uses a name that the molecules table does not have.
             MissingSpecies.Add(name);
-            properties["__not_in_old_molecules"] = true;
+            properties["not_in_molecules"] = true;
         }
 
         species.OtherProperties = ToJson(properties);
@@ -122,12 +122,12 @@ public class VersionBuilder
             return existing;
         }
 
-        var properties = new Dictionary<string, object> { ["__old_cafe_id"] = old.Key };
+        var properties = new Dictionary<string, object> { ["id"] = old.Key };
         var camChem = new Dictionary<string, object>();
         var wrfChem = new Dictionary<string, object>();
         if (obsolete)
         {
-            properties["__obsolete"] = true;
+            properties["obsolete"] = true;
         }
 
         var reaction = new Reaction
@@ -154,7 +154,7 @@ public class VersionBuilder
             camChem["rate"] = old.PhotolysisRate ?? old.Label;
             if (old.TuvLabel != null)
             {
-                properties["__tuvx"] = new Dictionary<string, object> { ["label"] = old.TuvLabel };
+                properties["tuvx"] = new Dictionary<string, object> { ["label"] = old.TuvLabel };
             }
             if (old.WrfPhotoRate != null)
             {
@@ -224,15 +224,15 @@ public class VersionBuilder
         }
         if (_data.ReactionReferences.TryGetValue(old.Key, out var references))
         {
-            properties["__references"] = references;
+            properties["references"] = references;
         }
         if (camChem.Count > 0)
         {
-            properties["__cam_chem"] = camChem;
+            properties["cam_chem"] = camChem;
         }
         if (wrfChem.Count > 0)
         {
-            properties["__wrf_chem"] = wrfChem;
+            properties["wrf_chem"] = wrfChem;
         }
         reaction.OtherProperties = ToJson(properties);
 

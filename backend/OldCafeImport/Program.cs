@@ -72,15 +72,15 @@ await using (var context = new ChemistryDbContext(options))
     foreach (OldUser old in data.Users)
     {
         // Match by username. An old user with no match gets a placeholder
-        // user. The "oldcafe-" prefix marks it. Nobody can sign in as it.
-        User? match = await context.Users.FirstOrDefaultAsync(u => u.Username == old.Username)
-            ?? await context.Users.FirstOrDefaultAsync(u => u.Username == "oldcafe-" + old.Username);
+        // user with the same username. It has no sign-in account, so nobody
+        // can sign in as it.
+        User? match = await context.Users.FirstOrDefaultAsync(u => u.Username == old.Username);
         if (match == null)
         {
             match = new User
             {
                 Id = Guid.NewGuid(),
-                Username = "oldcafe-" + old.Username,
+                Username = old.Username,
                 FirstName = old.FirstName,
                 LastName = old.LastName,
                 Role = Role.None,
@@ -134,10 +134,10 @@ await using (var context = new ChemistryDbContext(options))
     {
         var reactions = (data.BranchReactions.GetValueOrDefault(branch.Id) ?? new())
             .Select(key => builder.Reactions[key]);
-        var properties = new Dictionary<string, object> { ["__old_cafe_id"] = branch.Id };
+        var properties = new Dictionary<string, object> { ["id"] = branch.Id };
         if (data.MechanismCamChem.TryGetValue(branch.Id, out var cam))
         {
-            properties["__cam_chem"] = cam;
+            properties["cam_chem"] = cam;
         }
         Mechanism mechanism = builder.BuildMechanism(branch.Name, family, familyId, reactions,
             data.MechanismListSpecies.GetValueOrDefault(branch.Id) ?? new(), properties, now);
@@ -198,10 +198,10 @@ else
         }
         builder.AddSpeciesGroups();
 
-        var properties = new Dictionary<string, object> { ["__old_cafe_tag_id"] = tag.Id };
+        var properties = new Dictionary<string, object> { ["tag_id"] = tag.Id };
         if (tag.FileName != null)
         {
-            properties["__old_cafe_tag_file"] = tag.FileName;
+            properties["tag_file"] = tag.FileName;
         }
         Mechanism mechanism = builder.BuildMechanism(tag.Name, null, familyId, reactions,
             Array.Empty<int>(), properties, tag.Date);
