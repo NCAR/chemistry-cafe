@@ -49,6 +49,126 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
     }
 
     /// <summary>
+    /// Gives the small form of each family that the viewer can see, for the
+    /// browse page. Each query reads only the columns of the summary.
+    /// </summary>
+    /// <param name="viewer">The user who is viewing the families. If null, only public families are returned.</param>
+    public async Task<List<FamilySummaryDto>> GetFamilySummariesAsync(User? viewer = null)
+    {
+        var families = await VisibleTo(context.Families.AsNoTracking(), viewer)
+            .Where(f => !f.IsArchived)
+            .Select(f => new FamilySummaryDto
+            {
+                Id = f.Id,
+                Owner = new OwnerDto { Id = f.Owner.Id, Username = f.Owner.Username, Role = f.Owner.Role },
+                ContributorIds = f.Contributors.Select(c => c.UserId).ToList(),
+                Name = f.Name,
+                Description = f.Description,
+                IsPublic = f.IsPublic,
+                CurrentVersionId = f.CurrentVersionId,
+            })
+            .AsSplitQuery()
+            .ToListAsync();
+        if (families.Count == 0) return families;
+
+        var familyIds = families.Select(f => f.Id).ToList();
+        var versionIds = families
+            .Where(f => f.CurrentVersionId.HasValue)
+            .Select(f => f.CurrentVersionId!.Value)
+            .ToList();
+
+        var species = (await context.Species.AsNoTracking()
+            .Where(s => versionIds.Contains(s.FamilyVersionId))
+            .Select(s => new { s.FamilyVersionId, s.Name, s.Description })
+            .ToListAsync())
+            .ToLookup(s => s.FamilyVersionId);
+
+        var reactions = (await context.Reactions.AsNoTracking()
+            .Where(r => versionIds.Contains(r.FamilyVersionId))
+            .Select(r => new { r.FamilyVersionId, r.Name, r.Description, r.ReactionType })
+            .ToListAsync())
+            .ToLookup(r => r.FamilyVersionId);
+
+        // A mechanism of the current version, or each mechanism when the
+        // family has no current version. This is the same rule as FamilyDto.
+        var mechanisms = (await context.Mechanisms.AsNoTracking()
+            .Where(m => familyIds.Contains(m.FamilyId)
+                && (m.Family!.CurrentVersionId == null || m.FamilyVersionId == m.Family.CurrentVersionId))
+            .Select(m => new
+            {
+                m.FamilyId,
+                m.Id,
+                m.Name,
+                m.Description,
+                m.UpdatedDate,
+                ReactionCount = m.Reactions.Count,
+            })
+            .ToListAsync())
+            .ToLookup(m => m.FamilyId);
+
+        var verifiedVersions = await context.VerifiedMechanismVersions.AsNoTracking()
+            .Where(v => familyIds.Contains(v.FamilyId))
+            .Select(v => new
+            {
+                v.MechanismId,
+                v.SourceMechanismId,
+                v.VerifiedDate,
+                v.IsArchived,
+                v.IsDeprecated,
+                v.Verifier.FirstName,
+                v.Verifier.LastName,
+                v.Verifier.Username,
+            })
+            .ToListAsync();
+
+        // A frozen copy of a verified mechanism is not a mechanism of the family.
+        var frozenMechanismIds = verifiedVersions.Select(v => v.MechanismId).ToHashSet();
+
+        // The last verification of each mechanism.
+        var latestVerification = verifiedVersions
+            .Where(v => !v.IsArchived && !v.IsDeprecated && v.SourceMechanismId.HasValue)
+            .GroupBy(v => v.SourceMechanismId!.Value)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(v => v.VerifiedDate).First());
+
+        foreach (var family in families)
+        {
+            family.Mechanisms = mechanisms[family.Id]
+                .Where(m => !frozenMechanismIds.Contains(m.Id))
+                .Select(m =>
+                {
+                    var summary = new MechanismSummaryDto
+                    {
+                        Id = m.Id,
+                        Name = m.Name,
+                        Description = m.Description,
+                        ReactionCount = m.ReactionCount,
+                    };
+                    // A mechanism is verified when it did not change after its last verification.
+                    if (latestVerification.TryGetValue(m.Id, out var v) && m.UpdatedDate <= v.VerifiedDate)
+                    {
+                        summary.Verified = true;
+                        summary.VerifiedDate = v.VerifiedDate;
+                        summary.VerifiedBy = User.DisplayName(v.FirstName, v.LastName, v.Username);
+                    }
+                    return summary;
+                })
+                .ToList();
+
+            if (family.CurrentVersionId is Guid versionId)
+            {
+                family.Species = species[versionId]
+                    .Select(s => new SpeciesSummaryDto { Name = s.Name, Description = s.Description })
+                    .ToList();
+                family.Reactions = reactions[versionId]
+                    .Select(r => new ReactionSummaryDto { Name = r.Name, Description = r.Description, ReactionType = r.ReactionType })
+                    .ToList();
+            }
+        }
+
+        return families;
+    }
+
+    /// <summary>
     /// Gets a specific family from the database
     /// </summary>
     /// <param name="id">The id of the family</param>
