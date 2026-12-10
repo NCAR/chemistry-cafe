@@ -4,6 +4,44 @@ This console program imports the old Chemistry Cafe database into the current sc
 The old database is PostgreSQL, from the app at git tag `v1.0.0`.
 The program writes one family to the MySQL database of the current app.
 
+The import code is in the API project, in `ChemistryCafeAPI/SeedData/Legacy/`, because the seed uses it too.
+This program only reads the old database and runs that code.
+
+## The seed
+
+The backend seed adds the legacy family from a snapshot of the old database:
+`ChemistryCafeAPI/SeedData/Legacy/oldcafe-snapshot.json.gz`.
+
+- **The snapshot.** It holds the result of each query of the import, and nothing more.
+  So it has no passwords, no initials, no `log` table, and no comments other than the tag notes.
+  The old users keep their usernames and names.
+- **When it runs.** The seed runs when `SEED_DATABASE` is on and the "Legacy Chemistry Cafe" family is not in the database.
+  It also runs again when an earlier seed did not finish.
+  It runs in the background after the app starts, because it takes longer than the health checks wait.
+- **The settings.**
+
+  | Variable | Default | Meaning |
+  |---|---|---|
+  | `SEED_LEGACY_FAMILY` | `true` | Add the legacy family. |
+  | `SEED_LEGACY_TAGS` | `false` | Also add a verified version for each of the 313 old tags. This makes about 650 MB of tables, so use it only with a large database. |
+
+- **The owner.** The `NCAR` user owns the family. The normal seed makes this user.
+- **Accounts.** An old user has no sign-in account.
+  To give a person their old user, set `OrcidId` or `GoogleId` on that user row before the person signs in for the first time.
+
+## Export the snapshot
+
+Export the snapshot again after a change to a query of the import.
+The `LegacyFamilySeederTests` fail when the import asks for a query that the snapshot does not have.
+
+1. Do steps 1 and 2 of [Run the import](#run-the-import). The MySQL values are not necessary.
+2. Run the program with `--export-snapshot`:
+
+   ```sh
+   cd backend/OldCafeImport
+   dotnet run -- --export-snapshot ../ChemistryCafeAPI/SeedData/Legacy/oldcafe-snapshot.json.gz
+   ```
+
 ## Run the import
 
 1. Restore the old dump into a PostgreSQL 10 container with a local port:
@@ -39,6 +77,8 @@ The options are:
 | `--owner <username>` | The owner of the family. The user must exist. The default is `NCAR`. |
 | `--public` | Make the family public. Without this option, the family is private. |
 | `--skip-tags` | Import only the current version. This run takes about 10 seconds. |
+| `--snapshot <path>` | Read the old data from a snapshot file, not from PostgreSQL. `OLD_CAFE_CONNECTION` is then not necessary. |
+| `--export-snapshot <path>` | Write the snapshot file and stop. The program does not write to MySQL. |
 
 A full run takes about 3 minutes.
 The family name sets the family id.

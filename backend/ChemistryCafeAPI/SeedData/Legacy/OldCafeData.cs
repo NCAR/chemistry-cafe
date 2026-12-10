@@ -1,6 +1,6 @@
-using Npgsql;
+using System.Data.Common;
 
-namespace OldCafeImport;
+namespace ChemistryCafeAPI.SeedData.Legacy;
 
 // The rows of the old PostgreSQL database (git tag v1.0.0) that the import
 // uses. The reader loads all of them into memory, because the old database is
@@ -51,27 +51,21 @@ public class OldCafeData
     public Dictionary<string, List<string>> ReactionReferences { get; } = new();
     public Dictionary<string, List<Dictionary<string, object>>> ReactionRdiags { get; } = new();
 
-    public static async Task<OldCafeData> LoadAsync(string connectionString)
+    /// <summary>
+    /// Reads the rows from a source: the old PostgreSQL database, or a
+    /// snapshot of the rows that the import uses.
+    /// </summary>
+    public static async Task<OldCafeData> LoadAsync(IOldCafeSource source)
     {
         var data = new OldCafeData();
-        await using var connection = new NpgsqlConnection(connectionString);
-        await connection.OpenAsync();
 
-        async Task Each(string sql, Action<NpgsqlDataReader> read)
-        {
-            await using var command = new NpgsqlCommand(sql, connection);
-            await using var reader = await command.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
-            {
-                read(reader);
-            }
-        }
+        Task Each(string sql, Action<DbDataReader> read) => source.EachAsync(sql, read);
 
-        static string? Text(NpgsqlDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
-        static int? Int(NpgsqlDataReader r, int i) => r.IsDBNull(i) ? null : r.GetInt32(i);
+        static string? Text(DbDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
+        static int? Int(DbDataReader r, int i) => r.IsDBNull(i) ? null : r.GetInt32(i);
         // Real columns are read as text, so a float4 value such as 2.08e-11
         // does not get extra digits.
-        static double? Number(NpgsqlDataReader r, int i) =>
+        static double? Number(DbDataReader r, int i) =>
             r.IsDBNull(i) ? null : double.Parse(r.GetString(i), System.Globalization.CultureInfo.InvariantCulture);
 
         // Species externals go into the CAM-chem properties of each species.
