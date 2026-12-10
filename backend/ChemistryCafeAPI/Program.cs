@@ -5,6 +5,7 @@ using ChemistryCafeAPI.Controllers;
 using System.Diagnostics.CodeAnalysis;
 using ChemistryCafeAPI.Models;
 using ChemistryCafeAPI.SeedData;
+using ChemistryCafeAPI.SeedData.Legacy;
 using dotenv.net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -250,6 +251,35 @@ public class Program {
                 var context = scope.ServiceProvider.GetRequiredService<ChemistryDbContext>();
                 DbInitializer.Seed(context);
             }
+
+            // SEED_LEGACY_FAMILY (default true) adds the family of the old
+            // Chemistry Cafe from SeedData/Legacy/oldcafe-snapshot.json.gz.
+            // SEED_LEGACY_TAGS (default false) also adds a verified version
+            // for each of the 313 old tags, which needs a large database.
+            if (EnvironmentFlag("SEED_LEGACY_FAMILY", true))
+            {
+                bool withTags = EnvironmentFlag("SEED_LEGACY_TAGS", false);
+                DbContextOptions<ChemistryDbContext> seedOptions;
+                using (var scope = app.Services.CreateScope())
+                {
+                    seedOptions = scope.ServiceProvider.GetRequiredService<DbContextOptions<ChemistryDbContext>>();
+                }
+                var seedLogger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("LegacyFamilySeeder");
+                // The import takes longer than the health checks wait, so it
+                // runs after the app starts.
+                app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await LegacyFamilySeeder.SeedAsync(seedOptions, withTags,
+                            message => seedLogger.LogInformation("{Message}", message));
+                    }
+                    catch (Exception ex)
+                    {
+                        seedLogger.LogError(ex, "The legacy family seed failed.");
+                    }
+                }));
+            }
         }
 
         if (app.Environment.IsDevelopment())
@@ -279,5 +309,20 @@ public class Program {
         app.UseAuthorization();
         app.MapControllers();
         app.Run();
+
+        static bool EnvironmentFlag(string name, bool defaultValue)
+        {
+            string? value = Environment.GetEnvironmentVariable(name);
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return defaultValue;
+            }
+            if (bool.TryParse(value, out bool parsed))
+            {
+                return parsed;
+            }
+            Console.WriteLine($"WARNING: {name}='{value}' is not 'true' or 'false'. It is {defaultValue}.");
+            return defaultValue;
+        }
     }
 }

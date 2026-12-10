@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using ChemistryCafeAPI.Models;
 
-namespace OldCafeImport;
+namespace ChemistryCafeAPI.SeedData.Legacy;
 
 /// <summary>
 /// Builds the species, the gas phase, the groups, and the reactions of one
