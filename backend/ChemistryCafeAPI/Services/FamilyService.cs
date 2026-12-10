@@ -19,7 +19,8 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
     /// <returns>List of families</returns>
     public async Task<IEnumerable<Family>> GetFamiliesAsync(bool expand, User? viewer = null)
     {
-        IQueryable<Family> query = VisibleTo(context.Families, viewer)
+        // The caller only reads the families, so EF does not track them.
+        IQueryable<Family> query = VisibleTo(context.Families.AsNoTracking(), viewer)
             .Where(f => !f.IsArchived)
             .IncludeMetadataAndVerifiedVersions();
 
@@ -50,7 +51,8 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
     /// <returns>Family or null if not found</returns>
     public async Task<Family?> GetFamilyAsync(Guid id, User? viewer = null)
     {
-        var family = await VisibleTo(context.Families, viewer)
+        // The caller only reads the family, so EF does not track it.
+        var family = await VisibleTo(context.Families.AsNoTracking(), viewer)
             .IncludeMetadataAndVerifiedVersions()
             .IncludeFullCurrentVersion()
             .SingleOrDefaultAsync(f => f.Id == id);
@@ -320,27 +322,20 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
 
         if (frozenFamilyVersionIds.Count > 0)
         {
-            var frozenSpeciesIds = (await context.Species
-                .Where(s => frozenFamilyVersionIds.Contains(s.FamilyVersionId))
-                .Select(s => s.Id)
-                .ToListAsync()).ToHashSet();
-            var frozenReactionIds = (await context.Reactions
-                .Where(r => frozenFamilyVersionIds.Contains(r.FamilyVersionId))
-                .Select(r => r.Id)
-                .ToListAsync()).ToHashSet();
-            var frozenPhaseIds = (await context.Phases
-                .Where(p => frozenFamilyVersionIds.Contains(p.FamilyVersionId))
-                .Select(p => p.Id)
-                .ToListAsync()).ToHashSet();
+            // The database checks the ids, so the service does not load the
+            // ids of every frozen version. A family with many verified
+            // versions has hundreds of thousands of them.
+            var mechanismSpeciesIds = family.Mechanisms.SelectMany(m => m.SpeciesIds).Distinct().ToList();
+            var mechanismReactionIds = family.Mechanisms.SelectMany(m => m.ReactionIds).Distinct().ToList();
+            var mechanismPhaseIds = family.Mechanisms.SelectMany(m => m.PhaseIds).Distinct().ToList();
 
-            foreach (var mech in family.Mechanisms)
+            bool usesFrozenData =
+                await context.Species.AnyAsync(s => frozenFamilyVersionIds.Contains(s.FamilyVersionId) && mechanismSpeciesIds.Contains(s.Id))
+                || await context.Reactions.AnyAsync(r => frozenFamilyVersionIds.Contains(r.FamilyVersionId) && mechanismReactionIds.Contains(r.Id))
+                || await context.Phases.AnyAsync(p => frozenFamilyVersionIds.Contains(p.FamilyVersionId) && mechanismPhaseIds.Contains(p.Id));
+            if (usesFrozenData)
             {
-                if (mech.SpeciesIds.Any(id => frozenSpeciesIds.Contains(id)) ||
-                    mech.ReactionIds.Any(id => frozenReactionIds.Contains(id)) ||
-                    mech.PhaseIds.Any(id => frozenPhaseIds.Contains(id)))
-                {
-                    return QueryResult.ValidationError;
-                }
+                return QueryResult.ValidationError;
             }
         }
 

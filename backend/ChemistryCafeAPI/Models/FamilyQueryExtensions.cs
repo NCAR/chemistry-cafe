@@ -26,7 +26,7 @@ public static class FamilyQueryExtensions
 
     /// <summary>
     /// Includes CurrentVersion (with Species, Phases, PhaseSpecies, species and reaction groups, Reactions, Reactants, Products, and all 11 rate parameter tables)
-    /// as well as Mechanisms (with Species, Reactions, and Phases).
+    /// as well as the Mechanisms of the current version (with Species, Reactions, and Phases).
     /// </summary>
     public static IQueryable<Family> IncludeFullCurrentVersion(this IQueryable<Family> query)
     {
@@ -84,11 +84,15 @@ public static class FamilyQueryExtensions
                 .ThenInclude(g => g.Members)
             .Include(f => f.CurrentVersion)
                 .ThenInclude(v => v.ReactionGroups)
-            .Include(f => f.Mechanisms)
+            // Only the mechanisms of the current version. A verified mechanism
+            // uses a frozen version, and each frozen version has its own copy
+            // of the species and reactions. A family with many verified
+            // versions would load all of those copies.
+            .Include(f => f.Mechanisms.Where(m => m.FamilyVersion!.Family.CurrentVersionId == m.FamilyVersionId))
                 .ThenInclude(m => m.Species)
-            .Include(f => f.Mechanisms)
+            .Include(f => f.Mechanisms.Where(m => m.FamilyVersion!.Family.CurrentVersionId == m.FamilyVersionId))
                 .ThenInclude(m => m.Reactions)
-            .Include(f => f.Mechanisms)
+            .Include(f => f.Mechanisms.Where(m => m.FamilyVersion!.Family.CurrentVersionId == m.FamilyVersionId))
                 .ThenInclude(m => m.Phases);
     }
 
