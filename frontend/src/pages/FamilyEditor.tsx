@@ -10,7 +10,6 @@ import {
   Chip,
   CircularProgress,
   FormControlLabel,
-  IconButton,
   Paper,
   Snackbar,
   Switch,
@@ -18,7 +17,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import AddIcon from "@mui/icons-material/Add";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import LockIcon from "@mui/icons-material/Lock";
 import { Family, Mechanism } from "../types/chemistryModels";
@@ -47,6 +46,7 @@ import {
 } from "../helpers/localFamilies";
 import { GeneralInfoView } from "../components/familyEditor/GeneralInfoView";
 import { MechanismsView } from "../components/familyEditor/MechanismsView";
+import { MechanismTable } from "../components/familyEditor/MechanismTable";
 import { MechanismEditor } from "../components/MechanismEditor";
 import { PhaseView } from "../components/familyEditor/PhaseView";
 import { GroupsView } from "../components/familyEditor/GroupsView";
@@ -73,6 +73,7 @@ export type ActiveView =
   | { type: "phases" }
   | { type: "groups" }
   | { type: "history" }
+  | { type: "mechanisms" }
   | { type: "mechanism"; mechanismId: UUID };
 
 const FamilyEditor = () => {
@@ -630,7 +631,7 @@ const FamilyEditor = () => {
       ...family,
       mechanisms: family.mechanisms.filter((m) => m.id !== mechanismId),
     });
-    setSelectedView({ type: "general" });
+    setSelectedView({ type: "mechanisms" });
   };
 
   // Validation
@@ -649,12 +650,7 @@ const FamilyEditor = () => {
         setSelectedView({ type: "phases" });
         break;
       case "mechanisms":
-        if (family && family.mechanisms.length > 0) {
-          setSelectedView({
-            type: "mechanism",
-            mechanismId: family.mechanisms[0].id as UUID,
-          });
-        }
+        setSelectedView({ type: "mechanisms" });
         break;
       default:
         setSelectedView({ type: "general" });
@@ -674,6 +670,15 @@ const FamilyEditor = () => {
     }
     return family.mechanisms.filter((m) => !verifiedCopyIds.has(m.id));
   }, [family?.mechanisms, verifiedCopyIds, isVersionSnapshot]);
+
+  // The number of problems of each mechanism, for the mechanism table.
+  const problemsByMechanism = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const issue of validation.issues) {
+      counts.set(issue.mechanismId, (counts.get(issue.mechanismId) ?? 0) + 1);
+    }
+    return counts;
+  }, [validation.issues]);
 
   // Current selected mechanism
   const currentMechanism = useMemo(() => {
@@ -1222,6 +1227,21 @@ const FamilyEditor = () => {
                   testId="family-groups-tab"
                 />
 
+                {/* Mechanisms */}
+                <SidebarItem
+                  label="Mechanisms"
+                  count={editableMechanisms.length}
+                  problemCount={problemsByMechanism.size}
+                  isSelected={
+                    selectedView.type === "mechanisms" ||
+                    selectedView.type === "mechanism"
+                  }
+                  onClick={() => {
+                    setSelectedView({ type: "mechanisms" });
+                  }}
+                  testId="family-mechanisms-tab"
+                />
+
                 {/* History */}
                 {canViewHistory && (
                   <SidebarItem
@@ -1232,87 +1252,6 @@ const FamilyEditor = () => {
                     }}
                     testId="family-history-tab"
                   />
-                )}
-
-                {/* MECHANISM Section Header */}
-                <Box
-                  sx={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    mt: 3,
-                    mb: 0.5,
-                    px: 1,
-                  }}
-                  data-testid="family-mechanisms-tab"
-                >
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: "text.secondary",
-                      fontWeight: 700,
-                      fontSize: "0.75rem",
-                      letterSpacing: "0.08em",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    MECHANISM
-                  </Typography>
-                  {!canEdit ? null : (
-                    <Tooltip title="Create a new mechanism">
-                      <IconButton
-                        size="small"
-                        aria-label="Create a new mechanism"
-                        data-testid="create-mechanism-button"
-                        onClick={() => setMechanismCreationModalOpen(true)}
-                        sx={{ p: 0.25 }}
-                      >
-                        <AddIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  )}
-                </Box>
-
-                {/* Mechanisms list */}
-                {editableMechanisms.length === 0 ? (
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    sx={{ px: 1, py: 1, display: "block" }}
-                  >
-                    No mechanisms yet
-                  </Typography>
-                ) : (
-                  editableMechanisms.map((mech) => {
-                    const reactionCount = mech.reactionIds?.length ?? 0;
-                    const issuesForMech = validation.issues.filter(
-                      (i) => i.mechanismId === mech.id,
-                    ).length;
-                    const isSelected =
-                      selectedView.type === "mechanism" &&
-                      selectedView.mechanismId === mech.id;
-
-                    return (
-                      <SidebarItem
-                        key={mech.id}
-                        label={mech.name || "<No Name>"}
-                        count={reactionCount}
-                        problemCount={issuesForMech}
-                        isSelected={isSelected}
-                        onClick={() => {
-                          localStorage.setItem(
-                            "selectedEditorMechanismId",
-                            mech.id,
-                          );
-                          setSelectedView({
-                            type: "mechanism",
-                            mechanismId: mech.id as UUID,
-                          });
-                        }}
-                        testId={`mechanism-item-${mech.id}`}
-                      />
-                    );
-                  })
                 )}
               </Box>
             </Box>
@@ -1378,6 +1317,32 @@ const FamilyEditor = () => {
                 )}
                 {selectedView.type === "history" && (
                   <HistoryView family={family} />
+                )}
+                {selectedView.type === "mechanisms" && (
+                  <MechanismTable
+                    mechanisms={editableMechanisms}
+                    problemsByMechanism={problemsByMechanism}
+                    onOpen={(id) => {
+                      localStorage.setItem("selectedEditorMechanismId", id);
+                      setSelectedView({ type: "mechanism", mechanismId: id });
+                    }}
+                    onAdd={
+                      canEdit
+                        ? () => setMechanismCreationModalOpen(true)
+                        : undefined
+                    }
+                  />
+                )}
+                {selectedView.type === "mechanism" && !isVersionSnapshot && (
+                  <Button
+                    size="small"
+                    startIcon={<ArrowBackIcon />}
+                    onClick={() => setSelectedView({ type: "mechanisms" })}
+                    data-testid="back-to-mechanisms"
+                    sx={{ alignSelf: "flex-start", mb: 1 }}
+                  >
+                    Mechanisms
+                  </Button>
                 )}
                 {selectedView.type === "mechanism" &&
                   (currentMechanism ? (

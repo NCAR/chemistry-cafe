@@ -171,7 +171,9 @@ describe("Family Editor Page", () => {
 
   it("Navigates between sidebar tabs and displays corresponding views", async () => {
     await waitFor(() => {
-      expect(screen.getByTestId("mechanism-item-mech-1")).toBeTruthy();
+      expect(screen.getByTestId("family-mechanisms-tab")).toHaveTextContent(
+        "1",
+      );
     });
 
     // Counts on sidebar items
@@ -203,10 +205,17 @@ describe("Family Editor Page", () => {
       expect(screen.getByTestId("family-name-input-general-info")).toBeTruthy();
     });
 
-    // Click Mechanism item
-    fireEvent.click(screen.getByTestId("mechanism-item-mech-1"));
+    // Open the mechanism table, then the mechanism
+    fireEvent.click(screen.getByTestId("family-mechanisms-tab"));
+    fireEvent.click(await screen.findByText("Stratospheric Ox"));
     await waitFor(() => {
       expect(screen.getByText("Stratospheric Ox Info")).toBeTruthy();
+    });
+
+    // The back button returns to the table
+    fireEvent.click(screen.getByTestId("back-to-mechanisms"));
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Mechanisms" })).toBeTruthy();
     });
   });
 
@@ -275,6 +284,8 @@ describe("Family Editor Page", () => {
       } as AxiosResponse);
     });
 
+    // The beforeEach renders an editor. Remove it, so that only this editor is on the page.
+    cleanup();
     render(
       <AuthProvider>
         <CustomThemeProvider>
@@ -285,13 +296,15 @@ describe("Family Editor Page", () => {
       </AuthProvider>,
     );
 
-    // The editable mechanism should be rendered in the sidebar
+    // The editable mechanism is in the mechanism table
+    fireEvent.click(await screen.findByTestId("family-mechanisms-tab"));
     await waitFor(() => {
       expect(screen.getByText("Stratospheric Ox")).toBeTruthy();
     });
 
-    // The duplicate frozen copy mechanism should NOT appear in the sidebar list
-    expect(screen.queryByTestId("mechanism-item-mech-copy-frozen")).toBeNull();
+    // The frozen copy is not in the table
+    expect(screen.queryByText("Test-Verified-V1")).toBeNull();
+    expect(screen.getByTestId("family-mechanisms-tab")).toHaveTextContent("1");
   });
 
   it("Displays mechanism in sidebar and editor when viewing a verified version snapshot", async () => {
@@ -357,6 +370,8 @@ describe("Family Editor Page", () => {
       } as AxiosResponse);
     });
 
+    // The beforeEach renders an editor. Remove it, so that only this editor is on the page.
+    cleanup();
     render(
       <AuthProvider>
         <CustomThemeProvider>
@@ -369,16 +384,14 @@ describe("Family Editor Page", () => {
       </AuthProvider>,
     );
 
-    // The mechanism should be rendered in the sidebar
-    await waitFor(() => {
-      expect(screen.getByText("Test-Verified-V1")).toBeTruthy();
+    // The mechanism is in the mechanism table
+    fireEvent.click(await screen.findByTestId("family-mechanisms-tab"));
+    const row = await screen.findByRole("gridcell", {
+      name: "Test-Verified-V1",
     });
 
-    // And clicking the mechanism should display its editor view, not "Mechanism not found."
-    const mechSidebarItem = screen.getByTestId(
-      "mechanism-item-mech-copy-frozen",
-    );
-    fireEvent.click(mechSidebarItem);
+    // A click on the row shows its editor view, not "Mechanism not found."
+    fireEvent.click(row);
 
     await waitFor(() => {
       expect(screen.getByText("Test-Verified-V1 Info")).toBeTruthy();
@@ -405,6 +418,7 @@ describe("Family Editor Page", () => {
   });
 
   it("Can open the MechanismCreationModal and create a mechanism", async () => {
+    fireEvent.click(await screen.findByTestId("family-mechanisms-tab"));
     await waitFor(() => {
       expect(screen.getByTestId("create-mechanism-button")).toBeTruthy();
     });
@@ -2088,5 +2102,85 @@ describe("MechanismsView", () => {
     const musicBoxButton = screen.getByTestId("download-v0-zip");
 
     fireEvent.click(musicBoxButton);
+  });
+});
+
+describe("FamilyEditor - Mechanism table", () => {
+  const originalLocation = window.location;
+  const familyWith = (count: number): Family => ({
+    id: "search-fam-1" as UUID,
+    name: "Search Family",
+    description: "",
+    isPublic: false,
+    isInDatabase: false,
+    owner: null,
+    species: [],
+    reactions: [],
+    phases: [],
+    mechanisms: Array.from({ length: count }, (_, i) => ({
+      id: `search-mech-${i}` as UUID,
+      name: i === 0 ? "TS1_ccmi" : `MOZART ${i}`,
+      familyId: "search-fam-1" as UUID,
+      speciesIds: [],
+      reactionIds: [],
+      phaseIds: [],
+    })),
+  });
+
+  const renderEditor = (family: Family) => {
+    localStorage.setItem("localFamilies", JSON.stringify([family]));
+    localStorage.setItem("selectedEditorFamilyId", family.id);
+    render(
+      <AuthProvider>
+        <CustomThemeProvider>
+          <MemoryRouter initialEntries={["/editor"]}>
+            <FamilyEditor />
+          </MemoryRouter>
+        </CustomThemeProvider>
+      </AuthProvider>,
+    );
+  };
+
+  beforeEach(() => {
+    window.location = { ...originalLocation, assign: vi.fn() } as any;
+    vi.spyOn(axios, "get").mockImplementation(() =>
+      Promise.resolve({
+        data: [],
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      } as AxiosResponse),
+    );
+  });
+
+  afterEach(() => {
+    window.location = originalLocation as any;
+    localStorage.clear();
+    cleanup();
+  });
+
+  it("lists the mechanisms in a table with a search", async () => {
+    renderEditor(familyWith(7));
+    const tab = await screen.findByTestId("family-mechanisms-tab");
+    expect(tab).toHaveTextContent("7");
+    fireEvent.click(tab);
+    await screen.findByText("TS1_ccmi");
+    expect(screen.getAllByRole("row")).toHaveLength(8); // the header and 7 rows
+
+    const search = screen.getByPlaceholderText("Search mechanisms");
+    fireEvent.change(search, { target: { value: "ts1" } });
+    await waitFor(() => {
+      expect(screen.getAllByRole("row")).toHaveLength(2);
+    });
+    expect(screen.getByText("TS1_ccmi")).toBeTruthy();
+  });
+
+  it("opens a mechanism from its row", async () => {
+    renderEditor(familyWith(3));
+    fireEvent.click(await screen.findByTestId("family-mechanisms-tab"));
+    fireEvent.click(await screen.findByText("MOZART 2"));
+    expect(await screen.findByText("MOZART 2 Info")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Mechanisms" })).toBeNull();
   });
 });
