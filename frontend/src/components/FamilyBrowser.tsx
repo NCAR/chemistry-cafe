@@ -17,27 +17,43 @@ import LockIcon from "@mui/icons-material/Lock";
 import EditIcon from "@mui/icons-material/Edit";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { Family, Mechanism } from "../types/chemistryModels";
-import { APIFamily } from "../API/API_Interfaces";
+import {
+  Family,
+  FamilySummary,
+  Mechanism,
+  MechanismSummary,
+} from "../types/chemistryModels";
 import { UUID } from "crypto";
 import { useAuth } from "./AuthContext";
 import { DownloadMechanismButton } from "./DownloadMechanismButton";
-import { apiToFrontendFamily } from "../helpers/backendInteractions";
 
 export type FamilyBrowserProps = {
-  families?: Array<Family | APIFamily>;
+  families?: Array<FamilySummary>;
   openFamilyIds?: Set<string>;
   onToggleExpand?: (familyId: string) => void;
-  onOpenFamily?: (family: Family) => void;
-  onCloneFamily?: (family: Family) => void;
-  onEditMechanism?: (family: Family, mechanism: Mechanism) => void;
-  onCloneMechanism?: (family: Family, mechanism: Mechanism) => void;
+  onOpenFamily?: (family: FamilySummary) => void;
+  onCloneFamily?: (family: FamilySummary) => void;
+  onEditMechanism?: (
+    family: FamilySummary,
+    mechanism: MechanismSummary,
+  ) => void;
+  onCloneMechanism?: (
+    family: FamilySummary,
+    mechanism: MechanismSummary,
+  ) => void;
+  /**
+   * Loads the full family for a download. The mechanism rows show the
+   * Download button only when this is given.
+   */
+  loadFamily?: (family: FamilySummary) => Promise<Family>;
   // Legacy callbacks for backward compatibility
   handleEditButtonClick?: (id: UUID) => void;
   handleCloneButtonClick?: (id: UUID) => void;
 };
 
-export function getMechanismVerification(mechanism: Mechanism): {
+export function getMechanismVerification(
+  mechanism: Pick<Mechanism, "verified" | "verifiedDate" | "verifiedBy">,
+): {
   isVerified: boolean;
   verifiedDate?: string;
   verifiedBy?: string;
@@ -56,33 +72,27 @@ const FamilyBrowser: React.FC<FamilyBrowserProps> = ({
   onCloneFamily,
   onEditMechanism,
   onCloneMechanism,
+  loadFamily,
   handleEditButtonClick,
   handleCloneButtonClick,
 }) => {
   return (
     <List disablePadding>
-      {families?.map((item: Family | APIFamily, index: number) => {
-        // Ensure family is in frontend Family structure
-        const family: Family =
-          "isInDatabase" in item
-            ? (item as Family)
-            : apiToFrontendFamily(item as APIFamily);
-
-        return (
-          <FamilyInfoCard
-            key={`${family.id}-${index}`}
-            family={family}
-            isOpen={openFamilyIds ? openFamilyIds.has(family.id) : undefined}
-            onToggleExpand={onToggleExpand}
-            onOpenFamily={onOpenFamily}
-            onCloneFamily={onCloneFamily}
-            onEditMechanism={onEditMechanism}
-            onCloneMechanism={onCloneMechanism}
-            handleEditButtonClick={handleEditButtonClick}
-            handleCloneButtonClick={handleCloneButtonClick}
-          />
-        );
-      })}
+      {families?.map((family, index) => (
+        <FamilyInfoCard
+          key={`${family.id}-${index}`}
+          family={family}
+          isOpen={openFamilyIds ? openFamilyIds.has(family.id) : undefined}
+          onToggleExpand={onToggleExpand}
+          onOpenFamily={onOpenFamily}
+          onCloneFamily={onCloneFamily}
+          onEditMechanism={onEditMechanism}
+          onCloneMechanism={onCloneMechanism}
+          loadFamily={loadFamily}
+          handleEditButtonClick={handleEditButtonClick}
+          handleCloneButtonClick={handleCloneButtonClick}
+        />
+      ))}
     </List>
   );
 };
@@ -95,10 +105,11 @@ const FamilyInfoCard = memo(function FamilyInfoCard({
   onCloneFamily,
   onEditMechanism,
   onCloneMechanism,
+  loadFamily,
   handleEditButtonClick,
   handleCloneButtonClick,
 }: {
-  family: Family;
+  family: FamilySummary;
   isOpen?: boolean;
 } & FamilyBrowserProps) {
   const { user } = useAuth();
@@ -337,7 +348,7 @@ const FamilyInfoCard = memo(function FamilyInfoCard({
               ) : (
                 <List dense disablePadding>
                   {family.mechanisms.map((mechanism) => {
-                    const reactionCount = mechanism.reactionIds?.length ?? 0;
+                    const reactionCount = mechanism.reactionCount;
                     const { isVerified, verifiedDate } =
                       getMechanismVerification(mechanism);
                     const formattedDate = verifiedDate
@@ -426,10 +437,12 @@ const FamilyInfoCard = memo(function FamilyInfoCard({
                             gap: 1,
                           }}
                         >
-                          <DownloadMechanismButton
-                            mechanism={mechanism}
-                            family={family}
-                          />
+                          {loadFamily && (
+                            <DownloadMechanismButton
+                              mechanismId={mechanism.id}
+                              loadFamily={() => loadFamily(family)}
+                            />
+                          )}
                           {canEdit ? (
                             <Button
                               size="small"

@@ -5,6 +5,7 @@ import axios from "axios";
 import {
   APIArchivedVerifiedVersion,
   APIFamily,
+  APIFamilySummary,
   APIFamilyContributor,
   APIPendingRegistration,
   APIUser,
@@ -134,6 +135,18 @@ export async function getAllFamilies(
 ): Promise<Array<APIFamily>> {
   const response = await axios.get<Array<APIFamily>>(
     encodeURI(`${BASE_URL}/families${urlParameters ?? ""}`),
+    {
+      withCredentials: true,
+    },
+  );
+
+  return response.data;
+}
+
+/** Gets the small form of each family that the user can see. */
+export async function getFamilySummaries(): Promise<Array<APIFamilySummary>> {
+  const response = await axios.get<Array<APIFamilySummary>>(
+    `${BASE_URL}/families/summary`,
     {
       withCredentials: true,
     },
