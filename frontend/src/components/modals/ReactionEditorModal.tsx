@@ -1214,6 +1214,11 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
             )}
           <OtherPropertiesField
             noun="reaction"
+            item={
+              modifiedReaction?.type === "PHOTOLYSIS"
+                ? "photolysis"
+                : "reaction"
+            }
             properties={modifiedReaction?.otherProperties}
             onChange={(otherProperties) =>
               changeReactionProperties({ otherProperties })

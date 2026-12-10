@@ -16,8 +16,16 @@ import ClearIcon from "@mui/icons-material/Clear";
 import DeleteIcon from "@mui/icons-material/Delete";
 import SearchIcon from "@mui/icons-material/Search";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
-import { ChangeEvent, useMemo, useRef, useState } from "react";
+import { ChangeEvent, useCallback, useMemo, useRef, useState } from "react";
 import { modalStyle } from "./modalStyle";
+import {
+  isModelTab,
+  ModelTab,
+  modelTabLabels,
+  modelTabsFor,
+  ModelTabView,
+  OtherPropertiesItem,
+} from "./otherProperties/ModelTabs";
 
 /** Any value that JSON can hold, including nested objects and arrays. */
 export type JsonValue =
@@ -51,6 +59,12 @@ export type OtherPropertiesModalProps = {
    * never has the Edit JSON tab, and one tab shows without the tab bar.
    */
   tabs?: Array<OtherPropertiesTab>;
+  /**
+   * The kind of item that has the properties. It adds a tab for each model
+   * that the item can have values for, such as CAM-chem, in front of the
+   * other tabs. The first model tab shows when the modal opens.
+   */
+  item?: OtherPropertiesItem;
 };
 
 /**
@@ -317,8 +331,10 @@ const parseText = (text: string): ParsedProperties => {
 
 type OtherPropertiesEditorProps = Pick<
   OtherPropertiesModalProps,
-  "properties" | "onClose" | "onSubmit" | "readOnly" | "tabs"
+  "properties" | "onClose" | "onSubmit" | "readOnly" | "tabs" | "item"
 >;
+
+type AnyTab = OtherPropertiesTab | ModelTab;
 
 /**
  * The content of the modal. The modal mounts it each time it opens, so the
@@ -328,6 +344,7 @@ type OtherPropertiesEditorProps = Pick<
  * Each side is made from the other when the user moves between the Key/Value
  * tab and a JSON tab, and when a file is imported, so the tabs always show the
  * same properties. A side with a problem cannot be turned into the other yet.
+ * The model tabs share a draft of the properties in the same way.
  * A read-only modal has nothing to change, so its tabs only show the
  * properties.
  */
@@ -337,8 +354,13 @@ const OtherPropertiesEditor = ({
   onSubmit,
   readOnly = false,
   tabs,
+  item,
 }: OtherPropertiesEditorProps) => {
-  const shownTabs = shownTabsFor(tabs, readOnly);
+  const modelTabs = modelTabsFor(item);
+  const shownTabs: Array<AnyTab> = [
+    ...modelTabs,
+    ...shownTabsFor(tabs, readOnly),
+  ];
   const [rows, setRows] = useState<Array<Row>>(() =>
     Object.entries(properties ?? {}).map(([key, value], id) =>
       toRow(id, key, value),
@@ -346,7 +368,15 @@ const OtherPropertiesEditor = ({
   );
   const nextId = useRef(rows.length);
   const [text, setText] = useState<string>(() => toText(properties));
-  const [tab, setTab] = useState<OtherPropertiesTab>(shownTabs[0]);
+  const [tab, setTab] = useState<AnyTab>(shownTabs[0]);
+  // The properties that the model tabs show and change.
+  const [draft, setDraft] = useState<OtherProperties>(
+    () => JSON.parse(JSON.stringify(properties ?? {})) as OtherProperties,
+  );
+  // The fields of the model tabs that are not valid, by field.
+  const [modelErrors, setModelErrors] = useState<Map<string, string>>(
+    () => new Map(),
+  );
   const [search, setSearch] = useState("");
   // The row that the user is editing stays in the list even when the search
   // no longer matches it, so that it does not vanish while the user types.
@@ -382,30 +412,78 @@ const OtherPropertiesEditor = ({
     setAttempted(false);
   };
 
-  const changeTab = (next: OtherPropertiesTab) => {
-    if (next === tab) {
-      return;
-    }
-    if (readOnly) {
-      setTab(next);
-      return;
-    }
+  // The fields remove their error when they go away, so this stays the same
+  // function between renders.
+  const setModelError = useCallback(
+    (id: string, message: string | undefined) =>
+      setModelErrors((current) => {
+        if (current.get(id) === message) {
+          return current;
+        }
+        const next = new Map(current);
+        if (message === undefined) {
+          next.delete(id);
+        } else {
+          next.set(id, message);
+        }
+        return next;
+      }),
+    [],
+  );
+
+  /**
+   * Gives the properties that the current tab shows, or undefined when the tab
+   * has a problem. The tab then shows the problem.
+   */
+  const currentProperties = (): OtherProperties | undefined => {
     if (tab === "kv") {
-      // The JSON tabs show the rows.
       const fromRows = propertiesOf(rows, checks);
       if (!fromRows) {
         setAttempted(true);
-        return;
       }
-      setText(toText(fromRows));
-    } else if (next === "kv") {
-      // The rows show the JSON. The Edit tab shows what is wrong with it.
-      if ("error" in parsed) {
-        setTab("edit");
-        return;
-      }
-      showRows(parsed.properties);
+      return fromRows;
     }
+    if (isModelTab(tab)) {
+      return modelErrors.size > 0 ? undefined : draft;
+    }
+    if ("error" in parsed) {
+      // The Edit tab shows what is wrong.
+      setTab("edit");
+      return undefined;
+    }
+    return parsed.properties;
+  };
+
+  /** Makes a tab show properties. */
+  const load = (next: AnyTab, shown: OtherProperties) => {
+    if (next === "kv") {
+      showRows(shown);
+    } else if (isModelTab(next)) {
+      setDraft(shown);
+      setModelErrors(new Map());
+    } else {
+      setText(toText(shown));
+    }
+  };
+
+  const changeTab = (next: AnyTab) => {
+    if (next === tab) {
+      return;
+    }
+    // A read-only modal has nothing to change. The two JSON tabs share the
+    // text, and the model tabs share the draft.
+    const sameSide =
+      (isModelTab(tab) && isModelTab(next)) ||
+      (tab !== "kv" && !isModelTab(tab) && next !== "kv" && !isModelTab(next));
+    if (readOnly || sameSide) {
+      setTab(next);
+      return;
+    }
+    const current = currentProperties();
+    if (!current) {
+      return;
+    }
+    load(next, current);
     setTab(next);
   };
 
@@ -452,9 +530,11 @@ const OtherPropertiesEditor = ({
         setImportError(`${file.name}: ${result.error}`);
         return;
       }
-      // The rows and the JSON both show the imported properties.
+      // All of the tabs show the imported properties.
       setText(toText(result.properties));
       showRows(result.properties);
+      setDraft(result.properties);
+      setModelErrors(new Map());
       setImportError(null);
     };
     reader.onerror = () => setImportError(`${file.name} could not be read.`);
@@ -462,21 +542,11 @@ const OtherPropertiesEditor = ({
   };
 
   const save = () => {
-    if (tab === "kv") {
-      const fromRows = propertiesOf(rows, checks);
-      if (!fromRows) {
-        setAttempted(true);
-        return;
-      }
-      onSubmit(fromRows);
-    } else {
-      if ("error" in parsed) {
-        // The Edit tab shows what is wrong.
-        setTab("edit");
-        return;
-      }
-      onSubmit(parsed.properties);
+    const current = currentProperties();
+    if (!current) {
+      return;
     }
+    onSubmit(current);
     onClose();
   };
 
@@ -799,12 +869,35 @@ const OtherPropertiesEditor = ({
       {shownTabs.length > 1 && (
         <Tabs
           value={tab}
-          onChange={(_, value: OtherPropertiesTab) => changeTab(value)}
+          onChange={(_, value: AnyTab) => changeTab(value)}
+          variant="scrollable"
+          scrollButtons="auto"
         >
           {shownTabs.map((name) => (
-            <Tab key={name} value={name} label={tabLabels[name]} />
+            <Tab
+              key={name}
+              value={name}
+              label={isModelTab(name) ? modelTabLabels[name] : tabLabels[name]}
+            />
           ))}
         </Tabs>
+      )}
+      {isModelTab(tab) && item && (
+        <ModelTabView
+          key={tab}
+          tab={tab}
+          item={item}
+          properties={draft}
+          onChange={setDraft}
+          readOnly={readOnly}
+          setError={setModelError}
+        />
+      )}
+      {isModelTab(tab) && modelErrors.size > 0 && (
+        <Alert severity="error">
+          Fix these fields before you save or change the tab:{" "}
+          {[...modelErrors.values()].join("; ")}
+        </Alert>
       )}
       {tab === "kv" && keyValueView}
       {tab === "edit" && editJsonView}
@@ -879,6 +972,7 @@ export const OtherPropertiesModal = ({
   onSubmit,
   readOnly,
   tabs,
+  item,
 }: OtherPropertiesModalProps) => (
   <Modal open={open} onClose={onClose}>
     <Box
@@ -897,6 +991,7 @@ export const OtherPropertiesModal = ({
         onSubmit={onSubmit}
         readOnly={readOnly}
         tabs={tabs}
+        item={item}
       />
     </Box>
   </Modal>
