@@ -74,6 +74,7 @@ The old app does not change a reaction row. An edit makes a new row, and a tag p
   The WRF species diagnostics go into `wrf_chem.species_diagnostics`.
   Each species diagnostic is `{name, first, second}`, and each side is `{species: name}` or `{group: name}`.
 - **References.** The program writes the old references into `references` on each reaction.
+  The Other Properties modal has no tab for them. They show only in the Key/Value and Edit JSON tabs.
 - **Traceability.** Each species, reaction, and mechanism has `oldcafe_id` with the old row id.
   Each verified version has `oldcafe_tag_id` and `oldcafe_tag_file` with the old tag.
 
