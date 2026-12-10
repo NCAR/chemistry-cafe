@@ -511,17 +511,21 @@ function phaseToMusica(p: Phase, ctx: ExportCtx) {
  * export. The paths of the validator count the items in this order.
  */
 export function mechanismItems(mech: Mechanism, family: Family) {
+  // Sets keep this fast for a mechanism with many items.
+  const speciesIds = new Set<string>(mech.speciesIds);
+  const phaseIds = new Set<string>(mech.phaseIds);
+  const reactionIds = new Set<string>(mech.reactionIds);
   return {
-    species: family.species.filter((s) => mech.speciesIds.includes(s.id)),
+    species: family.species.filter((s) => speciesIds.has(s.id)),
     // A phase of the family can have species that the mechanism does not
     // include. The phase of the mechanism has only the species of the mechanism.
     phases: family.phases
-      .filter((p) => mech.phaseIds.includes(p.id))
+      .filter((p) => phaseIds.has(p.id))
       .map((p) => ({
         ...p,
-        speciesIds: p.speciesIds.filter((id) => mech.speciesIds.includes(id)),
+        speciesIds: p.speciesIds.filter((id) => speciesIds.has(id)),
       })),
-    reactions: family.reactions.filter((r) => mech.reactionIds.includes(r.id)),
+    reactions: family.reactions.filter((r) => reactionIds.has(r.id)),
   };
 }
 

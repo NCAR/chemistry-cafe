@@ -1,4 +1,5 @@
 import { Reaction, Species } from "../types/chemistryModels";
+import { findSpecies } from "./stringify";
 
 // Removes the spaces and gives one form of the arrow, so that "NO2+OH",
 // "NO2 + OH", and "NO2 + OH → HNO3" can be compared.
@@ -21,7 +22,7 @@ const speciesNames = (
   species: Array<Species>,
 ) =>
   entries.flatMap((entry) => {
-    const found = species.find((s) => s.id === entry.speciesId);
+    const found = findSpecies(species, entry.speciesId);
     return found ? [found.name.toLowerCase().replace(/\s+/g, "")] : [];
   });
 

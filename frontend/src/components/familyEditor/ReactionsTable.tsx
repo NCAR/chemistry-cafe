@@ -513,11 +513,10 @@ export const ReactionsTable = ({
         // not matter. See equationMatchesSearch.
         getApplyQuickFilterFn: (search: string) => (_: string, row: Reaction) =>
           equationMatchesSearch(search, row, species),
-        valueGetter: (id: string) =>
-          reactionToString(
-            reactions.find((e) => e.id == id),
-            species,
-          ),
+        // The row is the reaction. A search of the reaction list for each
+        // row is slow in a large family.
+        valueGetter: (_id: string, row: Reaction) =>
+          reactionToString(row, species),
         renderCell: (params: GridRenderCellParams<Reaction>) => {
           const reaction = params.row;
           const rowIssues = issues?.get(reaction.id);
