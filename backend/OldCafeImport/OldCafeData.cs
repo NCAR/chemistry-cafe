@@ -8,7 +8,7 @@ namespace OldCafeImport;
 
 public record OldMolecule(
     int Id, string Name, string? Formula, string? Description,
-    Dictionary<string, object> CamChem, string? MolecularWeight);
+    Dictionary<string, object> CamChem, Dictionary<string, object> HenrysLaw, string? MolecularWeight);
 
 public record OldProduct(string Name, double Coefficient);
 
@@ -19,7 +19,7 @@ public record OldProduct(string Name, double Coefficient);
 /// </summary>
 public record OldReaction(
     string Key, bool IsPhotolysis, string Label, bool Obsolete, string? GroupKey,
-    double?[] Rates, string? Cph, string? WrfCustomRate,
+    double?[] Rates, string? Cph, string? WrfCustomRate, string? WrfCustomRateCode,
     string? PhotolysisRate, string? TuvLabel, double? TuvCoefficient,
     string? WrfPhotoRate, double? WrfPhotoCoefficient,
     List<string> Reactants, List<OldProduct> Products);
@@ -46,6 +46,7 @@ public class OldCafeData
     public Dictionary<string, List<int>> SpeciesGroupMembers { get; } = new();
     public List<OldGroup> ReactionGroups { get; } = new();
     public Dictionary<int, Dictionary<string, object>> MechanismCamChem { get; } = new();
+    public Dictionary<int, Dictionary<string, object>> MechanismWrfChem { get; } = new();
     public Dictionary<int, HashSet<int>> MechanismListSpecies { get; } = new();
     public Dictionary<string, List<string>> ReactionReferences { get; } = new();
     public Dictionary<string, List<Dictionary<string, object>>> ReactionRdiags { get; } = new();
@@ -87,7 +88,7 @@ public class OldCafeData
             r =>
             {
                 var cam = new Dictionary<string, object>();
-                string[] names = { "transport", "source", "aerosol", "solve", "wet_dep", "dry_dep", "henrys_law_type" };
+                string[] names = { "transport", "source", "aerosol", "solve", "wet_dep", "dry_dep" };
                 for (int i = 0; i < names.Length; i++)
                 {
                     if (!r.IsDBNull(4 + i))
@@ -95,13 +96,20 @@ public class OldCafeData
                         cam[names[i]] = r.GetValue(4 + i);
                     }
                 }
-                string[] textNames = { "kh_298", "dh_r", "k1_298", "dh1_r", "k2_298", "dh2_r", "henrys_sources" };
+                // The old export used the Henry's law values only for the KPP
+                // .hnr file of WRF and BOXMOX, so they are not CAM-chem values.
+                var henry = new Dictionary<string, object>();
+                if (!r.IsDBNull(10))
+                {
+                    henry["type"] = r.GetValue(10);
+                }
+                string[] textNames = { "kh_298", "dh_r", "k1_298", "dh1_r", "k2_298", "dh2_r", "sources" };
                 for (int i = 0; i < textNames.Length; i++)
                 {
                     string? value = Text(r, 12 + i);
                     if (!string.IsNullOrWhiteSpace(value))
                     {
-                        cam[textNames[i]] = value.Trim();
+                        henry[textNames[i]] = value.Trim();
                     }
                 }
                 int id = r.GetInt32(0);
@@ -110,7 +118,7 @@ public class OldCafeData
                     cam["externals"] = externals;
                 }
                 data.Molecules.Add(new OldMolecule(
-                    id, r.GetString(1).Trim(), Text(r, 2), Text(r, 3), cam, Text(r, 11)));
+                    id, r.GetString(1).Trim(), Text(r, 2), Text(r, 3), cam, henry, Text(r, 11)));
             });
 
         // Reactants and products of the thermal reactions.
@@ -125,7 +133,7 @@ public class OldCafeData
 
         await Each(
             @"SELECT r.id, r.label, r.obsolete, r.group_id, r.r1::text, r.r2::text, r.r3::text, r.r4::text,
-                     r.r5::text, r.cph::text, w.name
+                     r.r5::text, r.cph::text, w.name, w.code
               FROM reactions r LEFT JOIN wrf_custom_rates w ON w.id = r.wrf_custom_rate_id",
             r =>
             {
@@ -134,7 +142,7 @@ public class OldCafeData
                     key, false, (Text(r, 1) ?? "").Trim(), !r.IsDBNull(2) && r.GetBoolean(2),
                     r.IsDBNull(3) ? null : "R" + r.GetInt32(3),
                     new[] { Number(r, 4), Number(r, 5), Number(r, 6), Number(r, 7), Number(r, 8) },
-                    Text(r, 9), Text(r, 10), null, null, null, null, null,
+                    Text(r, 9), Text(r, 10), Text(r, 11), null, null, null, null, null,
                     reactants.GetValueOrDefault(key) ?? new(), products.GetValueOrDefault(key) ?? new());
             });
 
@@ -151,7 +159,7 @@ public class OldCafeData
                 data.Reactions[key] = new OldReaction(
                     key, true, rate, !r.IsDBNull(3) && r.GetBoolean(3),
                     r.IsDBNull(4) ? null : "P" + r.GetInt32(4),
-                    new double?[5], null, null, rate, Text(r, 5), Number(r, 6), Text(r, 7), Number(r, 8),
+                    new double?[5], null, null, null, rate, Text(r, 5), Number(r, 6), Text(r, 7), Number(r, 8),
                     new List<string> { r.GetString(2).Trim() }, products.GetValueOrDefault(key) ?? new());
             });
 
@@ -250,6 +258,48 @@ public class OldCafeData
                 if (!r.IsDBNull(3)) entry["formula"] = r.GetString(3);
                 ((List<Dictionary<string, object>>)value).Add(entry);
             });
+
+        // The species-level diagnostics of each mechanism, for CESM and for
+        // WRF. Each side of a diagnostic is a species or a family (a species
+        // group).
+        var speciesDiagnostics = new Dictionary<int, Dictionary<string, object>>();
+        await Each(
+            @"SELECT d.id, d.name, m1.name, f1.name, m2.name, f2.name
+              FROM sdiags d
+              LEFT JOIN molecules m1 ON m1.id = d.species_id LEFT JOIN families f1 ON f1.id = d.family_id
+              LEFT JOIN molecules m2 ON m2.id = d.species_id2 LEFT JOIN families f2 ON f2.id = d.family_id2",
+            r =>
+            {
+                static Dictionary<string, object> Side(string? species, string? group) =>
+                    species != null
+                        ? new Dictionary<string, object> { ["species"] = species.Trim() }
+                        : new Dictionary<string, object> { ["group"] = (group ?? "").Trim() };
+                speciesDiagnostics[r.GetInt32(0)] = new Dictionary<string, object>
+                {
+                    ["name"] = r.GetString(1).Trim(),
+                    ["first"] = Side(Text(r, 2), Text(r, 3)),
+                    ["second"] = Side(Text(r, 4), Text(r, 5)),
+                };
+            });
+        foreach (var (table, target) in new[] { ("mechanism_sdiags", data.MechanismCamChem), ("mechanism_wrf_sdiags", data.MechanismWrfChem) })
+        {
+            await Each($"SELECT mechanism_id, sdiag_id FROM {table} WHERE mechanism_id IS NOT NULL AND sdiag_id IS NOT NULL ORDER BY sdiag_id",
+                r =>
+                {
+                    if (!speciesDiagnostics.TryGetValue(r.GetInt32(1), out var diagnostic)) return;
+                    if (!target.TryGetValue(r.GetInt32(0), out var properties))
+                    {
+                        properties = new Dictionary<string, object>();
+                        target[r.GetInt32(0)] = properties;
+                    }
+                    if (!properties.TryGetValue("species_diagnostics", out var list))
+                    {
+                        list = new List<Dictionary<string, object>>();
+                        properties["species_diagnostics"] = list;
+                    }
+                    ((List<Dictionary<string, object>>)list).Add(diagnostic);
+                });
+        }
 
         await Each(
             @"SELECT 'R' || rr.reaction_id, coalesce(nullif(f.label, ''), f.original_name), f.citation, f.doi
