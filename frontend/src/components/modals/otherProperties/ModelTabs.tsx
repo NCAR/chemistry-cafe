@@ -34,19 +34,13 @@ export type OtherPropertiesItem =
   | "mechanism";
 
 /** A tab that edits the values of one model with named fields. */
-export type ModelTab =
-  | "camChem"
-  | "wrfChem"
-  | "tuvx"
-  | "henrysLaw"
-  | "references";
+export type ModelTab = "camChem" | "wrfChem" | "tuvx" | "henrysLaw";
 
 export const modelTabLabels: Record<ModelTab, string> = {
   camChem: "CAM-chem",
   wrfChem: "WRF-Chem",
   tuvx: "TUV-x",
   henrysLaw: "Henry's law",
-  references: "References",
 };
 
 /** The stored key that each model tab edits. */
@@ -55,7 +49,6 @@ const tabKeys: Record<ModelTab, string> = {
   wrfChem: "wrf_chem",
   tuvx: "tuvx",
   henrysLaw: "henrys_law",
-  references: "references",
 };
 
 /** Gives the model tabs of an item, in order. */
@@ -64,7 +57,7 @@ export const modelTabsFor = (item?: OtherPropertiesItem): Array<ModelTab> => {
     case "species":
       return ["camChem", "henrysLaw"];
     case "reaction":
-      return ["camChem", "wrfChem", "references"];
+      return ["camChem", "wrfChem"];
     case "photolysis":
       return ["camChem", "wrfChem", "tuvx"];
     case "mechanism":
@@ -604,74 +597,6 @@ const TableField = ({
   );
 };
 
-/** A list of texts, such as references. */
-const TextListField = ({
-  label,
-  path,
-}: {
-  label: string;
-  path: Array<string>;
-}) => {
-  const { properties, onChange, readOnly } = useContext(Context);
-  const value = getIn(properties, path);
-  const texts = Array.isArray(value) ? value.map(String) : [];
-  const save = (next: Array<string>) =>
-    onChange(setIn(properties, path, next.length === 0 ? undefined : next));
-  return (
-    <Section title={label}>
-      {texts.length === 0 && (
-        <Typography variant="body2" color="textSecondary">
-          None
-        </Typography>
-      )}
-      {texts.map((text, index) => (
-        <Box
-          key={index}
-          sx={{ display: "flex", columnGap: 1, alignItems: "flex-start" }}
-        >
-          <TextField
-            size="small"
-            fullWidth
-            multiline
-            maxRows={6}
-            value={text}
-            slotProps={{
-              input: { readOnly },
-              htmlInput: { "aria-label": `${label} ${index + 1}` },
-            }}
-            onChange={(event) =>
-              save(texts.map((t, i) => (i === index ? event.target.value : t)))
-            }
-          />
-          {!readOnly && (
-            <IconButton
-              size="small"
-              color="error"
-              aria-label={`Remove ${label} ${index + 1}`}
-              onClick={() => save(texts.filter((_, i) => i !== index))}
-            >
-              <DeleteIcon fontSize="small" />
-            </IconButton>
-          )}
-        </Box>
-      ))}
-      <Box sx={{ display: "flex", alignItems: "center", columnGap: 1 }}>
-        {!readOnly && (
-          <Button
-            size="small"
-            startIcon={<AddIcon />}
-            aria-label={`Add ${label}`}
-            onClick={() => save([...texts, ""])}
-          >
-            Add
-          </Button>
-        )}
-        <KeyHint path={path} />
-      </Box>
-    </Section>
-  );
-};
-
 const flag: Array<[JsonValue, string]> = [
   [0, "No"],
   [1, "Yes"],
@@ -941,7 +866,6 @@ export const ModelTabView = ({
 }: ModelTabViewProps) => {
   const key = tabKeys[tab];
   const value = properties[key];
-  const expectsList = tab === "references";
   const [adding, setAdding] = useState(false);
   const label = modelTabLabels[tab];
   if (value === undefined && !adding) {
@@ -971,14 +895,11 @@ export const ModelTabView = ({
     );
   }
   // A value of another shape can only be edited in Key/Value or Edit JSON.
-  if (
-    value !== undefined &&
-    (expectsList ? !Array.isArray(value) : !isObject(value))
-  ) {
+  if (value !== undefined && !isObject(value)) {
     return (
       <Alert severity="info">
-        The value of __{key} is not {expectsList ? "a list" : "an object"}, so
-        this tab cannot show it. Edit it in the Key/Value or Edit JSON tab.
+        The value of __{key} is not an object, so this tab cannot show it. Edit
+        it in the Key/Value or Edit JSON tab.
       </Alert>
     );
   }
@@ -1007,9 +928,6 @@ export const ModelTabView = ({
           </Grid>
         )}
         {tab === "henrysLaw" && <HenrysLawTab />}
-        {tab === "references" && (
-          <TextListField label="References" path={["references"]} />
-        )}
       </Box>
     </Context.Provider>
   );

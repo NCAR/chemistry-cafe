@@ -68,6 +68,8 @@ describe("getIn and setIn", () => {
 describe("OtherPropertiesModal model tabs", () => {
   it("shows the model tabs of each item in front of Key/Value and Edit JSON", () => {
     expect(modelTabsFor("species")).toEqual(["camChem", "henrysLaw"]);
+    // The references show only in Key/Value and Edit JSON.
+    expect(modelTabsFor("reaction")).toEqual(["camChem", "wrfChem"]);
     expect(modelTabsFor(undefined)).toEqual([]);
 
     renderModal("photolysis");
