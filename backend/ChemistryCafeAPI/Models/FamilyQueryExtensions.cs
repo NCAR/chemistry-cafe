@@ -28,9 +28,15 @@ public static class FamilyQueryExtensions
     /// Includes CurrentVersion (with Species, Phases, PhaseSpecies, species and reaction groups, Reactions, Reactants, Products, and all 11 rate parameter tables)
     /// as well as the Mechanisms of the current version (with Species, Reactions, and Phases).
     /// </summary>
-    public static IQueryable<Family> IncludeFullCurrentVersion(this IQueryable<Family> query)
+    /// <param name="withMechanismMembers">
+    /// When false, the mechanisms come without their Species and Reactions. A
+    /// query that does not track loads a full copy of each member row for each
+    /// mechanism, so a read-only query sets this to false and then calls
+    /// <see cref="AttachMechanismMembersAsync"/>, which reads only the ids.
+    /// </param>
+    public static IQueryable<Family> IncludeFullCurrentVersion(this IQueryable<Family> query, bool withMechanismMembers = true)
     {
-        return query
+        query = query
             .AsSplitQuery()
             .Include(f => f.CurrentVersion)
                 .ThenInclude(v => v.Species)
@@ -89,11 +95,63 @@ public static class FamilyQueryExtensions
             // of the species and reactions. A family with many verified
             // versions would load all of those copies.
             .Include(f => f.Mechanisms.Where(m => m.FamilyVersion!.Family.CurrentVersionId == m.FamilyVersionId))
-                .ThenInclude(m => m.Species)
-            .Include(f => f.Mechanisms.Where(m => m.FamilyVersion!.Family.CurrentVersionId == m.FamilyVersionId))
-                .ThenInclude(m => m.Reactions)
-            .Include(f => f.Mechanisms.Where(m => m.FamilyVersion!.Family.CurrentVersionId == m.FamilyVersionId))
                 .ThenInclude(m => m.Phases);
+
+        if (withMechanismMembers)
+        {
+            query = query
+                .Include(f => f.Mechanisms.Where(m => m.FamilyVersion!.Family.CurrentVersionId == m.FamilyVersionId))
+                    .ThenInclude(m => m.Species)
+                .Include(f => f.Mechanisms.Where(m => m.FamilyVersion!.Family.CurrentVersionId == m.FamilyVersionId))
+                    .ThenInclude(m => m.Reactions);
+        }
+
+        return query;
+    }
+
+    /// <summary>
+    /// Fills the Species and Reactions of the mechanisms of families that were
+    /// loaded with <c>IncludeFullCurrentVersion(withMechanismMembers: false)</c>.
+    /// It reads only the ids from the join tables, and it uses the species and
+    /// reactions of the current version that are already loaded. Only for
+    /// families that EF does not track.
+    /// </summary>
+    public static async Task AttachMechanismMembersAsync(this ChemistryDbContext context, IEnumerable<Family> families)
+    {
+        var mechanisms = families.SelectMany(f => f.Mechanisms).ToList();
+        if (mechanisms.Count == 0)
+        {
+            return;
+        }
+        var mechanismIds = mechanisms.Select(m => m.Id).ToList();
+
+        var speciesLinks = (await context.Set<MechanismSpecies>()
+            .Where(l => mechanismIds.Contains(l.MechanismId))
+            .Select(l => new { l.MechanismId, l.SpeciesId })
+            .ToListAsync())
+            .ToLookup(l => l.MechanismId, l => l.SpeciesId);
+        var reactionLinks = (await context.Set<MechanismReaction>()
+            .Where(l => mechanismIds.Contains(l.MechanismId))
+            .Select(l => new { l.MechanismId, l.ReactionId })
+            .ToListAsync())
+            .ToLookup(l => l.MechanismId, l => l.ReactionId);
+
+        foreach (var family in families)
+        {
+            var speciesById = family.Species.ToDictionary(s => s.Id);
+            var reactionsById = family.Reactions.ToDictionary(r => r.Id);
+            foreach (var mechanism in family.Mechanisms)
+            {
+                // A member that is not in the current version still keeps its
+                // id, as the full include did.
+                mechanism.Species = speciesLinks[mechanism.Id]
+                    .Select(id => speciesById.GetValueOrDefault(id) ?? new Species { Id = id })
+                    .ToList();
+                mechanism.Reactions = reactionLinks[mechanism.Id]
+                    .Select(id => reactionsById.GetValueOrDefault(id) ?? new Reaction { Id = id })
+                    .ToList();
+            }
+        }
     }
 
     /// <summary>

@@ -26,10 +26,14 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
 
         if (expand)
         {
-            query = query.IncludeFullCurrentVersion();
+            query = query.IncludeFullCurrentVersion(withMechanismMembers: false);
         }
 
         var families = await query.ToListAsync();
+        if (expand)
+        {
+            await context.AttachMechanismMembersAsync(families);
+        }
 
         bool isVerifierOrAdmin = viewer?.Role == Role.Verifier || viewer?.Role == Role.Admin;
         if (!isVerifierOrAdmin)
@@ -54,11 +58,12 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
         // The caller only reads the family, so EF does not track it.
         var family = await VisibleTo(context.Families.AsNoTracking(), viewer)
             .IncludeMetadataAndVerifiedVersions()
-            .IncludeFullCurrentVersion()
+            .IncludeFullCurrentVersion(withMechanismMembers: false)
             .SingleOrDefaultAsync(f => f.Id == id);
 
         if (family != null)
         {
+            await context.AttachMechanismMembersAsync([family]);
             bool isVerifierOrAdmin = viewer?.Role == Role.Verifier || viewer?.Role == Role.Admin;
             if (!isVerifierOrAdmin)
             {
