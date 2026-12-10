@@ -1,14 +1,16 @@
-import { ReactElement, useState } from "react";
+import { ReactElement, useRef, useState } from "react";
 import { Box, Chip, Tooltip, Typography } from "@mui/material";
 import {
   DataGrid,
   GridColDef,
   GridEditBooleanCell,
   GridEditInputCell,
+  GridFilterModel,
   GridPreProcessEditCellProps,
   GridRenderCellParams,
   GridRowId,
   GridRenderEditCellParams,
+  gridStringOrNumberComparator,
   useGridApiRef,
 } from "@mui/x-data-grid";
 import { UUID } from "crypto";
@@ -34,6 +36,7 @@ import {
   JsonValue,
 } from "../modals/OtherPropertiesModal";
 import { otherPropertiesColumn } from "../OtherPropertiesField";
+import { searchRank } from "../../helpers/searchRank";
 
 const EXCLUSIVE_OPTION_MESSAGE =
   "Only one of constant concentration, constant mixing ratio, or third body may be set.";
@@ -157,6 +160,22 @@ export const SpeciesTable = ({
   const otherPropertiesSpecies = species.find(
     (element) => element.id === otherPropertiesId,
   );
+  // The words of the search. While the user searches, the name sort puts
+  // the best name matches first, so that "M" shows the species M at the top.
+  const searchWords = useRef<Array<string>>([]);
+
+  /** Sorts by name again for a new search, and by name only when it ends. */
+  const handleFilterModelChange = (model: GridFilterModel) => {
+    const words = (model.quickFilterValues ?? [])
+      .map(String)
+      .filter((word) => word !== "");
+    if (words.join(" ") === searchWords.current.join(" ")) return;
+    searchWords.current = words;
+    if (words.length > 0) {
+      apiRef.current.setSortModel([{ field: "name", sort: "asc" }]);
+    }
+    apiRef.current.applySorting();
+  };
 
   const speciesColumns: GridColDef[] = [
     ...(getRowActions
@@ -178,6 +197,15 @@ export const SpeciesTable = ({
       editable,
       type: "string",
       flex: 1,
+      sortComparator: (a, b, paramsA, paramsB) => {
+        const words = searchWords.current;
+        const byRank =
+          words.length > 0
+            ? searchRank(String(a ?? ""), words) -
+              searchRank(String(b ?? ""), words)
+            : 0;
+        return byRank || gridStringOrNumberComparator(a, b, paramsA, paramsB);
+      },
       renderCell: (params: GridRenderCellParams<Species>) => {
         const problems = issues?.get(params.row.id) ?? [];
         return (
@@ -326,6 +354,7 @@ export const SpeciesTable = ({
         // one filter condition at a time.
         disableColumnFilter
         getRowId={(row) => row.id}
+        onFilterModelChange={handleFilterModelChange}
         editMode="cell"
         // A double-click on the other properties opens the modal to edit them,
         // or only to view them when the table is read-only. The other cells
