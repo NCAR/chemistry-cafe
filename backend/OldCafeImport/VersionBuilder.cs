@@ -96,6 +96,10 @@ public class VersionBuilder
             {
                 properties["cam_chem"] = molecule.CamChem;
             }
+            if (molecule.HenrysLaw.Count > 0)
+            {
+                properties["henrys_law"] = molecule.HenrysLaw;
+            }
             properties["oldcafe_id"] = molecule.Id;
         }
         else
@@ -217,6 +221,11 @@ public class VersionBuilder
         if (old.WrfCustomRate != null)
         {
             wrfChem["custom_rate"] = old.WrfCustomRate;
+            // The Fortran function that the KPP .def file needs for this rate.
+            if (!string.IsNullOrWhiteSpace(old.WrfCustomRateCode))
+            {
+                wrfChem["custom_rate_code"] = old.WrfCustomRateCode.Replace("\r\n", "\n").TrimEnd();
+            }
         }
         if (_data.ReactionRdiags.TryGetValue(old.Key, out var rdiags))
         {

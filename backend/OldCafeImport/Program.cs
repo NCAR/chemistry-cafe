@@ -139,6 +139,10 @@ await using (var context = new ChemistryDbContext(options))
         {
             properties["cam_chem"] = cam;
         }
+        if (data.MechanismWrfChem.TryGetValue(branch.Id, out var wrf))
+        {
+            properties["wrf_chem"] = wrf;
+        }
         Mechanism mechanism = builder.BuildMechanism(branch.Name, family, familyId, reactions,
             data.MechanismListSpecies.GetValueOrDefault(branch.Id) ?? new(), properties, now);
         family.Mechanisms.Add(mechanism);

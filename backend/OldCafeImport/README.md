@@ -57,6 +57,8 @@ The old app does not change a reaction row. An edit makes a new row, and a tag p
   The tag user is the verifier. The tag comments become the notes.
 - **Species.** Each molecule becomes a species.
   The formula goes into `formula`, and the CAM-chem columns go into `cam_chem`.
+  The Henry's law columns go into `henrys_law` (`type`, `kh_298`, `dh_r`, `k1_298`, `dh1_r`, `k2_298`, `dh2_r`, `sources`).
+  The old export used them only for the KPP `.hnr` file of WRF and BOXMOX, so they are not under `cam_chem`.
   The molecular weight changes from g mol-1 to kg mol-1.
   A name that a reaction uses but the molecules table does not have becomes a species with `not_in_molecules: true`.
 - **Phase.** Each version has one phase, "gas", with all of its species.
@@ -66,6 +68,11 @@ The old app does not change a reaction row. An edit makes a new row, and a tag p
 - **Users.** The program matches each old user by username.
   An old user with no match gets a placeholder user with the same username. The placeholder has no sign-in account.
   Each old user with `edit = 1` becomes an editor of the family.
+- **WRF custom rates.** A reaction with a WRF custom rate has `wrf_chem.custom_rate` with the call, and `wrf_chem.custom_rate_code` with the Fortran function.
+  The KPP `.def` file needs the function. Reactions that share a function each have a copy.
+- **Mechanism lists.** Each mechanism has the CESM lists in `cam_chem`: `fixed`, `not_transported`, `externals`, `external_forcing`, `rdiags`, and `species_diagnostics`.
+  The WRF species diagnostics go into `wrf_chem.species_diagnostics`.
+  Each species diagnostic is `{name, first, second}`, and each side is `{species: name}` or `{group: name}`.
 - **References.** The program writes the old references into `references` on each reaction.
 - **Traceability.** Each species, reaction, and mechanism has `oldcafe_id` with the old row id.
   Each verified version has `oldcafe_tag_id` and `oldcafe_tag_file` with the old tag.
