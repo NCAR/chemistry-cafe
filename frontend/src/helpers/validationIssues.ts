@@ -136,16 +136,76 @@ export const validateMechanism = async (
   }
 };
 
-/** Checks each mechanism of a family. */
-export const validateFamily = async (
+// The last result of each mechanism, with the family items that the result
+// depends on. An edit replaces the edited item with a new object, so the same
+// objects mean the same result. A large family has many mechanisms, and the
+// musica validator takes most of the time of a check.
+type CachedResult = { items: Array<unknown>; issues: ValidationIssue[] };
+const resultCache = new WeakMap<Mechanism, CachedResult>();
+
+/**
+ * Gives the family items that the check of a mechanism uses: its species,
+ * phases, and reactions, and the species that its reactions name.
+ */
+function itemsOfMechanism(mechanism: Mechanism, family: Family) {
+  const reactionIds = new Set<string>(mechanism.reactionIds);
+  const reactions = family.reactions.filter((r) => reactionIds.has(r.id));
+  const speciesIds = new Set<string>(mechanism.speciesIds);
+  for (const reaction of reactions) {
+    for (const r of reaction.reactants) speciesIds.add(r.speciesId);
+    for (const p of reaction.products) speciesIds.add(p.speciesId);
+    if (reaction.gasPhaseSpeciesId) speciesIds.add(reaction.gasPhaseSpeciesId);
+  }
+  const phaseIds = new Set<string>(mechanism.phaseIds);
+  return [
+    ...family.species.filter((s) => speciesIds.has(s.id)),
+    ...family.phases.filter((p) => phaseIds.has(p.id)),
+    ...reactions,
+  ];
+}
+
+const sameItems = (a: Array<unknown>, b: Array<unknown>) =>
+  a.length === b.length && a.every((item, i) => item === b[i]);
+
+/** Lets the browser handle input and draw between two slow steps. */
+const yieldToBrowser = () =>
+  new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/**
+ * Checks each mechanism of a family. A mechanism whose items did not change
+ * since the last check keeps its last result.
+ * @param isCancelled When this gives true, the check stops and gives no result.
+ * @returns The problems, or undefined when the check was cancelled.
+ */
+export async function validateFamily(
   family: Family,
-): Promise<ValidationIssue[]> => {
+): Promise<ValidationIssue[]>;
+export async function validateFamily(
+  family: Family,
+  isCancelled: () => boolean,
+): Promise<ValidationIssue[] | undefined>;
+export async function validateFamily(
+  family: Family,
+  isCancelled: () => boolean = () => false,
+): Promise<ValidationIssue[] | undefined> {
   const issues: ValidationIssue[] = [];
   for (const mechanism of family.mechanisms) {
-    issues.push(...(await validateMechanism(mechanism, family)));
+    const items = itemsOfMechanism(mechanism, family);
+    const cached = resultCache.get(mechanism);
+    if (cached && sameItems(cached.items, items)) {
+      issues.push(...cached.issues);
+      continue;
+    }
+    // The validator blocks the page, so the page gets a turn before each
+    // mechanism.
+    await yieldToBrowser();
+    if (isCancelled()) return undefined;
+    const result = await validateMechanism(mechanism, family);
+    resultCache.set(mechanism, { items, issues: result });
+    issues.push(...result);
   }
   return issues;
-};
+}
 
 /** Groups problems by the ID of the item that causes them. */
 export const issuesByItem = (

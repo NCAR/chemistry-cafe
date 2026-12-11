@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { ProblemText } from "./familyEditor/IssueIndicators";
+import { findSpecies } from "../helpers/stringify";
 import {
   Reaction,
   reactionConfigurations,
@@ -37,7 +38,7 @@ const EquationSide = ({ entries, species, problems }: SideProps) => {
   // A species that is not in the family has no name. It shows only when it
   // has a problem, so that the user can see what to fix.
   const named = entries.flatMap((entry) => {
-    const found = species.find((s) => s.id === entry.speciesId);
+    const found = findSpecies(species, entry.speciesId);
     if (found) return [{ ...entry, name: found.name }];
     return problems?.has(entry.speciesId)
       ? [{ ...entry, name: "<unknown>" }]

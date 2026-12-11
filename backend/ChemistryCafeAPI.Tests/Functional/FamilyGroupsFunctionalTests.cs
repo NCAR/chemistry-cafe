@@ -130,6 +130,27 @@ namespace ChemistryCafeAPI.Tests.Functional
             Assert.AreEqual(ids.OxGroup, family.Reactions.Single().ReactionGroupId);
         }
 
+        /// <summary>
+        /// The read queries load only the ids of the mechanism members. The
+        /// family and the expanded family list must still give all of them.
+        /// </summary>
+        [TestMethod]
+        public async Task GetFamily_GivesTheMechanismMemberIds()
+        {
+            var owner = await CreateUserAsync(Role.None);
+            var (client, ids) = await CreateFamilyWithGroupsAsync(owner);
+
+            var family = await GetAsync(client, ids.Family);
+            var listed = (await client.GetFromJsonAsync<List<FamilyDto>>("/api/families?expand=true"))!
+                .Single(f => f.Id == ids.Family);
+
+            foreach (var mechanism in new[] { family.Mechanisms.Single(), listed.Mechanisms.Single() })
+            {
+                CollectionAssert.AreEquivalent(new[] { ids.No, ids.No2, ids.O3 }, mechanism.SpeciesIds);
+                CollectionAssert.AreEqual(new[] { ids.Reaction }, mechanism.ReactionIds);
+            }
+        }
+
         [TestMethod]
         public async Task UpdateFamily_ChangesGroups_AndRecordsHistory()
         {
