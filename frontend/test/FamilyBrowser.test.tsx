@@ -1,6 +1,7 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { familyToSummary } from "../src/helpers/familySummary";
 import FamilyBrowser from "../src/components/FamilyBrowser";
 import { useAuth } from "../src/components/AuthContext";
 import { Family } from "../types/chemistryModels";
@@ -57,6 +58,8 @@ const mockFamily: Family = {
   isInDatabase: true,
 };
 
+const mockSummary = familyToSummary(mockFamily);
+
 describe("FamilyBrowser Component", () => {
   it("Shows Contributor chip and Open button for contributor", () => {
     (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
@@ -66,7 +69,7 @@ describe("FamilyBrowser Component", () => {
     render(
       <CustomThemeProvider>
         <FamilyBrowser
-          families={[mockFamily]}
+          families={[mockSummary]}
           onOpenFamily={vi.fn()}
           onCloneFamily={vi.fn()}
         />
@@ -91,7 +94,7 @@ describe("FamilyBrowser Component", () => {
     render(
       <CustomThemeProvider>
         <FamilyBrowser
-          families={[mockFamily]}
+          families={[mockSummary]}
           onOpenFamily={onOpen}
           onCloneFamily={onClone}
         />
@@ -113,7 +116,7 @@ describe("FamilyBrowser Component", () => {
     ).toBeTruthy();
 
     fireEvent.click(viewButton);
-    expect(onOpen).toHaveBeenCalledWith(mockFamily);
+    expect(onOpen).toHaveBeenCalledWith(mockSummary);
   });
 
   it("Renders View and Edit a copy for mechanisms when viewing a non-owned family", () => {
@@ -125,7 +128,7 @@ describe("FamilyBrowser Component", () => {
     render(
       <CustomThemeProvider>
         <FamilyBrowser
-          families={[mockFamily]}
+          families={[mockSummary]}
           onEditMechanism={onEditMechanism}
         />
       </CustomThemeProvider>,
@@ -149,8 +152,8 @@ describe("FamilyBrowser Component", () => {
 
     fireEvent.click(viewMechButton);
     expect(onEditMechanism).toHaveBeenCalledWith(
-      mockFamily,
-      mockFamily.mechanisms[0],
+      mockSummary,
+      mockSummary.mechanisms[0],
     );
   });
 
@@ -162,7 +165,7 @@ describe("FamilyBrowser Component", () => {
     render(
       <CustomThemeProvider>
         <FamilyBrowser
-          families={[mockFamily]}
+          families={[mockSummary]}
           onOpenFamily={vi.fn()}
           onCloneFamily={vi.fn()}
         />
@@ -184,9 +187,10 @@ describe("FamilyBrowser Component", () => {
     render(
       <CustomThemeProvider>
         <FamilyBrowser
-          families={[mockFamily]}
+          families={[mockSummary]}
           onOpenFamily={vi.fn()}
           onCloneFamily={vi.fn()}
+          loadFamily={() => Promise.resolve(mockFamily)}
         />
       </CustomThemeProvider>,
     );
@@ -207,6 +211,52 @@ describe("FamilyBrowser Component", () => {
     expect(
       screen.getByRole("button", { name: /Edit Tropospheric Mechanism/i }),
     ).toBeTruthy();
+  });
+
+  it("Loads the full family when the user opens the Download menu", async () => {
+    (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      user: { id: "owner-1", role: "None" },
+    });
+    const loadFamily = vi.fn(() => Promise.resolve(mockFamily));
+
+    render(
+      <CustomThemeProvider>
+        <FamilyBrowser families={[mockSummary]} loadFamily={loadFamily} />
+      </CustomThemeProvider>,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /Open family Shared Family/i }),
+    );
+    expect(loadFamily).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Download Mechanism Configuration/i }),
+    );
+
+    expect(loadFamily).toHaveBeenCalledWith(mockSummary);
+    expect(await screen.findByTestId("download-v1-json")).toBeTruthy();
+  });
+
+  it("Hides the Download button when the browser cannot load the family", () => {
+    (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      user: { id: "owner-1", role: "None" },
+    });
+
+    render(
+      <CustomThemeProvider>
+        <FamilyBrowser families={[mockSummary]} />
+      </CustomThemeProvider>,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /Open family Shared Family/i }),
+    );
+
+    expect(screen.getByText("Tropospheric Mechanism")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", {
+        name: /Download Mechanism Configuration/i,
+      }),
+    ).toBeNull();
   });
 
   it("Displays verified badge on mechanism when verified without replacing mechanism name", () => {
@@ -250,7 +300,9 @@ describe("FamilyBrowser Component", () => {
 
     render(
       <CustomThemeProvider>
-        <FamilyBrowser families={[familyWithVerifiedVersion]} />
+        <FamilyBrowser
+          families={[familyToSummary(familyWithVerifiedVersion)]}
+        />
       </CustomThemeProvider>,
     );
 
