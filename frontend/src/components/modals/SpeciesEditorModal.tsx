@@ -242,6 +242,7 @@ export const SpeciesEditorModal: React.FC<SpeciesEditorModalProps> = ({
               )}
               <OtherPropertiesField
                 noun="species"
+                item="species"
                 properties={(modifiedSpecies ?? species).otherProperties}
                 onChange={(otherProperties) =>
                   changeSpeciesProperties({ otherProperties })

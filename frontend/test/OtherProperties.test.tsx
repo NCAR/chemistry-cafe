@@ -71,6 +71,8 @@ describe("Other Properties column", () => {
     renderTable(onRowUpdate);
 
     openCell("__scale = 2");
+    // The species modal opens on its first model tab.
+    fireEvent.click(screen.getByRole("tab", { name: "Key/Value" }));
     fireEvent.change(screen.getByDisplayValue("2"), {
       target: { value: "3" },
     });

@@ -435,6 +435,7 @@ export const SpeciesTable = ({
         open={otherPropertiesSpecies !== undefined}
         properties={otherPropertiesSpecies?.otherProperties}
         readOnly={!editable}
+        item="species"
         onClose={() => setOtherPropertiesId(null)}
         onSubmit={(otherProperties: Record<string, JsonValue>) => {
           if (otherPropertiesSpecies) {
