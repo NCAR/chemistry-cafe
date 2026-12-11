@@ -76,4 +76,25 @@ describe("SpeciesTable search", () => {
       expect(rowNames()).toEqual(["CH3O2", "HMML", "M", "MACR", "O3"]);
     });
   });
+  it("keeps the best name matches first in a descending name sort", async () => {
+    render(
+      <CustomThemeProvider>
+        <SpeciesTable species={[...species, makeSpecies("MPAN")]} />
+      </CustomThemeProvider>,
+    );
+
+    search("M");
+    await waitFor(() => {
+      expect(rowNames()).toEqual(["M", "MACR", "MPAN", "HMML", "CH3O2"]);
+    });
+
+    // The first click on the Name header gives a descending sort, because
+    // the search already sorts by name in ascending order.
+    fireEvent.click(screen.getByText("Name"));
+
+    // MACR and MPAN have the same rank, so only they change places.
+    await waitFor(() => {
+      expect(rowNames()).toEqual(["M", "MPAN", "MACR", "HMML", "CH3O2"]);
+    });
+  });
 });

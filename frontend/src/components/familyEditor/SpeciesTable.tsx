@@ -197,14 +197,22 @@ export const SpeciesTable = ({
       editable,
       type: "string",
       flex: 1,
-      sortComparator: (a, b, paramsA, paramsB) => {
-        const words = searchWords.current;
-        const byRank =
-          words.length > 0
-            ? searchRank(String(a ?? ""), words) -
-              searchRank(String(b ?? ""), words)
-            : 0;
-        return byRank || gridStringOrNumberComparator(a, b, paramsA, paramsB);
+      // The best matches stay first in both sort directions. Only the name
+      // order changes with the direction.
+      getSortComparator: (direction) => {
+        const sign = direction === "desc" ? -1 : 1;
+        return (a, b, paramsA, paramsB) => {
+          const words = searchWords.current;
+          const byRank =
+            words.length > 0
+              ? searchRank(String(a ?? ""), words) -
+                searchRank(String(b ?? ""), words)
+              : 0;
+          return (
+            byRank ||
+            sign * gridStringOrNumberComparator(a, b, paramsA, paramsB)
+          );
+        };
       },
       renderCell: (params: GridRenderCellParams<Species>) => {
         const problems = issues?.get(params.row.id) ?? [];
