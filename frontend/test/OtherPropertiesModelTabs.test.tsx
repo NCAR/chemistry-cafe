@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import {
@@ -154,6 +155,51 @@ describe("OtherPropertiesModal model tabs", () => {
     fireEvent.change(cph, { target: { value: "-2.5e3" } });
     save();
     expect(onSubmit).toHaveBeenCalledWith({ cam_chem: { cph: -2500 } });
+  });
+
+  it("keeps the form when the user clears the only field of a model", () => {
+    const onSubmit = renderModal("photolysis", { tuvx: { label: "j_no2" } });
+
+    fireEvent.click(screen.getByRole("tab", { name: "TUV-x" }));
+    const label = () => screen.getByLabelText("TUV-x photolysis label");
+    fireEvent.change(label(), { target: { value: "" } });
+    fireEvent.change(label(), { target: { value: "j_o3" } });
+    save();
+
+    expect(onSubmit).toHaveBeenCalledWith({ tuvx: { label: "j_o3" } });
+  });
+
+  it("shows the imported values in the open model tab", async () => {
+    renderModal("reaction", { cam_chem: { cph: 189.81 } });
+
+    const cph = () =>
+      screen.getByLabelText(
+        "Chemical potential heating rate",
+      ) as HTMLInputElement;
+    fireEvent.change(cph(), { target: { value: "abc" } });
+    const file = new File(['{"__cam_chem": {"cph": 5}}'], "properties.json", {
+      type: "application/json",
+    });
+    fireEvent.change(document.querySelector('input[type="file"]')!, {
+      target: { files: [file] },
+    });
+
+    await waitFor(() => expect(cph().value).toBe("5"));
+    expect(screen.queryByText("Enter a number")).toBeNull();
+  });
+
+  it("stays on a model tab while a number field has an error", () => {
+    renderModal("reaction", { cam_chem: { cph: 2 } });
+
+    const cph = () =>
+      screen.getByLabelText(
+        "Chemical potential heating rate",
+      ) as HTMLInputElement;
+    fireEvent.change(cph(), { target: { value: "2e-" } });
+    fireEvent.click(screen.getByRole("tab", { name: "WRF-Chem" }));
+
+    expect(cph().value).toBe("2e-");
+    expect(screen.getByText("Enter a number")).toBeTruthy();
   });
 
   it("adds and removes the rows of a table", () => {

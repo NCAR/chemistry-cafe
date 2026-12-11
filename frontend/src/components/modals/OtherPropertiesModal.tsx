@@ -385,6 +385,9 @@ const OtherPropertiesEditor = ({
   const [newId, setNewId] = useState<number | null>(null);
   const [attempted, setAttempted] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
+  // Each import adds one, so the model tab shows the imported values and
+  // not the text that its fields kept.
+  const [importCount, setImportCount] = useState(0);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const checks = useMemo(() => checkRows(rows), [rows]);
@@ -475,7 +478,15 @@ const OtherPropertiesEditor = ({
     const sameSide =
       (isModelTab(tab) && isModelTab(next)) ||
       (tab !== "kv" && !isModelTab(tab) && next !== "kv" && !isModelTab(next));
-    if (readOnly || sameSide) {
+    if (readOnly) {
+      setTab(next);
+      return;
+    }
+    // A field that is not a number would lose its text on another model tab.
+    if (isModelTab(tab) && modelErrors.size > 0) {
+      return;
+    }
+    if (sameSide) {
       setTab(next);
       return;
     }
@@ -535,6 +546,7 @@ const OtherPropertiesEditor = ({
       showRows(result.properties);
       setDraft(result.properties);
       setModelErrors(new Map());
+      setImportCount((count) => count + 1);
       setImportError(null);
     };
     reader.onerror = () => setImportError(`${file.name} could not be read.`);
@@ -884,7 +896,7 @@ const OtherPropertiesEditor = ({
       )}
       {isModelTab(tab) && item && (
         <ModelTabView
-          key={tab}
+          key={`${tab}-${importCount}`}
           tab={tab}
           item={item}
           properties={draft}

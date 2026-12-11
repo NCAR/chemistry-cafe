@@ -866,9 +866,12 @@ export const ModelTabView = ({
 }: ModelTabViewProps) => {
   const key = tabKeys[tab];
   const value = properties[key];
-  const [adding, setAdding] = useState(false);
+  // After the form shows, it stays while the tab is open. A field that the
+  // user clears can remove the last value of the model, and the form must
+  // not go away while the user types.
+  const [showForm, setShowForm] = useState(value !== undefined);
   const label = modelTabLabels[tab];
-  if (value === undefined && !adding) {
+  if (value === undefined && !showForm) {
     return (
       <Box
         sx={{
@@ -886,7 +889,7 @@ export const ModelTabView = ({
           <Button
             variant="outlined"
             startIcon={<AddIcon />}
-            onClick={() => setAdding(true)}
+            onClick={() => setShowForm(true)}
           >
             Add {label} values
           </Button>
