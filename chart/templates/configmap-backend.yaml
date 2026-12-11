@@ -13,3 +13,5 @@ data:
   FRONTEND_HOST: {{ .Values.backend.frontendHost | quote }}
   BACKEND_BASE_URL: {{ .Values.backend.backendBaseUrl | quote }}
   SEED_DATABASE: {{ .Values.backend.env.SEED_DATABASE | quote }}
+  SEED_LEGACY_FAMILY: {{ .Values.backend.env.SEED_LEGACY_FAMILY | quote }}
+  SEED_LEGACY_TAGS: {{ .Values.backend.env.SEED_LEGACY_TAGS | quote }}

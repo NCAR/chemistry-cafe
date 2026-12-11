@@ -60,6 +60,8 @@ change to `main`.
 | `imageRepository` | Image repository prefix; the chart adds `-backend` and `-frontend` | `ncar/chemistry-cafe` |
 | `imageTag` | Container image tag | `latest` |
 | `backend.env.SEED_DATABASE` | `true` adds the default families to an empty database | `""` |
+| `backend.env.SEED_LEGACY_FAMILY` | `false` stops the seed of the legacy family. Empty means `true` | `""` |
+| `backend.env.SEED_LEGACY_TAGS` | `true` also adds the old tags to the legacy family. Empty means `false` | `""` |
 | `ingress.enabled` | Enable ingress | `true` |
 | `ingress.className` | Ingress class name | `traefik` |
 | `mysql.persistence.enabled` | Enable MySQL persistence | `true` |

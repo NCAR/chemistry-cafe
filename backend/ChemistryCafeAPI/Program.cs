@@ -259,11 +259,6 @@ public class Program {
             if (EnvironmentFlag("SEED_LEGACY_FAMILY", true))
             {
                 bool withTags = EnvironmentFlag("SEED_LEGACY_TAGS", false);
-                DbContextOptions<ChemistryDbContext> seedOptions;
-                using (var scope = app.Services.CreateScope())
-                {
-                    seedOptions = scope.ServiceProvider.GetRequiredService<DbContextOptions<ChemistryDbContext>>();
-                }
                 var seedLogger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("LegacyFamilySeeder");
                 // The import takes longer than the health checks wait, so it
                 // runs after the app starts.
@@ -271,6 +266,11 @@ public class Program {
                 {
                     try
                     {
+                        // The DbContext options belong to a scope. Each context
+                        // that the seed makes uses the services of that scope,
+                        // so the scope must stay open until the seed ends.
+                        await using var scope = app.Services.CreateAsyncScope();
+                        var seedOptions = scope.ServiceProvider.GetRequiredService<DbContextOptions<ChemistryDbContext>>();
                         await LegacyFamilySeeder.SeedAsync(seedOptions, withTags,
                             message => seedLogger.LogInformation("{Message}", message));
                     }

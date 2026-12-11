@@ -32,6 +32,13 @@ public static class LegacyFamilyImporter
     public static Guid FamilyIdFor(string familyName) =>
         new(MD5.HashData(Encoding.UTF8.GetBytes("old-chemistry-cafe:" + familyName)));
 
+    /// <summary>The tags that the import writes: the tags of the branches that are not deprecated.</summary>
+    public static List<OldTag> ImportedTags(OldCafeData data)
+    {
+        var liveBranchIds = data.Branches.Where(b => !b.Deprecated).Select(b => b.Id).ToHashSet();
+        return data.Tags.Where(t => liveBranchIds.Contains(t.BranchId)).ToList();
+    }
+
     public static async Task RunAsync(
         DbContextOptions<ChemistryDbContext> options,
         OldCafeData data,
@@ -48,6 +55,11 @@ public static class LegacyFamilyImporter
         // family takes too long, so the script deletes one version at a time.
         await using (var context = new ChemistryDbContext(options))
         {
+            // One version of the earlier import can have more than 100,000 rows.
+            if (context.Database.IsRelational())
+            {
+                context.Database.SetCommandTimeout(TimeSpan.FromMinutes(10));
+            }
             if (await context.Families.AnyAsync(f => f.Id == familyId))
             {
                 await context.Families.Where(f => f.Id == familyId)
@@ -64,7 +76,6 @@ public static class LegacyFamilyImporter
 
         DateTime now = DateTime.UtcNow;
         var liveBranches = data.Branches.Where(b => !b.Deprecated).ToList();
-        var liveBranchIds = liveBranches.Select(b => b.Id).ToHashSet();
         var rowsInLiveBranches = liveBranches.SelectMany(b => data.BranchReactions.GetValueOrDefault(b.Id) ?? new()).ToHashSet();
         var rowsInTags = data.TagReactions.Values.SelectMany(s => s).ToHashSet();
 
@@ -184,7 +195,7 @@ public static class LegacyFamilyImporter
 
         // Each tag becomes a verified mechanism version with its own frozen family
         // version. The frozen version holds only the species and reactions of the tag.
-        var tags = data.Tags.Where(t => liveBranchIds.Contains(t.BranchId)).ToList();
+        var tags = ImportedTags(data);
         if (skipTags)
         {
             log("Skipped the tags.");
