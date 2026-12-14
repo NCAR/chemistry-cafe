@@ -95,9 +95,7 @@ describe("VerifiedVersionsList", () => {
     expect(screen.getByText("2026-08-01")).toBeInTheDocument();
     expect(screen.getByText("Verified")).toBeInTheDocument();
     expect(screen.getByText("b.okafor")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Download/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Export/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "View" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Start from this version" }),
@@ -145,6 +143,28 @@ describe("VerifiedVersionsList", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "View" }));
     expect(onViewMock).toHaveBeenCalledWith(mockVerifiedVersion);
+  });
+
+  it("opens the export dialog with the verified version selected", async () => {
+    const getFamilyVersion = vi
+      .spyOn(GetMethods, "getFamilyVersion")
+      .mockReturnValueOnce(new Promise(() => {}));
+    renderWithAuth(
+      <VerifiedVersionsList family={mockFamily} mechanism={mockMechanism} />,
+      "none",
+    );
+
+    fireEvent.click(screen.getByTestId("export-verified-version"));
+    expect(screen.getByTestId("export-dialog")).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Mechanism" }),
+    ).toHaveTextContent("Atmospheric-Tropospheric-2026-08-01 (verified)");
+    await waitFor(() =>
+      expect(getFamilyVersion).toHaveBeenCalledWith(
+        familyId,
+        mockVerifiedVersion.familyVersionId,
+      ),
+    );
   });
 
   it("calls onStartFromVersion callback when Start from this version is clicked", () => {

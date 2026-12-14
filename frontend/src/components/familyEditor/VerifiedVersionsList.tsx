@@ -6,8 +6,6 @@ import {
   Collapse,
   Divider,
   IconButton,
-  Menu,
-  MenuItem,
   Paper,
   Tooltip,
   Typography,
@@ -19,6 +17,7 @@ import ArchiveIcon from "@mui/icons-material/Archive";
 import UnarchiveIcon from "@mui/icons-material/Unarchive";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import AddIcon from "@mui/icons-material/Add";
+import DownloadIcon from "@mui/icons-material/Download";
 import {
   Family,
   Mechanism,
@@ -41,10 +40,8 @@ import {
   addFamilyLocally,
   addUploadedFamilyIdLocally,
 } from "../../helpers/localFamilies";
-import {
-  serializeMechanismJSON,
-  serializeMechanismYAML,
-} from "../../helpers/serialization";
+import { ExportMechanismDialog } from "../ExportMechanismDialog";
+import { verifiedVersionChoice } from "../ExportMechanismButton";
 import { VerifyMechanismModal } from "../modals/VerifyMechanismModal";
 import { DeprecateMechanismModal } from "../modals/DeprecateMechanismModal";
 import { ConfirmActionModal } from "../modals/ConfirmActionModal";
@@ -69,10 +66,8 @@ export const VerifiedVersionsList: React.FC<VerifiedVersionsListProps> = ({
   const { user } = useAuth();
 
   const [expanded, setExpanded] = useState<boolean>(true);
-  const [downloadAnchor, setDownloadAnchor] = useState<{
-    el: HTMLElement;
-    version: VerifiedMechanismVersion;
-  } | null>(null);
+  // The ID of the verified version that the export dialog opens with.
+  const [exportVersionId, setExportVersionId] = useState<string | null>(null);
 
   // Modals state
   const [verifyModalOpen, setVerifyModalOpen] = useState<boolean>(false);
@@ -270,56 +265,6 @@ export const VerifiedVersionsList: React.FC<VerifiedVersionsListProps> = ({
     }
   };
 
-  const downloadFile = async (
-    v: VerifiedMechanismVersion,
-    format: "json" | "yaml",
-  ) => {
-    setDownloadAnchor(null);
-    try {
-      const apiFam = await getFamilyVersion(family.id, v.familyVersionId);
-      const frontFam = apiToFrontendFamily(apiFam);
-      const mech =
-        frontFam.mechanisms.find((m) => m.id === v.mechanismId) ||
-        frontFam.mechanisms[0];
-      if (!mech) return;
-
-      const metadata = {
-        verifier: v.verifierName || v.verifierUsername,
-        verifiedDate: v.verifiedDate,
-        versionName: v.name,
-        notes: v.notes || undefined,
-        deprecation: v.isDeprecated
-          ? {
-              reason: v.deprecationReason,
-              deprecatedDate: v.deprecatedDate,
-              deprecatedBy: v.deprecatedByUsername,
-            }
-          : undefined,
-      };
-
-      let content = "";
-      let mimeType = "application/json";
-      let ext = "json";
-      if (format === "yaml") {
-        content = serializeMechanismYAML(mech, frontFam, metadata as any);
-        mimeType = "text/yaml";
-        ext = "yml";
-      } else {
-        content = serializeMechanismJSON(mech, frontFam, metadata as any);
-      }
-
-      const blob = new Blob([content], { type: mimeType });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${v.name}.${ext}`;
-      anchor.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error("Failed to download verified version:", err);
-    }
-  };
-
   return (
     <Box sx={{ mt: 3, mb: 2 }}>
       {/* Collapsible header */}
@@ -482,11 +427,11 @@ export const VerifiedVersionsList: React.FC<VerifiedVersionsListProps> = ({
                       variant="outlined"
                       size="small"
                       color="primary"
-                      onClick={(e) =>
-                        setDownloadAnchor({ el: e.currentTarget, version: v })
-                      }
+                      startIcon={<DownloadIcon />}
+                      data-testid="export-verified-version"
+                      onClick={() => setExportVersionId(v.id)}
                     >
-                      Download
+                      Export…
                     </Button>
 
                     <Button
@@ -609,27 +554,14 @@ export const VerifiedVersionsList: React.FC<VerifiedVersionsListProps> = ({
         </Box>
       </Collapse>
 
-      {/* Download menu (JSON / YAML) */}
-      <Menu
-        anchorEl={downloadAnchor?.el}
-        open={Boolean(downloadAnchor)}
-        onClose={() => setDownloadAnchor(null)}
-      >
-        <MenuItem
-          onClick={() =>
-            downloadAnchor && downloadFile(downloadAnchor.version, "json")
-          }
-        >
-          Download JSON (.json)
-        </MenuItem>
-        <MenuItem
-          onClick={() =>
-            downloadAnchor && downloadFile(downloadAnchor.version, "yaml")
-          }
-        >
-          Download YAML (.yml)
-        </MenuItem>
-      </Menu>
+      <ExportMechanismDialog
+        open={exportVersionId !== null}
+        onClose={() => setExportVersionId(null)}
+        choices={mechanismVersions.map((v) =>
+          verifiedVersionChoice(family.id, v),
+        )}
+        initialChoiceId={exportVersionId ?? undefined}
+      />
 
       {/* Verify modal */}
       <VerifyMechanismModal

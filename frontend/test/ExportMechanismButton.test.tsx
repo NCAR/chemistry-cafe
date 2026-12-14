@@ -1,10 +1,17 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import {
   ExportMechanismButton,
   familyMechanismChoices,
+  verifiedVersionChoice,
 } from "../src/components/ExportMechanismButton";
-import { Family, Mechanism } from "../src/types/chemistryModels";
+import {
+  Family,
+  Mechanism,
+  VerifiedMechanismVersion,
+} from "../src/types/chemistryModels";
+import * as API_GetMethods from "../src/API/API_GetMethods";
+import * as backendInteractions from "../src/helpers/backendInteractions";
 
 const mechanism = (id: string, name: string): Mechanism => ({
   id: id as Mechanism["id"],
@@ -60,5 +67,70 @@ describe("ExportMechanismButton", () => {
     expect(
       screen.getByRole("combobox", { name: "Mechanism" }),
     ).toHaveTextContent("Mozart Lite");
+  });
+});
+
+describe("verifiedVersionChoice", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const version = {
+    id: "version-id",
+    familyId: "family-id",
+    familyVersionId: "family-version-id",
+    mechanismId: "m2",
+    name: "Mozart Lite v1",
+    notes: "",
+    verifiedDate: "2026-08-01",
+    verifierId: "user-id",
+    verifierUsername: "b.okafor",
+    isDeprecated: true,
+    deprecationReason: "Superseded",
+    deprecatedDate: "2026-09-01",
+    deprecatedByUsername: "a.admin",
+    isArchived: false,
+  } as unknown as VerifiedMechanismVersion;
+
+  it("loads the snapshot and gives the verification data, without a check", async () => {
+    const getFamilyVersion = vi
+      .spyOn(API_GetMethods, "getFamilyVersion")
+      .mockResolvedValue({} as never);
+    vi.spyOn(backendInteractions, "apiToFrontendFamily").mockReturnValue(
+      family,
+    );
+
+    const choice = verifiedVersionChoice(family.id, version);
+    expect(choice.label).toBe("Mozart Lite v1 (verified)");
+    expect(choice.fileName).toBe("Mozart_Lite_v1");
+    expect(choice.validate).toBe(false);
+
+    const target = await choice.load();
+    expect(getFamilyVersion).toHaveBeenCalledWith(
+      "family-id",
+      "family-version-id",
+    );
+    expect(target.mechanism.name).toBe("Mozart Lite");
+    expect(target.metadata).toEqual({
+      verifier: "b.okafor",
+      verifiedDate: "2026-08-01",
+      versionName: "Mozart Lite v1",
+      notes: undefined,
+      deprecation: {
+        reason: "Superseded",
+        deprecatedDate: "2026-09-01",
+        deprecatedBy: "a.admin",
+      },
+    });
+  });
+
+  it("throws when the snapshot has no mechanism", async () => {
+    vi.spyOn(API_GetMethods, "getFamilyVersion").mockResolvedValue({} as never);
+    vi.spyOn(backendInteractions, "apiToFrontendFamily").mockReturnValue({
+      ...family,
+      mechanisms: [],
+    });
+
+    await expect(
+      verifiedVersionChoice(family.id, version).load(),
+    ).rejects.toThrow("The verified version has no mechanism.");
   });
 });

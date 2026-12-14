@@ -1,7 +1,13 @@
 import { Button, ButtonProps } from "@mui/material";
 import DownloadIcon from "@mui/icons-material/Download";
 import React, { useState } from "react";
-import { Family, Mechanism } from "../types/chemistryModels";
+import {
+  Family,
+  Mechanism,
+  VerifiedMechanismVersion,
+} from "../types/chemistryModels";
+import { getFamilyVersion } from "../API/API_GetMethods";
+import { apiToFrontendFamily } from "../helpers/backendInteractions";
 import {
   ExportChoice,
   ExportMechanismDialog,
@@ -26,6 +32,48 @@ export const familyMechanismChoices = (
       load: () => ({ mechanism, family }),
     };
   });
+
+/**
+ * Gives the export choice of a verified version. The choice loads the
+ * snapshot of the family, and the file keeps the verification data.
+ */
+export const verifiedVersionChoice = (
+  familyId: Family["id"],
+  version: VerifiedMechanismVersion,
+): ExportChoice => ({
+  id: version.id,
+  label: `${version.name} (verified)`,
+  fileName: toFileBaseName(version.name),
+  validate: false,
+  load: async () => {
+    const family = apiToFrontendFamily(
+      await getFamilyVersion(familyId, version.familyVersionId),
+    );
+    const mechanism =
+      family.mechanisms.find((m) => m.id === version.mechanismId) ??
+      family.mechanisms[0];
+    if (!mechanism) {
+      throw new Error("The verified version has no mechanism.");
+    }
+    return {
+      mechanism,
+      family,
+      metadata: {
+        verifier: version.verifierName || version.verifierUsername,
+        verifiedDate: version.verifiedDate,
+        versionName: version.name,
+        notes: version.notes || undefined,
+        deprecation: version.isDeprecated
+          ? {
+              reason: version.deprecationReason,
+              deprecatedDate: version.deprecatedDate,
+              deprecatedBy: version.deprecatedByUsername,
+            }
+          : undefined,
+      },
+    };
+  },
+});
 
 type ExportMechanismButtonProps = {
   choices: ExportChoice[];
