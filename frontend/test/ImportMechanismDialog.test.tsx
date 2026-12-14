@@ -147,6 +147,17 @@ describe("ImportMechanismDialog", () => {
     expect(outcome.family.mechanisms[0].name).toBe("Valid");
   });
 
+  it("reads a file that the user drops and shows its name", async () => {
+    renderDialog();
+    fireEvent.drop(screen.getByTestId("file-drop-zone"), {
+      dataTransfer: { files: [validFile()] },
+    });
+
+    expect(await findFound()).toHaveTextContent('"Valid"');
+    expect(screen.getByText("mechanism.json")).toBeTruthy();
+    expect(screen.getByText("Choose other files")).toBeTruthy();
+  });
+
   it("takes the name of a new file, but keeps a name that the user typed", async () => {
     renderDialog();
     const named = (name: string) =>
