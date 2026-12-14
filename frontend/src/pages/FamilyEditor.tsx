@@ -54,6 +54,7 @@ import { ReactionsView } from "../components/familyEditor/ReactionsView";
 import { SpeciesView } from "../components/familyEditor/SpeciesView";
 import { ContributorsView } from "../components/familyEditor/ContributorsView";
 import { HistoryView } from "../components/familyEditor/HistoryView";
+import { ImportExportMenu } from "../components/familyEditor/ImportExportMenu";
 import {
   EditorSection,
   FamilyValidationProvider,
@@ -857,7 +858,7 @@ const FamilyEditor = () => {
               )}
             </Box>
 
-            {/* Right: Actions (Unsaved changes / Save / Discard OR Edit a copy, and AddFamilyButton) */}
+            {/* Right: Actions (Import / Export, Unsaved changes / Save / Discard OR Edit a copy) */}
             <Box
               sx={{
                 display: "flex",
@@ -866,6 +867,12 @@ const FamilyEditor = () => {
                 gap: 1.5,
               }}
             >
+              {family && (
+                <ImportExportMenu
+                  family={family}
+                  currentMechanism={currentMechanism}
+                />
+              )}
               {family && canEdit && !family.isInDatabase && (
                 <Box
                   sx={{
