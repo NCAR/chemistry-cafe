@@ -72,6 +72,13 @@ export const isModelTab = (tab: string): tab is ModelTab => tab in tabKeys;
 // A plain decimal number with an optional exponent, such as 1e-12.
 const NUMBER_PATTERN = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
 
+/**
+ * True for a plain decimal number that JSON can store. A number that is too
+ * large, such as 1e400, would become Infinity, and JSON would save it as null.
+ */
+const isNumberText = (text: string) =>
+  NUMBER_PATTERN.test(text) && Number.isFinite(Number(text));
+
 const isObject = (value: unknown): value is Record<string, JsonValue> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -290,9 +297,7 @@ const NumberInput = ({
   useEffect(() => () => setError(errorId, undefined), [errorId, setError]);
   const trimmed = text.trim();
   const error =
-    trimmed !== "" && !NUMBER_PATTERN.test(trimmed)
-      ? "Enter a number"
-      : undefined;
+    trimmed !== "" && !isNumberText(trimmed) ? "Enter a number" : undefined;
   return (
     <TextField
       size="small"
@@ -312,7 +317,7 @@ const NumberInput = ({
         if (nextTrimmed === "") {
           setError(errorId, undefined);
           onCommit(undefined);
-        } else if (NUMBER_PATTERN.test(nextTrimmed)) {
+        } else if (isNumberText(nextTrimmed)) {
           setError(errorId, undefined);
           onCommit(Number(nextTrimmed));
         } else {
@@ -897,12 +902,14 @@ export const ModelTabView = ({
       </Box>
     );
   }
-  // A value of another shape can only be edited in Key/Value or Edit JSON.
+  // A value of another shape shows only in the Key/Value and JSON tabs.
   if (value !== undefined && !isObject(value)) {
     return (
       <Alert severity="info">
-        The value of __{key} is not an object, so this tab cannot show it. Edit
-        it in the Key/Value or Edit JSON tab.
+        The value of __{key} is not an object, so this tab cannot show it.{" "}
+        {readOnly
+          ? "It shows in the Key/Value and View JSON tabs."
+          : "Edit it in the Key/Value or Edit JSON tab."}
       </Alert>
     );
   }

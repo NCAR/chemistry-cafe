@@ -152,6 +152,12 @@ describe("OtherPropertiesModal model tabs", () => {
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByText("Enter a number")).toBeTruthy();
 
+    // JSON cannot store a number that is too large.
+    fireEvent.change(cph, { target: { value: "1e400" } });
+    save();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText("Enter a number")).toBeTruthy();
+
     fireEvent.change(cph, { target: { value: "-2.5e3" } });
     save();
     expect(onSubmit).toHaveBeenCalledWith({ cam_chem: { cph: -2500 } });
@@ -254,7 +260,13 @@ describe("OtherPropertiesModal model tabs", () => {
   it("sends a value of another shape to the Key/Value and Edit JSON tabs", () => {
     renderModal("reaction", { cam_chem: "text" });
 
-    expect(screen.getByText(/is not an object/)).toBeTruthy();
+    expect(screen.getByText(/Key\/Value or Edit JSON tab/)).toBeTruthy();
+  });
+
+  it("names the View JSON tab for a value of another shape in a read-only modal", () => {
+    renderModal("reaction", { cam_chem: "text" }, true);
+
+    expect(screen.getByText(/Key\/Value and View JSON tabs/)).toBeTruthy();
   });
 
   it("has no Add button and no Save in a read-only modal", () => {
