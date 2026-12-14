@@ -379,6 +379,40 @@ export type Family = {
   saveNote?: string;
 };
 
+/** A mechanism as the browse page shows it. */
+export type MechanismSummary = Pick<
+  Mechanism,
+  "id" | "name" | "description" | "verified" | "verifiedDate" | "verifiedBy"
+> & {
+  /** The number of reactions in the mechanism */
+  reactionCount: number;
+};
+
+/**
+ * The small form of a family that the browse page uses. It has the text that
+ * the browse search looks at, but not the full species and reactions. Load
+ * the full family before an edit, a copy, or a download.
+ */
+export type FamilySummary = Pick<
+  Family,
+  | "id"
+  | "name"
+  | "description"
+  | "isPublic"
+  | "owner"
+  | "contributorIds"
+  | "contributors"
+  | "isInDatabase"
+> & {
+  mechanisms: Array<MechanismSummary>;
+  species: Array<{ name: string; description: string | null }>;
+  reactions: Array<{
+    name: string;
+    description: string | null;
+    type: string;
+  }>;
+};
+
 /**
  * All reaction types that are fully supported by the application.
  * Other reaction types may be imported via a file, but haven't been fully tested.

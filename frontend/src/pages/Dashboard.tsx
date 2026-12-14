@@ -30,9 +30,12 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 import ClearIcon from "@mui/icons-material/Clear";
 import { Header, Footer } from "../components/HeaderFooter";
 import "../styles/Dashboard.css";
-import { APIFamily } from "../API/API_Interfaces";
-import { Family, Mechanism } from "../types/chemistryModels";
-import { getAllFamilies } from "../API/API_GetMethods";
+import {
+  Family,
+  FamilySummary,
+  MechanismSummary,
+} from "../types/chemistryModels";
+import { getFamily, getFamilySummaries } from "../API/API_GetMethods";
 import FamilyBrowser, {
   getMechanismVerification,
 } from "../components/FamilyBrowser";
@@ -45,6 +48,7 @@ import {
   apiToFrontendFamily,
   uploadFamily,
 } from "../helpers/backendInteractions";
+import { apiToFamilySummary, familyToSummary } from "../helpers/familySummary";
 import { useAuth } from "../components/AuthContext";
 import { FamilyCreationModal } from "../components/modals/FamilyCreationModal";
 import { ImportFamilyModal } from "../components/modals/ImportFamilyModal";
@@ -78,7 +82,12 @@ export const Dashboard: React.FC = () => {
   const verifiedAfterParam = searchParams.get("verifiedAfter") || "";
 
   // Component Data State
-  const [families, setFamilies] = useState<Family[]>([]);
+  const [families, setFamilies] = useState<FamilySummary[]>([]);
+  // The full families that a copy or a download loaded, by family ID. The
+  // browse page gets only the summaries, because the full families are large.
+  const fullFamiliesRef = useRef(new Map<string, Promise<Family>>());
+  // The drafts in the browser, by family ID.
+  const localDraftsRef = useRef(new Map<string, Family>());
   const [loadingFamilies, setLoadingFamilies] = useState<boolean>(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
@@ -126,8 +135,9 @@ export const Dashboard: React.FC = () => {
     const fetchFamilyData = async () => {
       try {
         setLoadingFamilies(true);
-        const apiFamilies: APIFamily[] = await getAllFamilies("?expand=true");
-        const convertedApiFamilies = apiFamilies.map(apiToFrontendFamily);
+        const convertedApiFamilies = (await getFamilySummaries()).map(
+          apiToFamilySummary,
+        );
 
         let localDrafts: Family[] = [];
         try {
@@ -144,8 +154,14 @@ export const Dashboard: React.FC = () => {
         // De-duplicate: exclude local draft if an API family has the same ID
         const apiIds = new Set(convertedApiFamilies.map((f) => f.id));
         const uniqueLocalDrafts = localDrafts.filter((f) => !apiIds.has(f.id));
+        localDraftsRef.current = new Map(
+          uniqueLocalDrafts.map((f) => [f.id, f]),
+        );
 
-        setFamilies([...uniqueLocalDrafts, ...convertedApiFamilies]);
+        setFamilies([
+          ...uniqueLocalDrafts.map(familyToSummary),
+          ...convertedApiFamilies,
+        ]);
       } catch (err: unknown) {
         if (!abortController.signal.aborted) {
           const msg =
@@ -165,7 +181,7 @@ export const Dashboard: React.FC = () => {
   }, []);
 
   // Determine if a family belongs to the current user (owner, contributor, or browser draft)
-  const isUserFamily = (family: Family): boolean => {
+  const isUserFamily = (family: FamilySummary): boolean => {
     if (!family.isInDatabase) return true; // Browser draft belongs to current browser session
     if (!user) return false;
     if (user.id === family.owner?.id) return true;
@@ -259,25 +275,14 @@ export const Dashboard: React.FC = () => {
               s.name.toLowerCase().includes(q) ||
               s.description?.toLowerCase().includes(q),
           );
-          const reactionMatch = family.reactions.some((r) => {
-            if (r.name.toLowerCase().includes(q)) return true;
-            if (r.description?.toLowerCase().includes(q)) return true;
-            if (r.type?.toLowerCase().includes(q)) return true;
-            const reactantMatch = r.reactants?.some((reactant) => {
-              const s = family.species.find(
-                (sp) => sp.id === reactant.speciesId,
-              );
-              return s?.name?.toLowerCase().includes(q);
-            });
-            if (reactantMatch) return true;
-            const productMatch = r.products?.some((product) => {
-              const s = family.species.find(
-                (sp) => sp.id === product.speciesId,
-              );
-              return s?.name?.toLowerCase().includes(q);
-            });
-            return productMatch;
-          });
+          // A reactant or a product is a species of the family, so the
+          // species check above also finds a reaction by its species names.
+          const reactionMatch = family.reactions.some(
+            (r) =>
+              r.name.toLowerCase().includes(q) ||
+              r.description?.toLowerCase().includes(q) ||
+              r.type?.toLowerCase().includes(q),
+          );
 
           if (
             !nameMatch &&
@@ -293,7 +298,7 @@ export const Dashboard: React.FC = () => {
 
         return family;
       })
-      .filter((f): f is Family => f !== null);
+      .filter((f): f is FamilySummary => f !== null);
   }, [
     families,
     viewParam,
@@ -342,7 +347,10 @@ export const Dashboard: React.FC = () => {
   };
 
   // Open Family in editor
-  const handleOpenFamily = (family: Family, mechanism?: Mechanism) => {
+  const handleOpenFamily = (
+    family: FamilySummary,
+    mechanism?: MechanismSummary,
+  ) => {
     if (family.isInDatabase) {
       addUploadedFamilyIdLocally(family.id);
     }
@@ -369,8 +377,35 @@ export const Dashboard: React.FC = () => {
     navigate("/editor");
   };
 
+  /**
+   * Gives the full family of a summary. A family from the database loads one
+   * time, and later calls use the same result.
+   */
+  const loadFullFamily = (summary: FamilySummary): Promise<Family> => {
+    const draft = localDraftsRef.current.get(summary.id);
+    if (!summary.isInDatabase && draft) return Promise.resolve(draft);
+    let full = fullFamiliesRef.current.get(summary.id);
+    if (!full) {
+      full = getFamily(summary.id).then(apiToFrontendFamily);
+      // A failed load can try again on the next click.
+      full.catch(() => fullFamiliesRef.current.delete(summary.id));
+      fullFamiliesRef.current.set(summary.id, full);
+    }
+    return full;
+  };
+
   // Clone Family into draft and open in editor
-  const handleCloneFamily = async (family: Family, mechanism?: Mechanism) => {
+  const handleCloneFamily = async (
+    summary: FamilySummary,
+    mechanism?: MechanismSummary,
+  ) => {
+    let family: Family;
+    try {
+      family = await loadFullFamily(summary);
+    } catch (err) {
+      console.error("Failed to load the family to copy:", err);
+      return;
+    }
     const cloned = cloneFamily(family);
     if (user) {
       try {
@@ -780,6 +815,7 @@ export const Dashboard: React.FC = () => {
             openFamilyIds={openFamilyIds}
             onToggleExpand={handleToggleExpand}
             onOpenFamily={handleOpenFamily}
+            loadFamily={loadFullFamily}
             onCloneFamily={handleCloneFamily}
             onEditMechanism={(family, mechanism) =>
               handleOpenFamily(family, mechanism)

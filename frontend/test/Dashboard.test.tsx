@@ -1,6 +1,6 @@
 import axios, { AxiosHeaders, AxiosResponse } from "axios";
 import { beforeEach, describe, afterEach, expect, it, vi } from "vitest";
-import { APIFamily } from "../src/API/API_Interfaces";
+import { APIFamily, APIFamilySummary } from "../src/API/API_Interfaces";
 import {
   cleanup,
   fireEvent,
@@ -133,9 +133,48 @@ const mockFamily3: APIFamily = {
 describe("Dashboard / Browse Page", () => {
   const originalLocation = window.location;
 
-  function createMockFamilyResponse(): AxiosResponse {
+  /** Gives the summary that GET /families/summary gives for a family. */
+  function toApiSummary(family: APIFamily): APIFamilySummary {
     return {
-      data: [mockFamily1, mockFamily2, mockFamily3],
+      id: family.id,
+      owner: family.owner,
+      contributorIds: family.contributorIds ?? [],
+      name: family.name,
+      description: family.description,
+      isPublic: family.isPublic,
+      currentVersionId: null,
+      mechanisms: family.mechanisms.map((m) => ({
+        id: m.id,
+        name: m.name,
+        description: m.description,
+        reactionCount: m.reactionIds.length,
+        verified: m.verified ?? false,
+        verifiedDate: m.verifiedDate ?? null,
+        verifiedBy: m.verifiedBy ?? null,
+      })),
+      species: family.species.map((sp) => ({
+        name: sp.name,
+        description: sp.description,
+      })),
+      reactions: family.reactions.map((r) => ({
+        name: r.name,
+        description: r.description,
+        reactionType: r.reactionType,
+      })),
+    };
+  }
+
+  /**
+   * Gives the summaries for GET /families/summary, one full family for
+   * GET /families/{id}, and the full families for other URLs.
+   */
+  function createMockFamilyResponse(url: string): AxiosResponse {
+    const families = [mockFamily1, mockFamily2, mockFamily3];
+    const single = families.find((f) => url.includes(`/families/${f.id}`));
+    return {
+      data: url.includes("/families/summary")
+        ? families.map(toApiSummary)
+        : (single ?? families),
       status: 200,
       statusText: "OK",
       headers: {},
@@ -164,7 +203,7 @@ describe("Dashboard / Browse Page", () => {
           config: { headers: new AxiosHeaders() },
         } as AxiosResponse);
       }
-      return Promise.resolve(createMockFamilyResponse());
+      return Promise.resolve(createMockFamilyResponse(url));
     });
   });
 
@@ -212,7 +251,7 @@ describe("Dashboard / Browse Page", () => {
           config: { headers: new AxiosHeaders() },
         } as AxiosResponse);
       }
-      return Promise.resolve(createMockFamilyResponse());
+      return Promise.resolve(createMockFamilyResponse(url));
     });
 
     render(
@@ -239,6 +278,39 @@ describe("Dashboard / Browse Page", () => {
         name: "Edit a copy of Stratospheric Halogens",
       }),
     ).toBeTruthy();
+  });
+
+  it("Loads the full family before it makes a copy", async () => {
+    render(
+      <AuthProvider>
+        <CustomThemeProvider>
+          <MemoryRouter initialEntries={["/"]}>
+            <Dashboard />
+          </MemoryRouter>
+        </CustomThemeProvider>
+      </AuthProvider>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Edit a copy of Stratospheric Halogens",
+      }),
+    );
+
+    // The browse page has only the summary, so the copy loads the family.
+    await waitFor(() => {
+      expect(axios.get).toHaveBeenCalledWith(
+        expect.stringContaining(`/families/${mockFamily2.id}?expand=true`),
+        expect.anything(),
+      );
+    });
+    // The upload is not mocked, so the copy stays in the browser.
+    await waitFor(() => {
+      const drafts = JSON.parse(localStorage.getItem("localFamilies") || "[]");
+      expect(drafts).toHaveLength(1);
+      expect(drafts[0].species).toHaveLength(mockFamily2.species.length);
+      expect(drafts[0].reactions).toHaveLength(mockFamily2.reactions.length);
+    });
   });
 
   it("Filters families by search box across species and reactions, and automatically opens them", async () => {
@@ -486,7 +558,7 @@ describe("Dashboard / Browse Page", () => {
       if (url.includes("/users/whoami")) {
         return Promise.reject(new Error("Unauthorized"));
       }
-      return Promise.resolve(createMockFamilyResponse());
+      return Promise.resolve(createMockFamilyResponse(url));
     });
 
     // Add a local browser draft

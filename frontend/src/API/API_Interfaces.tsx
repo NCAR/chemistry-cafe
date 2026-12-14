@@ -118,6 +118,32 @@ export interface APIFamily {
   saveNote?: string;
 }
 
+/** The small form of a family that GET /families/summary gives. */
+export interface APIFamilySummary {
+  id: UUID;
+  owner: APIUser | null;
+  contributorIds: Array<UUID>;
+  name: string;
+  description: string | null;
+  isPublic: boolean;
+  currentVersionId: UUID | null;
+  mechanisms: Array<{
+    id: UUID;
+    name: string;
+    description: string | null;
+    reactionCount: number;
+    verified: boolean;
+    verifiedDate: string | null;
+    verifiedBy: string | null;
+  }>;
+  species: Array<{ name: string; description: string | null }>;
+  reactions: Array<{
+    name: string;
+    description: string | null;
+    reactionType: string;
+  }>;
+}
+
 export type ContributorRole = "Viewer" | "Editor" | "Owner";
 
 export interface APIFamilyContributor {

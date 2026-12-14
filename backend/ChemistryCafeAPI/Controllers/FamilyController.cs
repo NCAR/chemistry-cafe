@@ -27,6 +27,17 @@ namespace ChemistryCafeAPI.Controllers
             return Ok(families.Select(f => f.ToDto()));
         }
 
+        /// <summary>
+        /// Gives the small form of each family, for the browse page.
+        /// </summary>
+        [AllowAnonymous]
+        [HttpGet("summary")]
+        public async Task<ActionResult<IEnumerable<FamilySummaryDto>>> GetFamilySummaries()
+        {
+            var (_, viewer) = await userService.GetCurrentUserAsync(GetNameIdentifier());
+            return Ok(await familyService.GetFamilySummariesAsync(viewer));
+        }
+
         [AllowAnonymous]
         [HttpGet("{id}")]
         public async Task<ActionResult<FamilyDto>> GetFamily(Guid id, [FromQuery] Guid? versionId = null)
