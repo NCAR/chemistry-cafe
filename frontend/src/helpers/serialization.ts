@@ -126,8 +126,8 @@ export const readUploadedFiles = async (
 
 /**
  * Finds the entry point of a configuration: the one file with a top-level
- * `version` key (v1) or `camp-files` key (v0).
- * @throws if no file or more than one file has one of these keys
+ * `version` key.
+ * @throws if no file or more than one file has this key
  */
 export const findEntryPoint = (files: Record<string, string>): string => {
   const entryPoints = Object.keys(files).filter((path) => {
@@ -136,7 +136,7 @@ export const findEntryPoint = (files: Record<string, string>): string => {
       return (
         typeof document === "object" &&
         document !== null &&
-        ("version" in document || "camp-files" in document)
+        "version" in document
       );
     } catch {
       return false;
@@ -144,12 +144,12 @@ export const findEntryPoint = (files: Record<string, string>): string => {
   });
   if (entryPoints.length === 0) {
     throw new Error(
-      "No file has a 'version' or 'camp-files' key, so the configuration has no entry point.",
+      "No file has a 'version' key, so the configuration has no entry point.",
     );
   }
   if (entryPoints.length > 1) {
     throw new Error(
-      `More than one file has a 'version' or 'camp-files' key: ${entryPoints.join(", ")}. Upload one configuration at a time.`,
+      `More than one file has a 'version' key: ${entryPoints.join(", ")}. Upload one configuration at a time.`,
     );
   }
   return entryPoints[0];
@@ -157,9 +157,9 @@ export const findEntryPoint = (files: Record<string, string>): string => {
 
 /**
  * Imports a mechanism configuration from uploaded files: one JSON or YAML
- * file, the files of a configuration, or a .zip file. The configuration can
- * be v1 or v0. The parser builds as much of the mechanism as it can, and the
- * result lists the problems that it found.
+ * file, the files of a configuration, or a .zip file. The parser builds as
+ * much of the mechanism as it can, and the result lists the problems that it
+ * found.
  * @throws if the files have no entry point, or more than one
  */
 export const importMechanismFiles = async (
@@ -179,13 +179,8 @@ export const importMechanismFiles = async (
     version?: string;
     species?: Array<{ name: string }>;
   } & Record<string, unknown>;
-  // The family does not keep the version. The export always writes v1, so a
-  // v0 configuration becomes v1.
-  if (
-    parsed.version &&
-    !parsed.version.startsWith("0.") &&
-    !supportedV1Versions.includes(parsed.version)
-  ) {
+  // The family does not keep the version. The export always writes 1.0.0.
+  if (parsed.version && !supportedV1Versions.includes(parsed.version)) {
     console.warn(
       `Errors may occur due to an unsupported V1 mechanism version: ${parsed.version}`,
     );
