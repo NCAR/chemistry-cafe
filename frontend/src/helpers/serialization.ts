@@ -1,4 +1,4 @@
-import { Family, Mechanism, Reaction, Species } from "../types/chemistryModels";
+import { Family, Mechanism } from "../types/chemistryModels";
 import { serializeMechanism, deserializeMechanism } from "./musicaAdapter";
 import { initModule, mechanismConfiguration } from "@ncar/musica";
 import * as YAML from "yaml";
@@ -6,7 +6,7 @@ import JSZip from "jszip";
 
 // V1 mechanism-configuration parsing and serialization are owned by @ncar/musica
 // via the adapter (musicaAdapter.ts). This module only handles file-level
-// concerns: formatting (JSON & YAML) and the separate MusicBox/CAMP-V0 export.
+// concerns: formatting (JSON & YAML) and the MusicBox configuration.
 
 const supportedV1Versions = ["1.0.0"];
 
@@ -202,154 +202,40 @@ export const importMechanismFiles = async (
 };
 
 /////////////////////////////////
-// V0 CONFIGURATION (CAMP) //
+// MUSICBOX CONFIGURATION //
 /////////////////////////////////
 
-const reactionToCAMPV0 = (reaction: Reaction, family: Family): Object => {
-  let serializedReaction: any = {
-    type: reaction.type,
-    "gas phase": "gas",
-    reactants: {},
-    products: {},
-  };
-
-  for (const { speciesId, coefficient } of reaction.reactants) {
-    const species = family.species.find((e) => e.id === speciesId);
-    if (!species) {
-      continue;
-    }
-    serializedReaction.reactants[species.name] = {
-      qty: coefficient,
-    };
-
-    if (reaction.type == "FIRST_ORDER_LOSS") {
-      serializedReaction.__species = species.name;
-    }
-  }
-
-  for (const { speciesId, coefficient } of reaction.products) {
-    const species = family.species.find((e) => e.id === speciesId);
-    if (!species) {
-      continue;
-    }
-    serializedReaction.products[species.name] = {
-      yield: coefficient,
-    };
-
-    if (reaction.type == "EMISSION") {
-      serializedReaction.__species = species.name;
-    }
-  }
-
-  // Edge Cases
-  if (reaction.type == "FIRST_ORDER_LOSS" || reaction.type == "EMISSION") {
-    serializedReaction.type = "PHOTOLYSIS";
-    serializedReaction.__music_box_type = reaction.type;
-  }
-
-  for (const key of Object.keys(reaction.attributes)) {
-    serializedReaction[key] = reaction.attributes[key].value;
-  }
-
-  return serializedReaction;
-};
-
-const speciesToCAMPV0 = (_species: Species): Object => {
-  return {
-    "initial value [mol m-3]": 1.0e-9,
-  };
-};
-
-const createReactionsDataCAMPV0 = (
-  mechanism: Mechanism,
-  family: Family,
-): Object => {
-  return {
-    "camp-data": [
-      {
-        type: "MECHANISM",
-        name: mechanism.name,
-        reactions: family.reactions
-          .filter((e) => mechanism.reactionIds.includes(e.id))
-          .map((e) => reactionToCAMPV0(e, family)),
-      },
-    ],
-  };
-};
-
-const createSpeciesDataCAMPV0 = (
-  mechanism: Mechanism,
-  family: Family,
-): Object => {
-  return {
-    "camp-data": family.species
-      .filter((e) => mechanism.speciesIds.includes(e.id))
-      .map((e) => ({ name: e.name, type: "CHEM_SPEC" })),
-  };
-};
-
+/**
+ * Converts a mechanism to a MusicBox configuration. The .zip file has one
+ * file, my_config.json, with the box model options, the initial conditions
+ * and the v1 mechanism.
+ * @param mechanism Mechanism to serialize
+ * @param family Family mechanism is in
+ * @returns The .zip file
+ */
 export const serializeMechanismMusicBox = async (
   mechanism: Mechanism,
   family: Family,
 ): Promise<Blob> => {
-  // ./camp_data/config.json
   const config = {
-    "camp-files": ["species.json", "reactions.json"],
-  };
-
-  // ./my_config.json
-  const my_config: any = {
     "box model options": {
       grid: "box",
       "chemistry time step [sec]": 1,
       "output time step [sec]": 1,
       "simulation length [hr]": 1,
     },
-    "chemical species": {},
-    "environmental conditions": {
-      temperature: {
-        "initial value [K]": 298.15,
-      },
-      pressure: {
-        "initial value [Pa]": 101325.0,
-      },
+    conditions: {
+      data: [
+        {
+          headers: ["time.s", "ENV.temperature.K", "ENV.pressure.Pa"],
+          rows: [[0, 298.15, 101325.0]],
+        },
+      ],
     },
-    "evolving conditions": {},
-    "initial conditions": {},
-    "model components": [
-      {
-        type: "CAMP",
-        "configuration file": "camp_data/config.json",
-        "override species": {
-          M: {
-            "mixing ratio mol mol-1": 1.0,
-          },
-        },
-        "suppress output": {
-          M: {},
-        },
-      },
-    ],
+    mechanism: serializeMechanism(mechanism, family),
   };
 
-  for (const species of family.species.filter((e) =>
-    mechanism.speciesIds.includes(e.id),
-  )) {
-    my_config["chemical species"][species.name] = speciesToCAMPV0(species);
-  }
-
-  // ./camp_data/reactions.json
-  const reactions = createReactionsDataCAMPV0(mechanism, family);
-
-  // ./camp_data/species.json
-  const species = createSpeciesDataCAMPV0(mechanism, family);
-
   const zip = new JSZip();
-  zip.file("my_config.json", JSON.stringify(my_config, null, 2));
-  const campData = zip.folder("camp_data");
-  campData?.file("config.json", JSON.stringify(config, null, 2));
-  campData?.file("reactions.json", JSON.stringify(reactions, null, 2));
-  campData?.file("species.json", JSON.stringify(species, null, 2));
-
+  zip.file("my_config.json", JSON.stringify(config, null, 2));
   return zip.generateAsync({ type: "blob" });
 };

@@ -284,10 +284,10 @@ export const DownloadMechanismButton: React.FC<RowActionsButtonProps> = (
                   YAML
                 </Button>
               </Tooltip>
-              <Tooltip title="CAMP V0 MusicBox configuration" arrow>
+              <Tooltip title="MusicBox configuration" arrow>
                 <Button
-                  aria-label="Download as a MusicBox CAMP V0 ZIP file"
-                  data-testid="download-v0-zip"
+                  aria-label="Download as a MusicBox configuration ZIP file"
+                  data-testid="download-musicbox-zip"
                   sx={{
                     textTransform: "none",
                   }}

@@ -2101,11 +2101,11 @@ describe("MechanismsView", () => {
     fireEvent.click(yamlButton);
   });
 
-  it.skip("Can download existing mechanisms as CAMP V0", () => {
+  it.skip("Can download existing mechanisms as a MusicBox configuration", () => {
     const downloadButton = screen.getAllByTestId("download-mechanism")[0];
     fireEvent.click(downloadButton);
 
-    const musicBoxButton = screen.getByTestId("download-v0-zip");
+    const musicBoxButton = screen.getByTestId("download-musicbox-zip");
 
     fireEvent.click(musicBoxButton);
   });
