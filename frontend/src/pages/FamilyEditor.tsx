@@ -56,6 +56,10 @@ import { ContributorsView } from "../components/familyEditor/ContributorsView";
 import { HistoryView } from "../components/familyEditor/HistoryView";
 import { ImportExportMenu } from "../components/familyEditor/ImportExportMenu";
 import {
+  ImportConflictMode,
+  mergeMechanismIntoFamily,
+} from "../helpers/mechanismImport";
+import {
   EditorSection,
   FamilyValidationProvider,
   useFamilyIssues,
@@ -102,6 +106,9 @@ const FamilyEditor = () => {
   const [mechanismCreationModalOpen, setMechanismCreationModalOpen] =
     useState<boolean>(false);
   const [openPublishModal, setOpenPublishModal] = useState<boolean>(false);
+  // A new family from an import, while the user confirms to leave the edits.
+  const [importedFamilyToOpen, setImportedFamilyToOpen] =
+    useState<Family | null>(null);
   const [validationErrors, setValidationErrors] = useState<ValidationIssue[]>(
     [],
   );
@@ -616,6 +623,35 @@ const FamilyEditor = () => {
     });
   };
 
+  // Adds a mechanism from a file to this family, as an unsaved change.
+  const handleImportMechanism = (
+    imported: Family,
+    mode: ImportConflictMode,
+  ) => {
+    if (!family) return;
+    const merged = mergeMechanismIntoFamily(family, imported, mode);
+    updateFamily(merged.family);
+    setSelectedView({ type: "mechanism", mechanismId: merged.mechanismId });
+  };
+
+  // Opens a new family that the import made, as a local draft.
+  const goToImportedFamily = (imported: Family) => {
+    addFamilyLocally(imported);
+    localStorage.setItem("selectedEditorFamilyId", imported.id);
+    localStorage.removeItem("selectedEditorMechanismId");
+    navigate(`/editor?id=${imported.id}`);
+  };
+
+  // A database family keeps its edits only until the user saves or leaves, so
+  // the user must confirm before the editor opens the new family.
+  const openImportedFamily = (imported: Family) => {
+    if (family?.isInDatabase && family.isModified) {
+      setImportedFamilyToOpen(imported);
+    } else {
+      goToImportedFamily(imported);
+    }
+  };
+
   const handleUpdateMechanism = (updatedMechanism: Mechanism) => {
     if (!family) return;
     updateFamily({
@@ -871,6 +907,12 @@ const FamilyEditor = () => {
                 <ImportExportMenu
                   family={family}
                   currentMechanism={currentMechanism}
+                  onImportIntoFamily={
+                    canEdit && !isVersionSnapshot
+                      ? handleImportMechanism
+                      : undefined
+                  }
+                  onImportNewFamily={openImportedFamily}
                 />
               )}
               {family && canEdit && !family.isInDatabase && (
@@ -1404,6 +1446,19 @@ const FamilyEditor = () => {
         message="This saves the family to the server as a private family. Only you can see it until you make it public."
         subtitle="Are you sure you want to continue?"
         confirmColor="secondary"
+      />
+
+      <ConfirmActionModal
+        open={importedFamilyToOpen !== null}
+        onClose={() => setImportedFamilyToOpen(null)}
+        onAction={() => {
+          if (importedFamilyToOpen) goToImportedFamily(importedFamilyToOpen);
+          setImportedFamilyToOpen(null);
+        }}
+        message={`The changes to "${family?.name ?? ""}" are not saved. If you open the new family, you lose these changes.`}
+        subtitle="Save the changes first, or open the new family now."
+        confirmColor="warning"
+        confirmLabel="Open the new family"
       />
 
       {loading && (

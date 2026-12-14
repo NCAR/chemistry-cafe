@@ -520,6 +520,49 @@ describe("Family Editor Page", () => {
     });
   });
 
+  it("asks before an import into a new family discards unsaved changes", async () => {
+    // jsdom does not implement File.text(), which the import uses.
+    const contents = JSON.stringify({
+      version: "1.0.0",
+      name: "Imported",
+      species: [{ name: "A" }],
+      phases: [{ name: "gas", species: [{ name: "A" }] }],
+      reactions: [],
+    });
+    const file = new File([contents], "imported.json", {
+      type: "application/json",
+    });
+    file.text = async () => contents;
+
+    const nameInput = (
+      await screen.findByTestId("family-name-input-general-info")
+    ).querySelector("input")!;
+    fireEvent.change(nameInput, { target: { value: "Edited name" } });
+    fireEvent.blur(nameInput);
+    await screen.findByTestId("unsaved-changes-bar");
+
+    fireEvent.click(screen.getByTestId("import-export-button"));
+    fireEvent.click(await screen.findByTestId("menu-import-mechanism"));
+    const dialog = await screen.findByTestId("import-dialog");
+    await userEvent.upload(
+      dialog.querySelector<HTMLInputElement>('input[type="file"]')!,
+      file,
+    );
+    await within(dialog).findByTestId("import-found", {}, { timeout: 5000 });
+    fireEvent.click(within(dialog).getByTestId("import-target-new"));
+    fireEvent.click(within(dialog).getByTestId("import-submit"));
+
+    // The editor asks first, and keeps the edits if the user cancels.
+    expect(
+      await screen.findByText(/The changes to "Edited name" are not saved/),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Cancel/ }));
+    expect(screen.getByTestId("unsaved-changes-bar")).toBeTruthy();
+    expect(localStorage.getItem("localFamilies") ?? "").not.toContain(
+      "Imported",
+    );
+  });
+
   it("Handles unsaved changes: showing bar, discarding, and saving", async () => {
     await waitFor(() => {
       expect(screen.getByTestId("family-name-input-general-info")).toBeTruthy();
