@@ -50,6 +50,27 @@ describe("familyMechanismChoices", () => {
   });
 });
 
+describe("familyMechanismChoices with verified versions", () => {
+  it("lists the verified versions after the mechanisms", () => {
+    const choices = familyMechanismChoices({
+      ...family,
+      verifiedVersions: [
+        {
+          id: "version-id",
+          name: "Mozart Full v3",
+        } as unknown as VerifiedMechanismVersion,
+      ],
+    });
+
+    expect(choices.map((c) => c.label)).toEqual([
+      "Mozart Full",
+      "Mozart Lite",
+      "Mozart Full v3 (verified)",
+    ]);
+    expect(choices[2].validate).toBe(false);
+  });
+});
+
 describe("ExportMechanismButton", () => {
   afterEach(cleanup);
 

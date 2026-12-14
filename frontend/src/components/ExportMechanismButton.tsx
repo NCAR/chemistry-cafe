@@ -15,25 +15,6 @@ import {
 } from "./ExportMechanismDialog";
 
 /**
- * Gives an export choice for each mechanism of the family. If `current` is
- * given, its choice replaces the saved mechanism with the same ID, so the
- * export includes the changes that are not applied.
- */
-export const familyMechanismChoices = (
-  family: Family,
-  current?: Mechanism,
-): ExportChoice[] =>
-  family.mechanisms.map((saved) => {
-    const mechanism = current && current.id === saved.id ? current : saved;
-    return {
-      id: mechanism.id,
-      label: mechanism.name,
-      fileName: toFileBaseName(mechanism.name),
-      load: () => ({ mechanism, family }),
-    };
-  });
-
-/**
  * Gives the export choice of a verified version. The choice loads the
  * snapshot of the family, and the file keeps the verification data.
  */
@@ -74,6 +55,30 @@ export const verifiedVersionChoice = (
     };
   },
 });
+
+/**
+ * Gives an export choice for each mechanism of the family, then for each
+ * verified version. If `current` is given, its choice replaces the saved
+ * mechanism with the same ID, so the export includes the changes that are
+ * not applied.
+ */
+export const familyMechanismChoices = (
+  family: Family,
+  current?: Mechanism,
+): ExportChoice[] => [
+  ...family.mechanisms.map((saved) => {
+    const mechanism = current && current.id === saved.id ? current : saved;
+    return {
+      id: mechanism.id,
+      label: mechanism.name,
+      fileName: toFileBaseName(mechanism.name),
+      load: () => ({ mechanism, family }),
+    };
+  }),
+  ...(family.verifiedVersions ?? []).map((version) =>
+    verifiedVersionChoice(family.id, version),
+  ),
+];
 
 type ExportMechanismButtonProps = {
   choices: ExportChoice[];
