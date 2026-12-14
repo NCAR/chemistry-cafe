@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import JSZip from "jszip";
 import { buildExportModel } from "../src/exportFormats/shared/exportModel";
 import { buildKppFiles } from "../src/exportFormats/kpp/writer";
 import { fortranReal } from "../src/exportFormats/kpp/fortran";
 import { KppVariant } from "../src/exportFormats/kpp/variants";
 import { KPP_REACTION_TYPES } from "../src/exportFormats/kpp/rates";
+import { wrfChem } from "../src/exportFormats/kpp";
 import { buildExportFamily } from "./fixtures/exportFixture";
 import { Family } from "../src/types/chemistryModels";
 
@@ -311,6 +313,21 @@ describe("buildKppFiles", () => {
   });
 });
 
+describe("KPP formats", () => {
+  it("put the files in a .zip file", async () => {
+    const { family, mechanism } = buildExportFamily();
+    const blob = await wrfChem.write({ mechanism, family }, "x");
+    const zip = await JSZip.loadAsync(blob);
+    expect(Object.keys(zip.files).sort()).toEqual([
+      "x.def",
+      "x.eqn",
+      "x.hnr",
+      "x.rpt",
+      "x.spc",
+    ]);
+  });
+});
+
 describe("KPP_REACTION_TYPES", () => {
   it("lists the reaction types that KPP writes without a custom rate", () => {
     expect([...KPP_REACTION_TYPES].sort()).toEqual([
@@ -321,5 +338,16 @@ describe("KPP_REACTION_TYPES", () => {
       "TROE",
       "TUNNELING",
     ]);
+  });
+});
+
+describe("check", () => {
+  it("gives the problems of the writer", () => {
+    const { family, mechanism } = buildExportFamily();
+    const items = (problems: { item: string; message: string }[]) =>
+      problems.map((p) => `${p.item}: ${p.message}`);
+    expect(items(wrfChem.check!({ mechanism, family }))).toEqual(
+      items(build("wrf").problems),
+    );
   });
 });

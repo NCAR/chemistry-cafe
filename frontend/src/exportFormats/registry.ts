@@ -1,3 +1,4 @@
+import { boxmox, kpp, wrfChem } from "./kpp";
 import { latexTable } from "./latex";
 import { mechConfigJson, mechConfigYaml } from "./mechconfig";
 import { musicBox } from "./musicbox";
@@ -10,6 +11,9 @@ export const EXPORT_FORMATS: ExportFormat[] = [
   mechConfigJson,
   mechConfigYaml,
   musicBox,
+  kpp,
+  wrfChem,
+  boxmox,
   latexTable,
 ];
 

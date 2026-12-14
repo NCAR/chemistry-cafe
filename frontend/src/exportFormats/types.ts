@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { Family, Mechanism } from "../types/chemistryModels";
+import { ExportProblem } from "./shared/problems";
 
 // The API that each export format uses. Each format is one folder in
 // src/exportFormats and gives one or more ExportFormat objects. The registry
@@ -54,9 +55,13 @@ export type ExportFormat = {
    * the dialog opens it in place of the download.
    */
   Preview?: ComponentType<ExportPreviewProps>;
+  /** Gives the parts of the mechanism that the format cannot write. */
+  check?: (target: ExportTarget) => ExportProblem[];
   /**
-   * Makes the file. Only some formats keep the metadata. A format that puts
-   * more than one file in a .zip file uses the base name for these files.
+   * Makes the file. A format that puts more than one file in a .zip file
+   * uses the base name for these files.
    */
   write: (target: ExportTarget, baseName: string) => Blob | Promise<Blob>;
 };
+
+export type { ExportProblem };

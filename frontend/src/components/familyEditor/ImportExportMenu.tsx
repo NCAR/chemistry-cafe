@@ -85,7 +85,7 @@ export const ImportExportMenu: React.FC<ImportExportMenuProps> = ({
           </ListItemIcon>
           <ListItemText
             primary="Export a mechanism…"
-            secondary="MechConfig, MusicBox or LaTeX"
+            secondary="MechConfig, MusicBox, KPP or LaTeX"
           />
         </MenuItem>
         <MenuItem
