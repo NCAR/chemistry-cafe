@@ -495,7 +495,7 @@ const FamilyEditor = () => {
   const handleUploadClick = () => {
     if (!user) {
       setInPageError(
-        "Please sign in or create an account to upload families to the server.",
+        "Sign in or create an account to save a family to your account.",
       );
       return;
     }
@@ -942,7 +942,7 @@ const FamilyEditor = () => {
                     data-testid="upload-family-button"
                     sx={{ textTransform: "none", fontWeight: 600 }}
                   >
-                    Upload Family
+                    Save to account
                   </Button>
                 </Box>
               )}

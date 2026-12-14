@@ -926,7 +926,7 @@ describe("FamilyEditor - Browser Draft Mode", () => {
     await waitFor(() => {
       expect(screen.getByTestId("status-chip-draft")).toBeTruthy();
       expect(screen.queryByTestId("guest-draft-banner")).toBeNull();
-      expect(screen.getByText("Upload Family")).toBeTruthy();
+      expect(screen.getByText("Save to account")).toBeTruthy();
     });
 
     vi.spyOn(backendInteractions, "uploadFamily").mockResolvedValueOnce({
@@ -939,7 +939,7 @@ describe("FamilyEditor - Browser Draft Mode", () => {
       },
     } as any);
 
-    fireEvent.click(screen.getByText("Upload Family"));
+    fireEvent.click(screen.getByText("Save to account"));
 
     await waitFor(() => {
       expect(screen.getByTestId("confirm-action")).toBeTruthy();
