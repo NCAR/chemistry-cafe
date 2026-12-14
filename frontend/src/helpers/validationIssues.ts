@@ -145,18 +145,22 @@ const resultCache = new WeakMap<Mechanism, CachedResult>();
 
 /**
  * Gives the family items that the check of a mechanism uses: its species,
- * phases, and reactions, and the species that its reactions name.
+ * phases, and reactions, and the species and gas phases that its reactions
+ * name.
  */
 function itemsOfMechanism(mechanism: Mechanism, family: Family) {
   const reactionIds = new Set<string>(mechanism.reactionIds);
   const reactions = family.reactions.filter((r) => reactionIds.has(r.id));
   const speciesIds = new Set<string>(mechanism.speciesIds);
+  // The check also uses the gas phase of each reaction, which need not be a
+  // phase of the mechanism.
+  const phaseIds = new Set<string>(mechanism.phaseIds);
   for (const reaction of reactions) {
     for (const r of reaction.reactants) speciesIds.add(r.speciesId);
     for (const p of reaction.products) speciesIds.add(p.speciesId);
     if (reaction.gasPhaseSpeciesId) speciesIds.add(reaction.gasPhaseSpeciesId);
+    if (reaction.gasPhaseId) phaseIds.add(reaction.gasPhaseId);
   }
-  const phaseIds = new Set<string>(mechanism.phaseIds);
   return [
     ...family.species.filter((s) => speciesIds.has(s.id)),
     ...family.phases.filter((p) => phaseIds.has(p.id)),
