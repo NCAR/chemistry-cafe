@@ -98,6 +98,18 @@ describe("EXPORT_FORMATS", () => {
   });
 });
 
+describe("LaTeX format", () => {
+  it("writes a .tex document", async () => {
+    const text = await readText(
+      await getExportFormat("latex").write({ mechanism, family }, "Chapman"),
+    );
+    expect(text).toMatch(/^\\documentclass\{article\}/);
+    expect(exportFileName("Chapman", getExportFormat("latex"))).toBe(
+      "Chapman.tex",
+    );
+  });
+});
+
 describe("getExportFormat", () => {
   it("throws for an unknown ID", () => {
     expect(() => getExportFormat("unknown")).toThrow(/unknown/);

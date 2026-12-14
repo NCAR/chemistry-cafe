@@ -105,6 +105,7 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
   const [validationErrors, setValidationErrors] = useState<ValidationIssue[]>(
     [],
   );
+  const [previewOpen, setPreviewOpen] = useState<boolean>(false);
   const [pendingAction, setPendingAction] = useState<
     "download" | "open" | null
   >(null);
@@ -123,6 +124,7 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
     setPopupBlocked(false);
     setValidationErrors([]);
     setPendingAction(null);
+    setPreviewOpen(false);
   }, [open, initialChoiceId, initialFormatId]);
 
   // Loads the selected choice.
@@ -163,6 +165,10 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
   /** Checks the mechanism, then downloads the file. */
   const handleDownload = async () => {
     if (!target) return;
+    if (format.Preview) {
+      setPreviewOpen(true);
+      return;
+    }
     setBusy(true);
     setExportError(null);
     try {
@@ -404,10 +410,22 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
             disabled={!target || busy}
             onClick={handleDownload}
           >
-            Download
+            {format.Preview ? "Preview…" : "Download"}
           </Button>
         </DialogActions>
       </Dialog>
+      {target && choice && format.Preview && (
+        <format.Preview
+          open={previewOpen}
+          onClose={() => setPreviewOpen(false)}
+          onDownloaded={() => {
+            setPreviewOpen(false);
+            onClose();
+          }}
+          target={target}
+          fileName={choice.fileName}
+        />
+      )}
       {target && (
         <ValidationErrorsModal
           open={validationErrors.length > 0}

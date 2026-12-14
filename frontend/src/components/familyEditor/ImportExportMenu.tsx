@@ -11,6 +11,7 @@ import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
 import DownloadIcon from "@mui/icons-material/Download";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
+import ArticleIcon from "@mui/icons-material/Article";
 import React, { useState } from "react";
 import { Family, Mechanism } from "../../types/chemistryModels";
 import { ExportMechanismDialog } from "../ExportMechanismDialog";
@@ -84,7 +85,20 @@ export const ImportExportMenu: React.FC<ImportExportMenuProps> = ({
           </ListItemIcon>
           <ListItemText
             primary="Export a mechanism…"
-            secondary="MechConfig or MusicBox"
+            secondary="MechConfig, MusicBox or LaTeX"
+          />
+        </MenuItem>
+        <MenuItem
+          disabled={!hasMechanisms}
+          onClick={() => openExport("latex")}
+          data-testid="menu-export-latex"
+        >
+          <ListItemIcon>
+            <ArticleIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText
+            primary="A LaTeX table…"
+            secondary="For a paper, with a preview"
           />
         </MenuItem>
         <MenuItem

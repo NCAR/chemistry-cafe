@@ -1,3 +1,4 @@
+import type { ComponentType } from "react";
 import { Family, Mechanism } from "../types/chemistryModels";
 
 // The API that each export format uses. Each format is one folder in
@@ -21,6 +22,17 @@ export type ExportTarget = {
   metadata?: ExportMetadata;
 };
 
+/** The properties of the preview of a format. */
+export type ExportPreviewProps = {
+  open: boolean;
+  onClose: () => void;
+  /** Called after the download from the preview. */
+  onDownloaded?: () => void;
+  target: ExportTarget;
+  /** The file name, without the extension. */
+  fileName: string;
+};
+
 export type ExportFormat = {
   /** The ID of the format. The test IDs of the dialog use it. */
   id: string;
@@ -37,6 +49,11 @@ export type ExportFormat = {
   extension: string;
   /** If true, the dialog checks the mechanism (MechConfig) before the download. */
   validate: boolean;
+  /**
+   * A dialog that shows the file before the download. If the format has one,
+   * the dialog opens it in place of the download.
+   */
+  Preview?: ComponentType<ExportPreviewProps>;
   /**
    * Makes the file. Only some formats keep the metadata. A format that puts
    * more than one file in a .zip file uses the base name for these files.
