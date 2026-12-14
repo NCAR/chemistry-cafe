@@ -51,7 +51,8 @@ import {
 import { apiToFamilySummary, familyToSummary } from "../helpers/familySummary";
 import { useAuth } from "../components/AuthContext";
 import { FamilyCreationModal } from "../components/modals/FamilyCreationModal";
-import { ImportFamilyModal } from "../components/modals/ImportFamilyModal";
+import { ImportMechanismDialog } from "../components/ImportMechanismDialog";
+import { savePendingImport } from "../helpers/pendingImport";
 
 const REACTION_TYPE_OPTIONS = [
   "ARRHENIUS",
@@ -346,6 +347,16 @@ export const Dashboard: React.FC = () => {
     });
   };
 
+  /** If true, the user can edit the family. */
+  const canEditFamily = (family: FamilySummary) => {
+    const isOwner = Boolean(user && family.owner?.id === user.id);
+    const isAdmin = user?.role?.toLowerCase() === "admin";
+    const isContributor = Boolean(
+      user?.id && family.contributorIds?.includes(user.id),
+    );
+    return !family.isInDatabase || isOwner || isAdmin || isContributor;
+  };
+
   // Open Family in editor
   const handleOpenFamily = (
     family: FamilySummary,
@@ -360,12 +371,7 @@ export const Dashboard: React.FC = () => {
     } else {
       localStorage.removeItem("selectedEditorMechanismId");
     }
-    const isOwner = Boolean(user && family.owner?.id === user.id);
-    const isAdmin = user?.role?.toLowerCase() === "admin";
-    const isContributor = Boolean(
-      user?.id && family.contributorIds?.includes(user.id),
-    );
-    const canEdit = !family.isInDatabase || isOwner || isAdmin || isContributor;
+    const canEdit = canEditFamily(family);
     localStorage.setItem(
       "activeEditorFamily",
       JSON.stringify({
@@ -625,7 +631,7 @@ export const Dashboard: React.FC = () => {
             </Button>
           </Badge>
 
-          {/* Right of toolbar: New family and Import a file */}
+          {/* Right of toolbar: New family and Import a mechanism */}
           <Box sx={{ ml: "auto", display: "flex", gap: 1 }}>
             <Button
               variant="contained"
@@ -641,9 +647,9 @@ export const Dashboard: React.FC = () => {
               size="small"
               startIcon={<UploadFileIcon />}
               onClick={() => setImportModalOpen(true)}
-              aria-label="Import a file"
+              aria-label="Import a mechanism"
             >
-              Import a file
+              Import a mechanism…
             </Button>
           </Box>
         </Box>
@@ -860,12 +866,41 @@ export const Dashboard: React.FC = () => {
         }}
       />
 
-      {/* Import File Modal */}
-      <ImportFamilyModal
+      {/* Import a mechanism into a family or a new family */}
+      <ImportMechanismDialog
         open={importModalOpen}
         onClose={() => setImportModalOpen(false)}
-        onSubmit={(importedFamily) => {
+        families={families
+          .filter(canEditFamily)
+          .map((f) => ({ id: f.id, name: f.name }))}
+        initialTarget="new"
+        loadFamily={(id) => {
+          const summary = families.find((f) => f.id === id);
+          if (!summary) {
+            return Promise.reject(new Error("The family is not available."));
+          }
+          // The preview needs the current family, because the editor merges
+          // into the family that it gets from the server. The cache of
+          // loadFullFamily can be old.
+          return summary.isInDatabase
+            ? getFamily(summary.id).then(apiToFrontendFamily)
+            : loadFullFamily(summary);
+        }}
+        onImport={(outcome) => {
           setImportModalOpen(false);
+          if (outcome.kind === "existing") {
+            const summary = families.find((f) => f.id === outcome.familyId);
+            if (!summary) return;
+            // The editor adds the mechanism as an unsaved change.
+            savePendingImport({
+              familyId: outcome.familyId,
+              imported: outcome.imported,
+              mode: outcome.mode,
+            });
+            handleOpenFamily(summary);
+            return;
+          }
+          const importedFamily = outcome.family;
           addFamilyLocally(importedFamily);
           localStorage.setItem("selectedEditorFamilyId", importedFamily.id);
           localStorage.removeItem("selectedEditorMechanismId");

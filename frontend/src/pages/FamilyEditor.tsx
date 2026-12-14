@@ -59,6 +59,7 @@ import {
   ImportConflictMode,
   mergeMechanismIntoFamily,
 } from "../helpers/mechanismImport";
+import { takePendingImport } from "../helpers/pendingImport";
 import {
   EditorSection,
   FamilyValidationProvider,
@@ -651,6 +652,14 @@ const FamilyEditor = () => {
       goToImportedFamily(imported);
     }
   };
+
+  // Adds a mechanism that the Browse page imported into this family.
+  useEffect(() => {
+    if (loading || !family || !canEdit) return;
+    const pending = takePendingImport(family.id);
+    if (pending) handleImportMechanism(pending.imported, pending.mode);
+    // Only a new family or the end of a load can have an import.
+  }, [loading, family?.id, canEdit]);
 
   const handleUpdateMechanism = (updatedMechanism: Mechanism) => {
     if (!family) return;

@@ -7,6 +7,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AuthProvider } from "../src/components/AuthContext";
@@ -472,7 +473,7 @@ describe("Dashboard / Browse Page", () => {
     });
   });
 
-  it("Can open Import a file modal from the toolbar", async () => {
+  it("Can open the import dialog from the toolbar", async () => {
     render(
       <AuthProvider>
         <CustomThemeProvider>
@@ -484,13 +485,16 @@ describe("Dashboard / Browse Page", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Import a file")).toBeTruthy();
+      expect(screen.getByText("Import a mechanism…")).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByText("Import a file"));
+    fireEvent.click(screen.getByText("Import a mechanism…"));
     await waitFor(() => {
       expect(screen.getByText(/Upload a mechanism configuration/)).toBeTruthy();
     });
+    expect(
+      within(screen.getByTestId("import-target-new")).getByRole("radio"),
+    ).toBeChecked();
   });
 
   it("Filters by Mine switch - only shows contributor, owned, and browser draft families even for admin", async () => {
