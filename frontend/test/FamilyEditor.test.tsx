@@ -397,6 +397,12 @@ describe("Family Editor Page", () => {
       expect(screen.getByText("Test-Verified-V1 Info")).toBeTruthy();
     });
     expect(screen.queryByText("Mechanism not found.")).toBeNull();
+
+    // The back button returns to the table in a snapshot too
+    fireEvent.click(screen.getByTestId("back-to-mechanisms"));
+    expect(
+      await screen.findByRole("gridcell", { name: "Test-Verified-V1" }),
+    ).toBeTruthy();
   });
 
   it("Supports keyboard navigation on SidebarItem using Enter and Space keys", async () => {

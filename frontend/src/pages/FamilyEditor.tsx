@@ -1333,7 +1333,7 @@ const FamilyEditor = () => {
                     }
                   />
                 )}
-                {selectedView.type === "mechanism" && !isVersionSnapshot && (
+                {selectedView.type === "mechanism" && (
                   <Button
                     size="small"
                     startIcon={<ArrowBackIcon />}
