@@ -143,7 +143,9 @@ public sealed class OldCafeSnapshot : IOldCafeSource
                 rows.Add(row);
                 read(reader);
             });
-            // A query with no rows still needs its columns for the replay.
+            // The columns come from the first row, so a query with no rows has
+            // no columns in the snapshot. The replay then calls read for no row,
+            // so it does not need the columns.
             _queries[sql] = new Result(columns ?? new(), rows);
         }
 
