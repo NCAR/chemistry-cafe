@@ -167,36 +167,37 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
 
   // The choices of the add dialogs: the family items that the mechanism does
   // not contain yet. The species are in alphabetical order.
-  const availableSpecies = useMemo(
-    () =>
-      family.species
-        .filter((species) => !modifiedMechanism.speciesIds.includes(species.id))
-        .sort(bySpeciesName),
-    [family.species, modifiedMechanism.speciesIds],
-  );
+  const availableSpecies = useMemo(() => {
+    const inMechanism = new Set<string>(modifiedMechanism.speciesIds);
+    return family.species
+      .filter((species) => !inMechanism.has(species.id))
+      .sort(bySpeciesName);
+  }, [family.species, modifiedMechanism.speciesIds]);
 
-  const availableReactions = useMemo(
-    () =>
-      family.reactions
-        .filter(
-          (reaction) => !modifiedMechanism.reactionIds.includes(reaction.id),
-        )
-        .sort((a: Reaction, b: Reaction) =>
-          byText(
-            reactionToString(a, family.species),
-            reactionToString(b, family.species),
-          ),
-        ),
-    [family.reactions, family.species, modifiedMechanism.reactionIds, byText],
-  );
+  const availableReactions = useMemo(() => {
+    const inMechanism = new Set<string>(modifiedMechanism.reactionIds);
+    const available = family.reactions.filter(
+      (reaction) => !inMechanism.has(reaction.id),
+    );
+    // The sort compares each equation many times, so each equation is made
+    // one time before the sort.
+    const equations = new Map<string, string>(
+      available.map((reaction) => [
+        reaction.id,
+        reactionToString(reaction, family.species),
+      ]),
+    );
+    return available.sort((a: Reaction, b: Reaction) =>
+      byText(equations.get(a.id) ?? "", equations.get(b.id) ?? ""),
+    );
+  }, [family.reactions, family.species, modifiedMechanism.reactionIds, byText]);
 
-  const availablePhases = useMemo(
-    () =>
-      family.phases
-        .filter((phase) => !modifiedMechanism.phaseIds.includes(phase.id))
-        .sort((a: Phase, b: Phase) => byText(a.name, b.name)),
-    [family.phases, modifiedMechanism.phaseIds, byText],
-  );
+  const availablePhases = useMemo(() => {
+    const inMechanism = new Set<string>(modifiedMechanism.phaseIds);
+    return family.phases
+      .filter((phase) => !inMechanism.has(phase.id))
+      .sort((a: Phase, b: Phase) => byText(a.name, b.name));
+  }, [family.phases, modifiedMechanism.phaseIds, byText]);
 
   const changeMechanismProperties = (properties: Partial<Mechanism>) => {
     setModifiedMechanism({

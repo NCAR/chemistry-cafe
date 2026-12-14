@@ -46,8 +46,9 @@ export function useFamilyIssues(family?: Family): FamilyValidation {
     }
     let cancelled = false;
     const timer = setTimeout(() => {
-      validateFamily(family).then((result) => {
-        if (!cancelled) setIssues(result);
+      // A change stops the old check, so it does not use the page.
+      validateFamily(family, () => cancelled).then((result) => {
+        if (result && !cancelled) setIssues(result);
       });
     }, VALIDATION_DELAY_MS);
     return () => {

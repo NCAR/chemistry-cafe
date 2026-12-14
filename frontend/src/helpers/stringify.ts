@@ -34,6 +34,31 @@ export const reactionTypeToString = (reactionType: string): string => {
   }
 };
 
+// A map from ID to species for each species list. A large family has many
+// species, and a search of the list for each reactant and product is slow.
+// Some code adds species to a list in place, so the map is made again when
+// the length changes, and an ID that is not in the map uses a search.
+const speciesMaps = new WeakMap<
+  Array<Species>,
+  { length: number; byId: Map<string, Species> }
+>();
+
+/** Finds the species with the given ID in a species list. */
+export const findSpecies = (
+  speciesList: Array<Species>,
+  id: string,
+): Species | undefined => {
+  let cached = speciesMaps.get(speciesList);
+  if (!cached || cached.length !== speciesList.length) {
+    cached = {
+      length: speciesList.length,
+      byId: new Map(speciesList.map((species) => [species.id, species])),
+    };
+    speciesMaps.set(speciesList, cached);
+  }
+  return cached.byId.get(id) ?? speciesList.find((e) => e.id == id);
+};
+
 /**
  * Stringifies a reaction with a given species list.
  * @param reaction
@@ -57,7 +82,7 @@ export const reactionToString = (
 
   const reactantStrings = [];
   for (const reactant of reactants) {
-    const species = speciesList.find((e) => e.id == reactant.speciesId);
+    const species = findSpecies(speciesList, reactant.speciesId);
     if (!species) {
       continue;
     }
@@ -68,7 +93,7 @@ export const reactionToString = (
 
   const productStrings = [];
   for (const product of reaction.products) {
-    const species = speciesList.find((e) => e.id == product.speciesId);
+    const species = findSpecies(speciesList, product.speciesId);
     if (!species) {
       continue;
     }
