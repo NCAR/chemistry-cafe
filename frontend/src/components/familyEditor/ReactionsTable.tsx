@@ -899,6 +899,11 @@ export const ReactionsTable = ({
         open={otherPropertiesReaction !== undefined}
         properties={otherPropertiesReaction?.otherProperties}
         readOnly={!editable}
+        item={
+          otherPropertiesReaction?.type === "PHOTOLYSIS"
+            ? "photolysis"
+            : "reaction"
+        }
         onClose={() => setOtherPropertiesId(null)}
         onSubmit={(otherProperties: Record<string, JsonValue>) => {
           if (otherPropertiesReaction) {
