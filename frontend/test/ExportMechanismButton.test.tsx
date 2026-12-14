@@ -3,10 +3,12 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import {
   ExportMechanismButton,
   familyMechanismChoices,
+  summaryMechanismChoices,
   verifiedVersionChoice,
 } from "../src/components/ExportMechanismButton";
 import {
   Family,
+  FamilySummary,
   Mechanism,
   VerifiedMechanismVersion,
 } from "../src/types/chemistryModels";
@@ -153,5 +155,43 @@ describe("verifiedVersionChoice", () => {
     await expect(
       verifiedVersionChoice(family.id, version).load(),
     ).rejects.toThrow("The verified version has no mechanism.");
+  });
+});
+
+describe("summaryMechanismChoices", () => {
+  const summary = {
+    ...family,
+    mechanisms: family.mechanisms.map(({ id, name }) => ({ id, name })),
+  } as unknown as FamilySummary;
+
+  it("loads the full family one time for all the choices", async () => {
+    const loadFamily = vi.fn(async () => family);
+    const choices = summaryMechanismChoices(summary, loadFamily);
+    expect(loadFamily).not.toHaveBeenCalled();
+
+    expect((await choices[1].load()).mechanism.name).toBe("Mozart Lite");
+    expect((await choices[0].load()).mechanism.name).toBe("Mozart Full");
+    expect(loadFamily).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads again after a failure", async () => {
+    const loadFamily = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Offline"))
+      .mockResolvedValueOnce(family);
+    const choices = summaryMechanismChoices(summary, loadFamily);
+
+    await expect(choices[0].load()).rejects.toThrow("Offline");
+    expect((await choices[0].load()).mechanism.name).toBe("Mozart Full");
+  });
+
+  it("throws when the mechanism is not in the family", async () => {
+    const choices = summaryMechanismChoices(summary, async () => ({
+      ...family,
+      mechanisms: [],
+    }));
+    await expect(choices[0].load()).rejects.toThrow(
+      "The mechanism is not in the family.",
+    );
   });
 });

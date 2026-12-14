@@ -3,6 +3,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import React, { useState } from "react";
 import {
   Family,
+  FamilySummary,
   Mechanism,
   VerifiedMechanismVersion,
 } from "../types/chemistryModels";
@@ -79,6 +80,39 @@ export const familyMechanismChoices = (
     verifiedVersionChoice(family.id, version),
   ),
 ];
+
+/**
+ * Gives an export choice for each mechanism of a family summary. The full
+ * family loads only when the dialog loads a choice, and it loads one time
+ * for all the choices.
+ */
+export const summaryMechanismChoices = (
+  summary: FamilySummary,
+  loadFamily: (summary: FamilySummary) => Promise<Family>,
+): ExportChoice[] => {
+  let loaded: Promise<Family> | null = null;
+  const load = () => {
+    loaded ??= loadFamily(summary).catch((e: unknown) => {
+      // Lets the next choice try again.
+      loaded = null;
+      throw e;
+    });
+    return loaded;
+  };
+  return summary.mechanisms.map((m) => ({
+    id: m.id,
+    label: m.name,
+    fileName: toFileBaseName(m.name),
+    load: async () => {
+      const family = await load();
+      const mechanism = family.mechanisms.find((x) => x.id === m.id);
+      if (!mechanism) {
+        throw new Error("The mechanism is not in the family.");
+      }
+      return { mechanism, family };
+    },
+  }));
+};
 
 type ExportMechanismButtonProps = {
   choices: ExportChoice[];

@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { familyToSummary } from "../src/helpers/familySummary";
 import FamilyBrowser from "../src/components/FamilyBrowser";
 import { useAuth } from "../src/components/AuthContext";
@@ -179,7 +179,7 @@ describe("FamilyBrowser Component", () => {
     ).toBeTruthy();
   });
 
-  it("Toggles family expansion and renders mechanism row with verified date, Download, and Edit", () => {
+  it("Toggles family expansion and renders mechanism row with verified date, Export, and Edit", () => {
     (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       user: { id: "owner-1", role: "None" },
     });
@@ -206,14 +206,14 @@ describe("FamilyBrowser Component", () => {
     expect(screen.getByText("1 reaction")).toBeTruthy();
     expect(screen.getByText(/Verified Nov 4, 2026/i)).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: /Download Mechanism Configuration/i }),
+      screen.getByRole("button", { name: /Export mechanism/i }),
     ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: /Edit Tropospheric Mechanism/i }),
     ).toBeTruthy();
   });
 
-  it("Loads the full family when the user opens the Download menu", async () => {
+  it("Loads the full family when the user opens the export dialog", async () => {
     (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       user: { id: "owner-1", role: "None" },
     });
@@ -229,15 +229,16 @@ describe("FamilyBrowser Component", () => {
     );
     expect(loadFamily).not.toHaveBeenCalled();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /Download Mechanism Configuration/i }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /Export mechanism/i }));
 
+    await waitFor(() =>
+      expect(screen.getByTestId("export-download")).toBeEnabled(),
+    );
+    expect(loadFamily).toHaveBeenCalledTimes(1);
     expect(loadFamily).toHaveBeenCalledWith(mockSummary);
-    expect(await screen.findByTestId("download-v1-json")).toBeTruthy();
   });
 
-  it("Hides the Download button when the browser cannot load the family", () => {
+  it("Hides the Export button when the browser cannot load the family", () => {
     (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       user: { id: "owner-1", role: "None" },
     });
@@ -254,7 +255,7 @@ describe("FamilyBrowser Component", () => {
     expect(screen.getByText("Tropospheric Mechanism")).toBeTruthy();
     expect(
       screen.queryByRole("button", {
-        name: /Download Mechanism Configuration/i,
+        name: /Export mechanism/i,
       }),
     ).toBeNull();
   });
