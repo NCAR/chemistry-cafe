@@ -21,7 +21,10 @@ import { OtherPropertiesField } from "./OtherPropertiesField";
 import { reactionToString } from "../helpers/stringify";
 import { useFamilyValidation } from "./familyEditor/FamilyValidationContext";
 import { ProblemCount } from "./familyEditor/IssueIndicators";
-import { DownloadMechanismButton } from "./DownloadMechanismButton";
+import {
+  ExportMechanismButton,
+  familyMechanismChoices,
+} from "./ExportMechanismButton";
 import { VerifiedVersionsList } from "./familyEditor/VerifiedVersionsList";
 import {
   countItemsWithIssues,
@@ -300,9 +303,9 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
               Apply Changes
             </Button>
           )}
-          <DownloadMechanismButton
-            mechanism={modifiedMechanism}
-            family={family}
+          <ExportMechanismButton
+            choices={familyMechanismChoices(family, modifiedMechanism)}
+            initialChoiceId={modifiedMechanism.id}
           />
         </Box>
         {onDeleteMechanism && !readOnly && (

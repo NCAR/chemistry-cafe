@@ -2083,31 +2083,14 @@ describe("MechanismsView", () => {
     expect(updateFamily).toHaveBeenCalled();
   });
 
-  it("Can download existing mechanisms as JSON", () => {
-    const downloadButton = screen.getAllByTestId("download-mechanism")[0];
-    fireEvent.click(downloadButton);
+  it("Opens the export dialog for the mechanism", () => {
+    fireEvent.click(screen.getAllByTestId("export-mechanism")[0]);
 
-    const jsonButton = screen.getByTestId("download-v1-json");
-
-    fireEvent.click(jsonButton);
-  });
-
-  it("Can download existing mechanisms as YAML", () => {
-    const downloadButton = screen.getAllByTestId("download-mechanism")[0];
-    fireEvent.click(downloadButton);
-
-    const yamlButton = screen.getByTestId("download-v1-yaml");
-
-    fireEvent.click(yamlButton);
-  });
-
-  it.skip("Can download existing mechanisms as a MusicBox configuration", () => {
-    const downloadButton = screen.getAllByTestId("download-mechanism")[0];
-    fireEvent.click(downloadButton);
-
-    const musicBoxButton = screen.getByTestId("download-musicbox-zip");
-
-    fireEvent.click(musicBoxButton);
+    const dialog = screen.getByTestId("export-dialog");
+    expect(within(dialog).getByText("Export a mechanism")).toBeTruthy();
+    expect(within(dialog).getByTestId("export-format-json")).toBeTruthy();
+    expect(within(dialog).getByTestId("export-format-yaml")).toBeTruthy();
+    expect(within(dialog).getByTestId("export-format-musicbox")).toBeTruthy();
   });
 });
 
