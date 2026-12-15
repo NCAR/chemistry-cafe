@@ -210,7 +210,7 @@ describe("ExportMechanismDialog downloads", () => {
     fireEvent.click(download);
 
     await waitFor(() => expect(downloads).toHaveLength(1));
-    expect(downloads[0].name).toBe("Test_Mechanism.zip");
+    expect(downloads[0].name).toBe("Test_Mechanism.musicbox.json");
   });
 });
 

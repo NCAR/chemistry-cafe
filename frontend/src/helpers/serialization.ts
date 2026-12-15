@@ -201,17 +201,17 @@ export const importMechanismFiles = async (
 /////////////////////////////////
 
 /**
- * Converts a mechanism to a MusicBox configuration. The .zip file has one
- * file, my_config.json, with the box model options, the initial conditions
- * and the v1 mechanism.
+ * Converts a mechanism to a MusicBox configuration. The JSON file has the box
+ * model options, the initial conditions and the v1 mechanism. MusicBox reads
+ * this file only as JSON.
  * @param mechanism Mechanism to serialize
  * @param family Family mechanism is in
- * @returns The .zip file
+ * @returns The JSON text
  */
-export const serializeMechanismMusicBox = async (
+export const serializeMechanismMusicBox = (
   mechanism: Mechanism,
   family: Family,
-): Promise<Blob> => {
+): string => {
   const config = {
     "box model options": {
       grid: "box",
@@ -230,7 +230,5 @@ export const serializeMechanismMusicBox = async (
     mechanism: serializeMechanism(mechanism, family),
   };
 
-  const zip = new JSZip();
-  zip.file("my_config.json", JSON.stringify(config, null, 2));
-  return zip.generateAsync({ type: "blob" });
+  return JSON.stringify(config, null, 2);
 };

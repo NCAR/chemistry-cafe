@@ -13,7 +13,6 @@ import {
   serializeMechanismYAML,
 } from "../src/helpers/serialization";
 import * as YAML from "yaml";
-import JSZip from "jszip";
 import { activationValues, cFromEa } from "../src/helpers/activationEnergy";
 
 /** Build a reaction.attributes object ({ [key]: { key, value } }). */
@@ -371,14 +370,8 @@ describe("Mechanism Serialization", () => {
     });
   });
 
-  it("serializes a MusicBox configuration with the v1 mechanism", async () => {
-    const blob = await serializeMechanismMusicBox(mechanism, family);
-    const zip = await JSZip.loadAsync(blob);
-    expect(Object.keys(zip.files)).toEqual(["my_config.json"]);
-
-    const config = JSON.parse(
-      await zip.file("my_config.json")!.async("string"),
-    );
+  it("serializes a MusicBox configuration with the v1 mechanism", () => {
+    const config = JSON.parse(serializeMechanismMusicBox(mechanism, family));
     expect(config["box model options"].grid).toBe("box");
     expect(config.conditions.data[0].headers).toEqual([
       "time.s",

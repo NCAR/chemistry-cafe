@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as YAML from "yaml";
-import JSZip from "jszip";
 import {
   EXPORT_FORMATS,
   exportFileName,
@@ -91,13 +90,11 @@ describe("EXPORT_FORMATS", () => {
     expect(yaml.verification).toEqual(metadata);
   });
 
-  it("writes the MusicBox configuration as a .zip file", async () => {
-    const blob = await getExportFormat("musicbox").write(
-      { mechanism, family },
-      "Chapman",
-    );
-    const zip = await JSZip.loadAsync(blob);
-    expect(Object.keys(zip.files)).toEqual(["my_config.json"]);
+  it("writes the MusicBox configuration as a JSON file", async () => {
+    const format = getExportFormat("musicbox");
+    const blob = await format.write({ mechanism, family }, "Chapman");
+    const config = JSON.parse(await readText(blob));
+    expect(config["box model options"].grid).toBe("box");
   });
 });
 
@@ -113,7 +110,7 @@ describe("exportFileName", () => {
       "Chapman.yml",
     );
     expect(exportFileName("Chapman", getExportFormat("musicbox"))).toBe(
-      "Chapman.zip",
+      "Chapman.musicbox.json",
     );
   });
 });
