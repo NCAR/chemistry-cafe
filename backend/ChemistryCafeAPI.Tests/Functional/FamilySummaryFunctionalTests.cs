@@ -94,6 +94,8 @@ namespace ChemistryCafeAPI.Tests.Functional
             Assert.AreEqual("The main ozone reactions", mechanism.Description);
             Assert.AreEqual(1, mechanism.ReactionCount);
             Assert.IsFalse(mechanism.Verified);
+            Assert.AreEqual(0, mechanism.VerifiedVersionCount);
+            Assert.IsNull(mechanism.LastVerifiedDate);
 
             CollectionAssert.AreEquivalent(new[] { "O3", "NO" }, summary.Species.Select(s => s.Name).ToList());
             Assert.AreEqual("Ozone", summary.Species.Single(s => s.Name == "O3").Description);
@@ -145,6 +147,8 @@ namespace ChemistryCafeAPI.Tests.Functional
             Assert.IsTrue(summary.Mechanisms[0].Verified);
             Assert.AreEqual(full.Mechanisms[0].VerifiedDate, summary.Mechanisms[0].VerifiedDate);
             Assert.AreEqual(full.Mechanisms[0].VerifiedBy, summary.Mechanisms[0].VerifiedBy);
+            Assert.AreEqual(1, summary.Mechanisms[0].VerifiedVersionCount);
+            Assert.AreEqual(summary.Mechanisms[0].VerifiedDate, summary.Mechanisms[0].LastVerifiedDate);
 
             // A change after the verification removes the verified status.
             await Task.Delay(10);
@@ -158,6 +162,10 @@ namespace ChemistryCafeAPI.Tests.Functional
             Assert.IsFalse(summary.Mechanisms[0].Verified);
             Assert.IsNull(summary.Mechanisms[0].VerifiedDate);
             Assert.IsNull(summary.Mechanisms[0].VerifiedBy);
+
+            // The verified version still counts after the change.
+            Assert.AreEqual(1, summary.Mechanisms[0].VerifiedVersionCount);
+            Assert.IsNotNull(summary.Mechanisms[0].LastVerifiedDate);
         }
     }
 }
