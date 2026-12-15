@@ -44,6 +44,8 @@ export type ExportSpecies = {
   name: string;
   /** The chemical formula, from the "formula" property. */
   formula?: string;
+  /** The molecular weight, in kg mol-1. */
+  molecularWeight?: number;
   properties: Record<string, unknown>;
 };
 
@@ -134,6 +136,7 @@ export const buildExportModel = (
         typeof s.otherProperties?.formula === "string"
           ? s.otherProperties.formula
           : undefined,
+      molecularWeight: s.molecularWeight,
       properties: record(s.otherProperties),
     })),
     // The serialization keeps the order of the items, so the v1 reaction of

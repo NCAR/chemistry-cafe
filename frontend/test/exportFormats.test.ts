@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as YAML from "yaml";
+import JSZip from "jszip";
 import {
   EXPORT_FORMATS,
   exportFileName,
@@ -107,6 +108,20 @@ describe("LaTeX format", () => {
     expect(exportFileName("Chapman", getExportFormat("latex"))).toBe(
       "Chapman.tex",
     );
+  });
+});
+
+describe("KPP formats", () => {
+  it("put the KPP files with the base name in a .zip file", async () => {
+    for (const id of ["kpp", "wrf", "boxmox"]) {
+      const format = getExportFormat(id);
+      expect(format.group).toBe("Other formats");
+      const blob = await format.write({ mechanism, family }, "Chapman");
+      const zip = await JSZip.loadAsync(blob);
+      expect(Object.keys(zip.files)).toContain("Chapman.eqn");
+      expect(Object.keys(zip.files)).toContain("Chapman.spc");
+      expect(Object.keys(zip.files)).toContain("Chapman.def");
+    }
   });
 });
 
