@@ -13,7 +13,7 @@ The backend seed adds the legacy family from a snapshot of the old database:
 `ChemistryCafeAPI/SeedData/Legacy/oldcafe-snapshot.json.gz`.
 
 - **The snapshot.** It holds the result of each query of the import, and nothing more.
-  So it has no passwords, no initials and no `log` table.
+  So it has no passwords and no initials.
   The old users keep their usernames and names.
 - **When it runs.** The seed runs when `SEED_DATABASE` is on and the "Legacy Chemistry Cafe" family is not in the database.
   It also runs again when an earlier seed did not finish.
@@ -27,6 +27,9 @@ The backend seed adds the legacy family from a snapshot of the old database:
 
 - **The comments.** The comments on a reaction go into its Other Properties as `comments`.
   Each comment has the username, the date and the note.
+- **The log.** Each row of the old `log` table becomes a change set in the History tab, with the user and the date.
+  The note has the text of the change and the comment of the user.
+  The change set has no entries, because the old text has no state before and after the change.
 - **The tags.** The seed adds a verified version for each of the 313 old tags.
   This makes about 650 MB of tables.
 - **The owner.** The `NCAR` user owns the family. The normal seed makes this user.

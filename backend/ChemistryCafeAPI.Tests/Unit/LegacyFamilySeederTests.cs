@@ -62,6 +62,10 @@ namespace ChemistryCafeAPI.Tests
             Assert.IsTrue(comment.TryGetProperty("date", out _));
             Assert.IsTrue(comment.TryGetProperty("note", out _));
 
+            // Each row of the old log is a change set with a note.
+            Assert.AreEqual(11779, await context.ChangeSets.CountAsync(cs => cs.FamilyId == family.Id));
+            Assert.IsTrue(await context.ChangeSets.AllAsync(cs => cs.Note != null && cs.UserId != null));
+
             // The old users keep their names. They have no sign-in account.
             var oldUsers = await context.Users.Where(u => u.Username != "NCAR").ToListAsync();
             Assert.IsTrue(oldUsers.Count > 0);

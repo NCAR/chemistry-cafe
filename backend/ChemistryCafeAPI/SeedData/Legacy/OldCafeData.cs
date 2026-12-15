@@ -30,6 +30,9 @@ public record OldTag(int Id, string Name, int? UserId, int BranchId, DateTime Da
 
 public record OldUser(int Id, string Username, string? FirstName, string? LastName, bool CanEdit);
 
+/// <summary>A row of the log table: the text of one change and the comment of the user.</summary>
+public record OldLogEntry(int? UserId, DateTime Date, string Change, string? Comment);
+
 public record OldGroup(string Key, string Name, string? Description, int? Ordering);
 
 public class OldCafeData
@@ -52,6 +55,7 @@ public class OldCafeData
     public Dictionary<string, List<Dictionary<string, object>>> ReactionRdiags { get; } = new();
     /// <summary>The comments of each reaction row: the username, the date and the note.</summary>
     public Dictionary<string, List<Dictionary<string, object>>> ReactionComments { get; } = new();
+    public List<OldLogEntry> Log { get; } = new();
 
     /// <summary>
     /// Reads the rows from a source: the old PostgreSQL database, or a
@@ -344,6 +348,10 @@ public class OldCafeData
                 entry["note"] = r.GetString(3).Replace("\r\n", "\n").Trim();
                 Add(data.ReactionComments, r.GetString(0), entry);
             });
+
+        await Each("SELECT user_id, date, change, comment FROM log WHERE coalesce(change, '') <> '' ORDER BY date, id",
+            r => data.Log.Add(new OldLogEntry(Int(r, 0), r.GetDateTime(1).ToUniversalTime(),
+                r.GetString(2).Replace("\r\n", "\n").Trim(), Text(r, 3)?.Replace("\r\n", "\n").Trim())));
 
         return data;
     }
