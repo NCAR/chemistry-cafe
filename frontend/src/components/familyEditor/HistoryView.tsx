@@ -689,6 +689,9 @@ const ConsolidatedEntriesCard: React.FC<{
   );
 };
 
+/** The number of change sets that the list shows at first and adds for each "Show more". */
+export const HISTORY_PAGE_SIZE = 50;
+
 export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
   const [history, setHistory] = useState<Array<ChangeSet>>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -696,6 +699,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
 
   const [selectedTargetType, setSelectedTargetType] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [visibleCount, setVisibleCount] = useState<number>(HISTORY_PAGE_SIZE);
   const [expandedChangeSets, setExpandedChangeSets] = useState<Set<string>>(
     new Set(),
   );
@@ -723,6 +727,11 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
   useEffect(() => {
     fetchHistory();
   }, [family.id]);
+
+  // A new list or a new filter shows the first page again.
+  useEffect(() => {
+    setVisibleCount(HISTORY_PAGE_SIZE);
+  }, [history, selectedTargetType, searchQuery]);
 
   const toggleExpand = (id: string) => {
     setExpandedChangeSets((prev) => {
@@ -752,7 +761,18 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
   );
 
   const safeHistory = Array.isArray(history) ? history : [];
+  const query = searchQuery.trim().toLowerCase();
   const filteredHistory = safeHistory
+    .filter((cs) => {
+      // A change set with only a note, such as a row of the old Chemistry
+      // Cafe log, has no entries to filter. It shows when no type is
+      // selected and the note matches the search.
+      if (cs.entries.length > 0) return true;
+      return (
+        selectedTargetType === "ALL" &&
+        (!query || (cs.note?.toLowerCase().includes(query) ?? false))
+      );
+    })
     .map((cs) => {
       const filteredEntries = cs.entries.filter((entry) => {
         if (
@@ -770,11 +790,14 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
         }
         return true;
       });
-      return { ...cs, entries: filteredEntries };
+      return {
+        ...cs,
+        entries: filteredEntries,
+        noteOnly: cs.entries.length === 0,
+      };
     })
-    .filter(
-      (cs) => cs.entries.length > 0 || (!selectedTargetType && !searchQuery),
-    );
+    .filter((cs) => cs.noteOnly || cs.entries.length > 0);
+  const visibleHistory = filteredHistory.slice(0, visibleCount);
 
   return (
     <Box
@@ -860,7 +883,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
         </Paper>
       ) : (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2, pb: 4 }}>
-          {filteredHistory.map((cs) => {
+          {visibleHistory.map((cs) => {
             const isExpanded = expandedChangeSets.has(cs.id);
             const formattedDate = formatLocalDateTime(cs.timestamp);
             const author = cs.user?.username || "Unknown user";
@@ -963,21 +986,23 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
                           }}
                         />
                       )}
-                      <IconButton
-                        size="small"
-                        aria-label={
-                          isExpanded
-                            ? "Collapse change set"
-                            : "Expand change set"
-                        }
-                        aria-expanded={isExpanded}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleExpand(cs.id);
-                        }}
-                      >
-                        {isExpanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-                      </IconButton>
+                      {!cs.noteOnly && (
+                        <IconButton
+                          size="small"
+                          aria-label={
+                            isExpanded
+                              ? "Collapse change set"
+                              : "Expand change set"
+                          }
+                          aria-expanded={isExpanded}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleExpand(cs.id);
+                          }}
+                        >
+                          {isExpanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                        </IconButton>
+                      )}
                     </Box>
                   </Box>
 
@@ -1223,6 +1248,18 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ family }) => {
               </Paper>
             );
           })}
+          {filteredHistory.length > visibleHistory.length && (
+            <Button
+              variant="outlined"
+              data-testid="history-show-more"
+              onClick={() =>
+                setVisibleCount((count) => count + HISTORY_PAGE_SIZE)
+              }
+              sx={{ alignSelf: "center" }}
+            >
+              Show more ({filteredHistory.length - visibleHistory.length} more)
+            </Button>
+          )}
         </Box>
       )}
     </Box>
