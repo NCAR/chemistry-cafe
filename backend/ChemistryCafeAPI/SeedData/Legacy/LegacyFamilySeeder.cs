@@ -16,7 +16,7 @@ public static class LegacyFamilySeeder
     /// not finish. A finished family has a current version. With the tags, a
     /// finished family also has a verified version for each imported tag.
     /// </summary>
-    /// <param name="withTags">Also writes a verified version for each old tag. This makes many more rows.</param>
+    /// <param name="withTags">Also writes a verified version for each old tag. The app always does. A test can skip the tags, because they make many more rows.</param>
     /// <returns>True if the seed imported the family.</returns>
     public static async Task<bool> SeedAsync(
         DbContextOptions<ChemistryDbContext> options,

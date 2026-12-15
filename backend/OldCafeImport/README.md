@@ -13,19 +13,25 @@ The backend seed adds the legacy family from a snapshot of the old database:
 `ChemistryCafeAPI/SeedData/Legacy/oldcafe-snapshot.json.gz`.
 
 - **The snapshot.** It holds the result of each query of the import, and nothing more.
-  So it has no passwords, no initials, no `log` table, and no comments other than the tag notes.
+  So it has no passwords and no initials.
   The old users keep their usernames and names.
 - **When it runs.** The seed runs when `SEED_DATABASE` is on and the "Legacy Chemistry Cafe" family is not in the database.
   It also runs again when an earlier seed did not finish.
-  With `SEED_LEGACY_TAGS`, a family with fewer verified versions than tags is not finished, so the seed imports it again.
+  A family with fewer verified versions than tags is not finished, so the seed imports it again.
   It runs in the background after the app starts, because it takes longer than the health checks wait.
 - **The settings.**
 
   | Variable | Default | Meaning |
   |---|---|---|
   | `SEED_LEGACY_FAMILY` | `true` | Add the legacy family. An empty value also means `true`. |
-  | `SEED_LEGACY_TAGS` | `false` | Also add a verified version for each of the 313 old tags. This makes about 650 MB of tables, so use it only with a large database. |
 
+- **The comments.** The comments on a reaction go into its Other Properties as `comments`.
+  Each comment has the username, the date and the note.
+- **The log.** Each row of the old `log` table becomes a change set in the History tab, with the user and the date.
+  The note has the text of the change and the comment of the user.
+  The change set has no entries, because the old text has no state before and after the change.
+- **The tags.** The seed adds a verified version for each of the 313 old tags.
+  This makes about 650 MB of tables.
 - **The owner.** The `NCAR` user owns the family. The normal seed makes this user.
 - **Accounts.** An old user has no sign-in account.
   To give a person their old user, set `OrcidId` or `GoogleId` on that user row before the person signs in for the first time.

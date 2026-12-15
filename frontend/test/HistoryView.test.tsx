@@ -1,6 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { HistoryView } from "../src/components/familyEditor/HistoryView";
+import {
+  HISTORY_PAGE_SIZE,
+  HistoryView,
+} from "../src/components/familyEditor/HistoryView";
 import { ChangeSet, Family } from "../src/types/chemistryModels";
 import * as GetMethods from "../src/API/API_GetMethods";
 import { UUID } from "crypto";
@@ -155,6 +158,59 @@ describe("HistoryView", () => {
       expect(screen.getByText("+ O3 -> O2 + O")).toBeInTheDocument();
       expect(screen.queryByText("+ O3")).not.toBeInTheDocument();
     });
+  });
+
+  /** A change set with only a note, as the legacy seed makes from the old log. */
+  const noteOnly = (index: number, note: string): ChangeSet => ({
+    id: `log-${index}`,
+    familyId,
+    userId: "u-1" as UUID,
+    timestamp: new Date(Date.UTC(2020, 0, 1) - index * 60000).toISOString(),
+    note,
+    user: { id: "u-1" as UUID, username: "alice", role: "none" },
+    entries: [],
+  });
+
+  it("shows a change set with only a note, and finds it by its note", async () => {
+    vi.mocked(GetMethods.getFamilyHistory).mockResolvedValue([
+      ...mockChangeSets,
+      noteOnly(0, "From :TS4, Delete [O1D_COF2]"),
+    ]);
+
+    render(<HistoryView family={mockFamily} />);
+
+    expect(
+      await screen.findByText("From :TS4, Delete [O1D_COF2]"),
+    ).toBeInTheDocument();
+
+    const searchInput = screen.getByPlaceholderText(/e.g. O3, rate constant/i);
+    fireEvent.change(searchInput, { target: { value: "o1d_cof2" } });
+
+    await waitFor(() => {
+      expect(screen.queryByText("+ O3")).not.toBeInTheDocument();
+      expect(
+        screen.getByText("From :TS4, Delete [O1D_COF2]"),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("shows the change sets one page at a time", async () => {
+    const count = HISTORY_PAGE_SIZE + 5;
+    vi.mocked(GetMethods.getFamilyHistory).mockResolvedValue(
+      Array.from({ length: count }, (_, i) => noteOnly(i, `Old change ${i}`)),
+    );
+
+    render(<HistoryView family={mockFamily} />);
+
+    expect(await screen.findByText("Old change 0")).toBeInTheDocument();
+    expect(
+      screen.queryByText(`Old change ${HISTORY_PAGE_SIZE}`),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("history-show-more"));
+
+    expect(screen.getByText(`Old change ${count - 1}`)).toBeInTheDocument();
+    expect(screen.queryByTestId("history-show-more")).not.toBeInTheDocument();
   });
 
   it("refreshes change history when refresh button is clicked", async () => {

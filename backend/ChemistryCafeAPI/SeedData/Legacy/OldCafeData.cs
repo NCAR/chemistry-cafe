@@ -30,6 +30,9 @@ public record OldTag(int Id, string Name, int? UserId, int BranchId, DateTime Da
 
 public record OldUser(int Id, string Username, string? FirstName, string? LastName, bool CanEdit);
 
+/// <summary>A row of the log table: the text of one change and the comment of the user.</summary>
+public record OldLogEntry(int? UserId, DateTime Date, string Change, string? Comment);
+
 public record OldGroup(string Key, string Name, string? Description, int? Ordering);
 
 public class OldCafeData
@@ -50,6 +53,9 @@ public class OldCafeData
     public Dictionary<int, HashSet<int>> MechanismListSpecies { get; } = new();
     public Dictionary<string, List<string>> ReactionReferences { get; } = new();
     public Dictionary<string, List<Dictionary<string, object>>> ReactionRdiags { get; } = new();
+    /// <summary>The comments of each reaction row: the username, the date and the note.</summary>
+    public Dictionary<string, List<Dictionary<string, object>>> ReactionComments { get; } = new();
+    public List<OldLogEntry> Log { get; } = new();
 
     /// <summary>
     /// Reads the rows from a source: the old PostgreSQL database, or a
@@ -318,6 +324,34 @@ public class OldCafeData
                 if (!r.IsDBNull(3)) entry["formula"] = r.GetString(3);
                 Add(data.ReactionRdiags, r.GetString(0), entry);
             });
+
+        // The comments that the old users wrote on a reaction or a photolysis
+        // row. The tag comments are read above.
+        await Each(
+            @"SELECT 'R' || rc.reaction_id, u.username, c.date, c.note
+              FROM reactioncomments rc JOIN comments c ON c.id = rc.comment_id LEFT JOIN users u ON u.id = c.user_id
+              WHERE coalesce(c.note, '') <> ''
+              UNION ALL
+              SELECT 'P' || pc.photolysis_id, u.username, c.date, c.note
+              FROM photolysiscomments pc JOIN comments c ON c.id = pc.comment_id LEFT JOIN users u ON u.id = c.user_id
+              WHERE coalesce(c.note, '') <> ''
+              ORDER BY 3, 1",
+            r =>
+            {
+                var entry = new Dictionary<string, object>();
+                if (!r.IsDBNull(1)) entry["user"] = r.GetString(1).Trim();
+                if (!r.IsDBNull(2))
+                {
+                    entry["date"] = r.GetDateTime(2).ToUniversalTime()
+                        .ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture);
+                }
+                entry["note"] = r.GetString(3).Replace("\r\n", "\n").Trim();
+                Add(data.ReactionComments, r.GetString(0), entry);
+            });
+
+        await Each("SELECT user_id, date, change, comment FROM log WHERE coalesce(change, '') <> '' ORDER BY date, id",
+            r => data.Log.Add(new OldLogEntry(Int(r, 0), r.GetDateTime(1).ToUniversalTime(),
+                r.GetString(2).Replace("\r\n", "\n").Trim(), Text(r, 3)?.Replace("\r\n", "\n").Trim())));
 
         return data;
     }

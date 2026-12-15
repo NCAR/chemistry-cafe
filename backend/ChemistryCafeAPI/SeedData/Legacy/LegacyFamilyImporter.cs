@@ -193,6 +193,28 @@ public static class LegacyFamilyImporter
             }
         }
 
+        // Each row of the old log becomes a change set with a note. The text
+        // of a row has no state before and after the change, so the change
+        // set has no entries.
+        await using (var context = new ChemistryDbContext(options))
+        {
+            context.ChangeTracker.AutoDetectChangesEnabled = false;
+            foreach (OldLogEntry entry in data.Log)
+            {
+                context.ChangeSets.Add(new ChangeSet
+                {
+                    Id = Guid.NewGuid(),
+                    FamilyId = familyId,
+                    UserId = entry.UserId is int oldUserId && userIds.TryGetValue(oldUserId, out Guid userId) ? userId : null,
+                    Timestamp = entry.Date,
+                    Note = string.IsNullOrEmpty(entry.Comment) ? entry.Change : $"{entry.Change}\n\n{entry.Comment}",
+                });
+            }
+            context.ChangeTracker.DetectChanges();
+            await context.SaveChangesAsync();
+            log($"Saved {data.Log.Count} rows of the old log as change sets.");
+        }
+
         // Each tag becomes a verified mechanism version with its own frozen family
         // version. The frozen version holds only the species and reactions of the tag.
         var tags = ImportedTags(data);

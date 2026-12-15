@@ -65,7 +65,6 @@ client and add `http://localhost:8080/signin-orcid` to its "Redirect URIs".
 | `BACKEND_BASE_URL` | | `/` | `/` |
 | `SEED_DATABASE` | | *(empty)* | *(empty)* |
 | `SEED_LEGACY_FAMILY` | | *(empty)* | *(empty)* |
-| `SEED_LEGACY_TAGS` | | *(empty)* | *(empty)* |
 
 `FRONTEND_HOST` is where the frontend is served (used for backend CORS and OAuth
 redirects); `BACKEND_BASE_URL` is the path prefix the backend is hosted under
@@ -76,8 +75,8 @@ to `true` or `false`. When it is empty, the backend seeds only in Development.
 The seed adds data only to a database that has no families.
 
 When the seed runs, it also adds the "Legacy Chemistry Cafe" family from a
-snapshot of the old database. `SEED_LEGACY_FAMILY` (empty means `true`) and
-`SEED_LEGACY_TAGS` (empty means `false`) control this part. See
+snapshot of the old database, with a verified version for each old tag.
+`SEED_LEGACY_FAMILY` (empty means `true`) controls this part. See
 [backend/OldCafeImport/README.md](backend/OldCafeImport/README.md).
 
 ### Running Chemistry Cafe with Docker Compose

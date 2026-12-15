@@ -72,7 +72,6 @@ services:
       BACKEND_BASE_URL: ${BACKEND_BASE_URL:-/}
       SEED_DATABASE: ${SEED_DATABASE:-}
       SEED_LEGACY_FAMILY: ${SEED_LEGACY_FAMILY:-}
-      SEED_LEGACY_TAGS: ${SEED_LEGACY_TAGS:-}
     depends_on:
       - mysql
     networks:

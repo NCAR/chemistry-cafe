@@ -51,6 +51,21 @@ namespace ChemistryCafeAPI.Tests
             Assert.AreEqual(2605, await context.Reactions.CountAsync());
             Assert.AreEqual(73, await context.Mechanisms.CountAsync());
 
+            // The comments of the old reactions, with the username and the date.
+            var comments = (await context.Reactions.ToListAsync())
+                .Where(r => r.OtherProperties != null && r.OtherProperties.ContainsKey("comments"))
+                .Select(r => r.OtherProperties!["comments"])
+                .ToList();
+            Assert.IsTrue(comments.Count > 0, "Some reactions must have the old comments.");
+            var comment = comments[0][0];
+            Assert.IsTrue(comment.TryGetProperty("user", out _));
+            Assert.IsTrue(comment.TryGetProperty("date", out _));
+            Assert.IsTrue(comment.TryGetProperty("note", out _));
+
+            // Each row of the old log is a change set with a note.
+            Assert.AreEqual(11779, await context.ChangeSets.CountAsync(cs => cs.FamilyId == family.Id));
+            Assert.IsTrue(await context.ChangeSets.AllAsync(cs => cs.Note != null && cs.UserId != null));
+
             // The old users keep their names. They have no sign-in account.
             var oldUsers = await context.Users.Where(u => u.Username != "NCAR").ToListAsync();
             Assert.IsTrue(oldUsers.Count > 0);
