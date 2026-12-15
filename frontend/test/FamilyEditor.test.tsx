@@ -1334,7 +1334,8 @@ describe("PhaseView", () => {
         ],
       }),
     );
-  });
+    // userEvent types each key, and the coverage run on CI is slow.
+  }, 15000);
 
   it("sets the diffusion coefficient and density of a species in a phase", async () => {
     fireEvent.click(screen.getAllByRole("checkbox", { name: "Select row" })[0]);
@@ -1359,8 +1360,10 @@ describe("PhaseView", () => {
       // grid can check the value before the Enter.
       await new Promise((resolve) => setTimeout(resolve, 0));
       fireEvent.keyDown(input, { key: "Enter" });
-      await waitFor(() =>
-        expect(within(cell).queryByRole("spinbutton")).toBeNull(),
+      // The coverage run on CI is slow, so wait longer than the default.
+      await waitFor(
+        () => expect(within(cell).queryByRole("spinbutton")).toBeNull(),
+        { timeout: 5000 },
       );
     }
     fireEvent.click(screen.getByTestId("save-phase-button"));
