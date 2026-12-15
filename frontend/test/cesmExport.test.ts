@@ -147,6 +147,30 @@ describe("buildCesmFiles", () => {
     expect(section(files, "Explicit")).toContain(" NDEP");
   });
 
+  it("lists a reaction diagnostic that the mechanism does not list, but not as a product", () => {
+    const { files } = build((family) => ({
+      ...family,
+      reactions: family.reactions.map((r) =>
+        r.name === "NO_O3"
+          ? {
+              ...r,
+              otherProperties: {
+                cam_chem: {
+                  rdiags: [{ name: "NDEP", coefficient: 1, formula: "N" }],
+                },
+              },
+            }
+          : r,
+      ),
+    }));
+    expect(line(files, "NO_O3")).not.toContain("NDEP");
+    expect(section(files, "Solution")).toContain(" NDEP -> N,");
+    expect(section(files, "Explicit")).toContain(" NDEP");
+    expect(files["chapman.species"]).toContain(
+      "NDEP;N;Diagnostic;None;Explicit;N;N",
+    );
+  });
+
   it("writes the species diagnostics and their namelist", () => {
     const { files } = build((family) => {
       const o3 = family.species.find((s) => s.name === "O3")!;

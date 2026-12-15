@@ -46,6 +46,7 @@ export const reactionRdiags = (properties: Record<string, unknown>) => {
     .map((d) => ({
       name: String(d.name),
       coefficient: typeof d.coefficient === "number" ? d.coefficient : 1,
+      formula: typeof d.formula === "string" ? d.formula : undefined,
     }));
 };
 
@@ -110,20 +111,21 @@ export const cesmSpecies = (model: ExportModel): CesmSpecies => {
   // A diagnostic that is also a species of the file is written one time, as
   // the species.
   const isSpecies = new Set([...transported, ...nonTransported]);
-  // The reaction diagnostics that a reaction of the mechanism makes.
-  const rdiagFormulas = new Map(
-    mechanismRdiags(model).map((d) => [d.name, d.formula]),
+  // The reaction diagnostics of the reactions of the mechanism. As in the old
+  // Chemistry Cafe, the Solution list has each one, but a reaction has one
+  // as a product only if the mechanism lists it (cam_chem.rdiags).
+  const rdiagFormulas = new Map<string, string | undefined>();
+  model.reactions.forEach((r) =>
+    reactionRdiags(r.properties).forEach((d) => {
+      if (!rdiagFormulas.get(d.name)) rdiagFormulas.set(d.name, d.formula);
+    }),
   );
-  // A diagnostic is written only if the mechanism lists it, so the Solution
-  // list and the products agree. The old Chemistry Cafe also listed the
-  // diagnostics of the reactions that the mechanism does not list.
-  const rdiags = [
-    ...new Set(
-      model.reactions.flatMap((r) =>
-        reactionRdiags(r.properties).map((d) => d.name),
-      ),
-    ),
-  ].filter((name) => rdiagFormulas.has(name) && !isSpecies.has(name));
+  mechanismRdiags(model).forEach((d) => {
+    if (d.formula && rdiagFormulas.has(d.name)) {
+      rdiagFormulas.set(d.name, d.formula);
+    }
+  });
+  const rdiags = [...rdiagFormulas.keys()].filter((n) => !isSpecies.has(n));
   // All species diagnostics of the mechanism, in their order.
   const sdiagList = property(
     model.properties,
