@@ -10,6 +10,7 @@ import {
   addUploadedFamilyIdLocally,
   clearFamiliesLocally,
   cloneFamily,
+  forgetEditorFamily,
 } from "../src/helpers/localFamilies";
 import { UUID } from "crypto";
 
@@ -182,5 +183,36 @@ describe("localStorage family management", () => {
     clearFamiliesLocally();
     expect(localStorage.getItem("localFamilies")).toBeFalsy();
     expect(localStorage.getItem("uploadedFamilyIds")).toBeFalsy();
+  });
+});
+
+describe("forgetEditorFamily", () => {
+  afterEach(() => localStorage.clear());
+
+  const openInEditor = (id: string) => {
+    localStorage.setItem(
+      "activeEditorFamily",
+      JSON.stringify({ id, name: "Deleted Family", mode: "editing" }),
+    );
+    localStorage.setItem("selectedEditorFamilyId", id);
+    localStorage.setItem("selectedEditorMechanismId", "mechanism-id");
+  };
+
+  it("forgets the family that the editor opened", () => {
+    openInEditor("family-a");
+    forgetEditorFamily("family-a");
+    expect(localStorage.getItem("activeEditorFamily")).toBeNull();
+    expect(localStorage.getItem("selectedEditorFamilyId")).toBeNull();
+    expect(localStorage.getItem("selectedEditorMechanismId")).toBeNull();
+  });
+
+  it("keeps the editor family when it is a different family", () => {
+    openInEditor("family-b");
+    forgetEditorFamily("family-a");
+    expect(localStorage.getItem("activeEditorFamily")).toContain("family-b");
+    expect(localStorage.getItem("selectedEditorFamilyId")).toBe("family-b");
+    expect(localStorage.getItem("selectedEditorMechanismId")).toBe(
+      "mechanism-id",
+    );
   });
 });

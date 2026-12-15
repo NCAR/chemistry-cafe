@@ -272,3 +272,24 @@ export const removeFamilyLocally = (family: Family): void => {
     console.error("Issue removing family from localStorage: ", err);
   }
 };
+
+/**
+ * Forgets the family that the editor last opened, if it is this family. The
+ * header shows the name of that family, so a deleted family must not stay.
+ */
+export const forgetEditorFamily = (familyId: string): void => {
+  try {
+    const active = JSON.parse(
+      localStorage.getItem("activeEditorFamily") || "null",
+    );
+    if (active?.id === familyId) {
+      localStorage.removeItem("activeEditorFamily");
+    }
+    if (localStorage.getItem("selectedEditorFamilyId") === familyId) {
+      localStorage.removeItem("selectedEditorFamilyId");
+      localStorage.removeItem("selectedEditorMechanismId");
+    }
+  } catch (err) {
+    console.error("Issue removing the editor family from localStorage: ", err);
+  }
+};
