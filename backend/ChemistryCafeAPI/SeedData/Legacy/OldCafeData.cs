@@ -308,12 +308,14 @@ public class OldCafeData
             });
 
         await Each(
-            @"SELECT 'R' || rd.reaction_id, d.name, rd.coefficient::text
+            @"SELECT 'R' || rd.reaction_id, d.name, rd.coefficient::text, d.formula
               FROM reaction_rdiags rd JOIN rdiags d ON d.id = rd.rdiags_id",
             r =>
             {
                 var entry = new Dictionary<string, object> { ["name"] = r.GetString(1).Trim() };
                 if (!r.IsDBNull(2)) entry["coefficient"] = Number(r, 2)!;
+                // The CESM export lists the diagnostic with its formula.
+                if (!r.IsDBNull(3)) entry["formula"] = r.GetString(3);
                 Add(data.ReactionRdiags, r.GetString(0), entry);
             });
 

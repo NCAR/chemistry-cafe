@@ -125,6 +125,18 @@ describe("KPP formats", () => {
   });
 });
 
+describe("CESM format", () => {
+  it("puts the CESM files with the base name in a .zip file", async () => {
+    const format = getExportFormat("cesm");
+    expect(format.group).toBe("Other formats");
+    const zip = await JSZip.loadAsync(
+      await format.write({ mechanism, family }, "Chapman"),
+    );
+    expect(Object.keys(zip.files)).toContain("Chapman.in");
+    expect(Object.keys(zip.files)).toContain("Chapman.species");
+  });
+});
+
 describe("getExportFormat", () => {
   it("throws for an unknown ID", () => {
     expect(() => getExportFormat("unknown")).toThrow(/unknown/);

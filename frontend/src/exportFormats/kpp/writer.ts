@@ -2,10 +2,9 @@ import {
   byGroup,
   ExportComponent,
   ExportModel,
-  ExportReaction,
   formatNumber,
-  property,
 } from "../shared/exportModel";
+import { speciesDiagnostics } from "../shared/diagnostics";
 import { ExportProblem, reactionProblem } from "../shared/problems";
 import { FortranFunction, fortranFunctionsText } from "./fortran";
 import { kppRate } from "./rates";
@@ -33,43 +32,6 @@ const side = (components: ExportComponent[]) =>
       c.coefficient === 1 ? c.name : `${formatNumber(c.coefficient)} ${c.name}`,
     )
     .join(" + ");
-
-/** The species diagnostics of WRF-Chem that a reaction makes. */
-const speciesDiagnostics = (
-  model: ExportModel,
-  reaction: ExportReaction,
-): string[] => {
-  const diagnostics = property(
-    model.properties,
-    "wrf_chem",
-    "species_diagnostics",
-  );
-  if (!Array.isArray(diagnostics)) return [];
-  // A reactant with coefficient 2, such as 2 CH3O2, is two reactants of
-  // the pair. The old Chemistry Cafe kept each one as a separate row.
-  const reactants = reaction.reactants
-    .filter((c) => c.name !== "M")
-    .flatMap((c) =>
-      Array<string>(Math.max(1, Math.floor(c.coefficient))).fill(c.name),
-    );
-  if (reactants.length < 2) return [];
-  const members = (side: unknown): string[] => {
-    const s = side as { species?: string; group?: string } | undefined;
-    if (s?.species) return [s.species];
-    if (s?.group) return model.speciesGroups.get(s.group) ?? [];
-    return [];
-  };
-  return diagnostics
-    .filter((d) => {
-      const first = members(d?.first);
-      const second = members(d?.second);
-      return (
-        (first.includes(reactants[0]) && second.includes(reactants[1])) ||
-        (first.includes(reactants[1]) && second.includes(reactants[0]))
-      );
-    })
-    .map((d) => String(d.name));
-};
 
 /** Writes the .def file. */
 const defFile = (
@@ -152,7 +114,7 @@ export const buildKppFiles = (
       result.photolysisRates?.forEach((p) => photolysisRates.add(p));
     }
     const diagnostics = settings.speciesDiagnostics
-      ? speciesDiagnostics(model, reaction)
+      ? speciesDiagnostics(model, reaction, "wrf_chem")
       : [];
     diagnostics.forEach((d) => diagnosticNames.add(d));
     const reactants =

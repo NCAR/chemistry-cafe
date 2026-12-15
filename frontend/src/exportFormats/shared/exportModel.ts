@@ -2,6 +2,7 @@ import {
   Family,
   Mechanism,
   ReactionTypeName,
+  Species,
 } from "../../types/chemistryModels";
 import {
   mechanismItems,
@@ -46,6 +47,7 @@ export type ExportSpecies = {
   formula?: string;
   /** The molecular weight, in kg mol-1. */
   molecularWeight?: number;
+  description?: string;
   properties: Record<string, unknown>;
 };
 
@@ -54,6 +56,11 @@ export type ExportModel = {
   description: string | null;
   familyName: string;
   species: ExportSpecies[];
+  /**
+   * All species of the family. A format can need a species that is not in
+   * the mechanism, such as a species of a CESM species set (externals).
+   */
+  familySpecies: ExportSpecies[];
   reactions: ExportReaction[];
   /** The other properties of the mechanism, without the __ prefix. */
   properties: Record<string, unknown>;
@@ -100,6 +107,18 @@ const record = (value: unknown): Record<string, unknown> =>
     ? (value as Record<string, unknown>)
     : {};
 
+const exportSpecies = (s: Species): ExportSpecies => ({
+  id: s.id,
+  name: s.name,
+  formula:
+    typeof s.otherProperties?.formula === "string"
+      ? s.otherProperties.formula
+      : undefined,
+  molecularWeight: s.molecularWeight,
+  description: s.description ?? undefined,
+  properties: record(s.otherProperties),
+});
+
 /** Builds the export model of one mechanism of a family. */
 export const buildExportModel = (
   mechanism: Mechanism,
@@ -129,16 +148,8 @@ export const buildExportModel = (
     name: mechanism.name,
     description: mechanism.description,
     familyName: family.name,
-    species: items.species.map((s) => ({
-      id: s.id,
-      name: s.name,
-      formula:
-        typeof s.otherProperties?.formula === "string"
-          ? s.otherProperties.formula
-          : undefined,
-      molecularWeight: s.molecularWeight,
-      properties: record(s.otherProperties),
-    })),
+    species: items.species.map(exportSpecies),
+    familySpecies: family.species.map(exportSpecies),
     // The serialization keeps the order of the items, so the v1 reaction of
     // each reaction has the same index.
     reactions: items.reactions.map((r, i) => {

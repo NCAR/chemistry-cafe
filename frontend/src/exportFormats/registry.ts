@@ -1,3 +1,4 @@
+import { cesm } from "./cesm";
 import { boxmox, kpp, wrfChem } from "./kpp";
 import { latexTable } from "./latex";
 import { mechConfigJson, mechConfigYaml } from "./mechconfig";
@@ -14,6 +15,7 @@ export const EXPORT_FORMATS: ExportFormat[] = [
   kpp,
   wrfChem,
   boxmox,
+  cesm,
   latexTable,
 ];
 
