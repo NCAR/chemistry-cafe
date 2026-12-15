@@ -1,6 +1,6 @@
-import { initModule } from "@ncar/musica";
 import { Family, Mechanism } from "../types/chemistryModels";
 import { mechanismItems, toMusicaMechanism } from "./musicaAdapter";
+import { parseMechanism } from "./musicaParser";
 
 /** The kinds of items that a validator message can point to. */
 export type IssueItemKind = "species" | "phase" | "reaction";
@@ -117,20 +117,18 @@ export const validateMechanism = async (
   mechanism: Mechanism,
   family: Family,
 ): Promise<ValidationIssue[]> => {
-  await initModule();
   const about = { mechanismId: mechanism.id, mechanismName: mechanism.name };
   try {
-    const musicaMechanism = toMusicaMechanism(mechanism, family);
-    const json = musicaMechanism.getJSON();
-    return musicaMechanism
-      .validate()
-      .map((error: { message: string; path?: string | null }) => ({
-        ...about,
-        // The validator checks one line of JSON, so the ":line:column error:"
-        // prefix does not help the user.
-        message: error.message.replace(/^:\d+:\d+ error: /, ""),
-        target: targetOfPath(mechanism, family, json, error.path),
-      }));
+    const json = toMusicaMechanism(mechanism, family).getJSON();
+    // The parser runs in a Web Worker, so the page stays responsive.
+    const errors = await parseMechanism(JSON.stringify(json));
+    return errors.map((error) => ({
+      ...about,
+      // The validator checks one line of JSON, so the ":line:column error:"
+      // prefix does not help the user.
+      message: error.message.replace(/^:\d+:\d+ error: /, ""),
+      target: targetOfPath(mechanism, family, json, error.path),
+    }));
   } catch (e) {
     return [{ ...about, message: e instanceof Error ? e.message : String(e) }];
   }
