@@ -135,6 +135,8 @@ export interface APIFamilySummary {
     verified: boolean;
     verifiedDate: string | null;
     verifiedBy: string | null;
+    verifiedVersionCount: number;
+    lastVerifiedDate: string | null;
   }>;
   species: Array<{ name: string; description: string | null }>;
   reactions: Array<{

@@ -130,6 +130,11 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
             .GroupBy(v => v.SourceMechanismId!.Value)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(v => v.VerifiedDate).First());
 
+        // The verified versions of each mechanism, deprecated ones included.
+        var versionsBySource = verifiedVersions
+            .Where(v => !v.IsArchived && v.SourceMechanismId.HasValue)
+            .ToLookup(v => v.SourceMechanismId!.Value);
+
         foreach (var family in families)
         {
             family.Mechanisms = mechanisms[family.Id]
@@ -142,6 +147,8 @@ public class FamilyService(ChemistryDbContext context, UserService? userService 
                         Name = m.Name,
                         Description = m.Description,
                         ReactionCount = m.ReactionCount,
+                        VerifiedVersionCount = versionsBySource[m.Id].Count(),
+                        LastVerifiedDate = versionsBySource[m.Id].Select(v => (DateTime?)v.VerifiedDate).Max(),
                     };
                     // A mechanism is verified when it did not change after its last verification.
                     if (latestVerification.TryGetValue(m.Id, out var v) && m.UpdatedDate <= v.VerifiedDate)

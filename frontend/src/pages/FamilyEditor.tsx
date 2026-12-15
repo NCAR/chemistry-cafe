@@ -1383,6 +1383,7 @@ const FamilyEditor = () => {
                 {selectedView.type === "mechanisms" && (
                   <MechanismTable
                     mechanisms={editableMechanisms}
+                    verifiedVersions={family.verifiedVersions ?? []}
                     problemsByMechanism={problemsByMechanism}
                     onOpen={(id) => {
                       localStorage.setItem("selectedEditorMechanismId", id);

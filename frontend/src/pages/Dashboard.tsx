@@ -199,9 +199,9 @@ export const Dashboard: React.FC = () => {
         if (viewParam === "mine") {
           if (!isUserFamily(family)) return null;
         } else if (viewParam === "verified") {
-          // Keep only verified mechanisms
+          // Keep only mechanisms with a verified version
           const verifiedMechanisms = family.mechanisms.filter(
-            (m) => getMechanismVerification(m).isVerified,
+            (m) => (m.verifiedVersionCount ?? 0) > 0,
           );
           if (verifiedMechanisms.length === 0) return null;
           family = { ...family, mechanisms: verifiedMechanisms };
@@ -245,11 +245,11 @@ export const Dashboard: React.FC = () => {
         if (verifiedAfterParam) {
           const targetTime = new Date(verifiedAfterParam).getTime();
           if (!isNaN(targetTime)) {
-            const hasVerifiedAfter = family.mechanisms.some((m) => {
-              const info = getMechanismVerification(m);
-              if (!info.isVerified || !info.verifiedDate) return false;
-              return new Date(info.verifiedDate).getTime() >= targetTime;
-            });
+            const hasVerifiedAfter = family.mechanisms.some(
+              (m) =>
+                !!m.lastVerifiedDate &&
+                new Date(m.lastVerifiedDate).getTime() >= targetTime,
+            );
             if (!hasVerifiedAfter) return null;
           }
         }

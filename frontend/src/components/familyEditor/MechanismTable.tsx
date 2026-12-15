@@ -2,7 +2,11 @@ import { Box, Tooltip, Typography } from "@mui/material";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import { DataGrid, GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
 import { UUID } from "crypto";
-import { Mechanism } from "../../types/chemistryModels";
+import {
+  Mechanism,
+  VerifiedMechanismVersion,
+} from "../../types/chemistryModels";
+import { versionsOfMechanism } from "../../helpers/verifiedVersions";
 import { useCustomTheme } from "../CustomThemeContext";
 import { DataViewFooter, DataViewToolbar } from "./DataViewToolbar";
 import { ProblemCount } from "./IssueIndicators";
@@ -10,6 +14,8 @@ import { ProblemCount } from "./IssueIndicators";
 export type MechanismTableProps = {
   /** The mechanisms that the table shows. */
   mechanisms: Array<Mechanism>;
+  /** The verified versions of the family. */
+  verifiedVersions: Array<VerifiedMechanismVersion>;
   /** The number of problems of each mechanism, by mechanism ID. */
   problemsByMechanism: Map<string, number>;
   /** Opens a mechanism when the user clicks its row. */
@@ -18,11 +24,19 @@ export type MechanismTableProps = {
   onAdd?: () => void;
 };
 
-/** Gives the status text of a mechanism, for example "Verified 2024-05-01". */
-const statusOf = (mechanism: Mechanism): string => {
-  if (!mechanism.verified) return "Not verified";
-  const date = mechanism.verifiedDate?.slice(0, 10);
-  return date ? `Verified ${date}` : "Verified";
+/**
+ * Gives the text of the verified versions column, for example
+ * "3 (newest 2024-05-01)", or "None".
+ */
+export const verifiedVersionsText = (
+  versions: Array<VerifiedMechanismVersion>,
+): string => {
+  if (versions.length === 0) return "None";
+  const newest = versions
+    .map((v) => v.verifiedDate)
+    .reduce((a, b) => (a > b ? a : b))
+    .slice(0, 10);
+  return `${versions.length} (newest ${newest})`;
 };
 
 /**
@@ -31,11 +45,18 @@ const statusOf = (mechanism: Mechanism): string => {
  */
 export const MechanismTable = ({
   mechanisms,
+  verifiedVersions,
   problemsByMechanism,
   onOpen,
   onAdd,
 }: MechanismTableProps) => {
   const { theme } = useCustomTheme();
+
+  // Archived versions are hidden from the count.
+  const versionsOf = (mechanism: Mechanism) =>
+    versionsOfMechanism(verifiedVersions, mechanism).filter(
+      (v) => !v.isArchived,
+    );
 
   const columns: Array<GridColDef<Mechanism>> = [
     {
@@ -77,11 +98,16 @@ export const MechanismTable = ({
       valueGetter: (_value, row) => row.reactionIds.length,
     },
     {
-      field: "status",
-      headerName: "Status",
-      flex: 1,
-      minWidth: 140,
-      valueGetter: (_value, row) => statusOf(row),
+      field: "verifiedVersions",
+      headerName: "Verified versions",
+      type: "number",
+      flex: 1.25,
+      minWidth: 170,
+      align: "left",
+      headerAlign: "left",
+      valueGetter: (_value, row) => versionsOf(row).length,
+      renderCell: (params: GridRenderCellParams<Mechanism>) =>
+        verifiedVersionsText(versionsOf(params.row)),
     },
     {
       field: "problems",

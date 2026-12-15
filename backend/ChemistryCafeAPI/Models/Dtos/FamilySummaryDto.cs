@@ -37,6 +37,12 @@ public class MechanismSummaryDto
     public bool Verified { get; set; }
     public DateTime? VerifiedDate { get; set; }
     public string? VerifiedBy { get; set; }
+
+    /// <summary>The number of verified versions that are not archived.</summary>
+    public int VerifiedVersionCount { get; set; }
+
+    /// <summary>The date of the newest verified version that is not archived.</summary>
+    public DateTime? LastVerifiedDate { get; set; }
 }
 
 public class SpeciesSummaryDto

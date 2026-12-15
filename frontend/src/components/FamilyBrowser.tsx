@@ -352,10 +352,10 @@ const FamilyInfoCard = memo(function FamilyInfoCard({
                 <List dense disablePadding>
                   {family.mechanisms.map((mechanism) => {
                     const reactionCount = mechanism.reactionCount;
-                    const { isVerified, verifiedDate } =
-                      getMechanismVerification(mechanism);
-                    const formattedDate = verifiedDate
-                      ? new Date(verifiedDate).toLocaleDateString("en-US", {
+                    const versionCount = mechanism.verifiedVersionCount ?? 0;
+                    const lastVerifiedDate = mechanism.lastVerifiedDate;
+                    const formattedDate = lastVerifiedDate
+                      ? new Date(lastVerifiedDate).toLocaleDateString("en-US", {
                           month: "short",
                           day: "numeric",
                           year: "numeric",
@@ -400,22 +400,20 @@ const FamilyInfoCard = memo(function FamilyInfoCard({
                               {reactionCount} reaction
                               {reactionCount === 1 ? "" : "s"}
                             </Typography>
-                            {isVerified ? (
+                            {versionCount > 0 ? (
                               <Chip
                                 size="small"
                                 color="success"
                                 variant="outlined"
-                                label={
-                                  formattedDate
-                                    ? `Verified ${formattedDate}`
-                                    : "Verified"
-                                }
+                                label={`${versionCount} verified version${
+                                  versionCount === 1 ? "" : "s"
+                                }${formattedDate ? `, newest ${formattedDate}` : ""}`}
                               />
                             ) : (
                               <Chip
                                 size="small"
                                 variant="outlined"
-                                label="Unverified"
+                                label="No verified versions"
                                 sx={{ color: "text.secondary" }}
                               />
                             )}

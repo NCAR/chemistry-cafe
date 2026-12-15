@@ -45,6 +45,7 @@ import { verifiedVersionChoice } from "../ExportMechanismButton";
 import { VerifyMechanismModal } from "../modals/VerifyMechanismModal";
 import { DeprecateMechanismModal } from "../modals/DeprecateMechanismModal";
 import { ConfirmActionModal } from "../modals/ConfirmActionModal";
+import { versionsOfMechanism } from "../../helpers/verifiedVersions";
 
 export type VerifiedVersionsListProps = {
   family: Family;
@@ -85,14 +86,7 @@ export const VerifiedVersionsList: React.FC<VerifiedVersionsListProps> = ({
   // Filter verified versions associated with this mechanism
   const allVerifiedVersions: VerifiedMechanismVersion[] =
     family.verifiedVersions || [];
-  const mechanismVersions = allVerifiedVersions.filter(
-    (v) =>
-      v.sourceMechanismId === mechanism.id ||
-      v.mechanismId === mechanism.id ||
-      (mechanism.sourceObjectId &&
-        (v.sourceMechanismId === mechanism.sourceObjectId ||
-          v.mechanismId === mechanism.sourceObjectId)),
-  );
+  const mechanismVersions = versionsOfMechanism(allVerifiedVersions, mechanism);
 
   // Suggested default name for new verification: Family-Mechanism-Date
   const todayStr = new Date().toISOString().slice(0, 10);

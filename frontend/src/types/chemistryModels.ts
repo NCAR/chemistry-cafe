@@ -386,6 +386,10 @@ export type MechanismSummary = Pick<
 > & {
   /** The number of reactions in the mechanism */
   reactionCount: number;
+  /** The number of verified versions that are not archived */
+  verifiedVersionCount?: number;
+  /** The date of the newest verified version that is not archived (ISO string) */
+  lastVerifiedDate?: string | null;
 };
 
 /**
