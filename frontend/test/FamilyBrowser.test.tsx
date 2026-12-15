@@ -55,6 +55,21 @@ const mockFamily: Family = {
       otherProperties: {},
     },
   ],
+  verifiedVersions: [
+    {
+      id: "ver-0" as any,
+      familyId: "fam-1" as any,
+      familyVersionId: "fver-0" as any,
+      sourceMechanismId: "mech-1" as any,
+      mechanismId: "mech-1-copy" as any,
+      name: "Tropospheric-v1",
+      verifiedDate: "2026-11-04T12:00:00Z",
+      verifierId: "verifier-1" as any,
+      verifierUsername: "b.okafor",
+      isDeprecated: false,
+      isArchived: false,
+    },
+  ],
   isInDatabase: true,
 };
 
@@ -204,7 +219,9 @@ describe("FamilyBrowser Component", () => {
     // Verify mechanism row details
     expect(screen.getByText("Tropospheric Mechanism")).toBeTruthy();
     expect(screen.getByText("1 reaction")).toBeTruthy();
-    expect(screen.getByText(/Verified Nov 4, 2026/i)).toBeTruthy();
+    expect(
+      screen.getByText("1 verified version, newest Nov 4, 2026"),
+    ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: /Export mechanism/i }),
     ).toBeTruthy();
@@ -314,6 +331,66 @@ describe("FamilyBrowser Component", () => {
 
     // The mechanism maintains its own identity and shows the verified badge
     expect(screen.getByText("Tropospheric Mechanism")).toBeTruthy();
-    expect(screen.getByText(/Verified Nov 8, 2026/i)).toBeTruthy();
+    expect(
+      screen.getByText("1 verified version, newest Nov 8, 2026"),
+    ).toBeTruthy();
+  });
+
+  it("Counts the verified versions of a changed mechanism, and hides archived versions", () => {
+    (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      user: { id: "stranger-1", role: "None" },
+    });
+    const version = mockFamily.verifiedVersions![0];
+    const changedFamily: Family = {
+      ...mockFamily,
+      mechanisms: [{ ...mockFamily.mechanisms[0], verified: false }],
+      verifiedVersions: [
+        version,
+        {
+          ...version,
+          id: "ver-2" as any,
+          verifiedDate: "2026-12-01T12:00:00Z",
+          isDeprecated: true,
+        },
+        {
+          ...version,
+          id: "ver-3" as any,
+          verifiedDate: "2026-12-10T12:00:00Z",
+          isArchived: true,
+        },
+      ],
+    };
+
+    render(
+      <CustomThemeProvider>
+        <FamilyBrowser families={[familyToSummary(changedFamily)]} />
+      </CustomThemeProvider>,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /Open family Shared Family/i }),
+    );
+
+    expect(
+      screen.getByText("2 verified versions, newest Dec 1, 2026"),
+    ).toBeTruthy();
+  });
+
+  it("Shows no verified versions when a mechanism has none", () => {
+    (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      user: { id: "stranger-1", role: "None" },
+    });
+
+    render(
+      <CustomThemeProvider>
+        <FamilyBrowser
+          families={[familyToSummary({ ...mockFamily, verifiedVersions: [] })]}
+        />
+      </CustomThemeProvider>,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /Open family Shared Family/i }),
+    );
+
+    expect(screen.getByText("No verified versions")).toBeTruthy();
   });
 });

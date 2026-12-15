@@ -152,6 +152,8 @@ describe("Dashboard / Browse Page", () => {
         verified: m.verified ?? false,
         verifiedDate: m.verifiedDate ?? null,
         verifiedBy: m.verifiedBy ?? null,
+        verifiedVersionCount: m.verified ? 1 : 0,
+        lastVerifiedDate: m.verified ? (m.verifiedDate ?? null) : null,
       })),
       species: family.species.map((sp) => ({
         name: sp.name,

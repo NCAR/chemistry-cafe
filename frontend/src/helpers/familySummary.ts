@@ -1,5 +1,6 @@
 import { APIFamilySummary } from "../API/API_Interfaces";
 import { Family, FamilySummary } from "../types/chemistryModels";
+import { versionsOfMechanism } from "./verifiedVersions";
 
 /** Converts a family summary from the API to the frontend form. */
 export function apiToFamilySummary(api: APIFamilySummary): FamilySummary {
@@ -19,6 +20,8 @@ export function apiToFamilySummary(api: APIFamilySummary): FamilySummary {
       verified: m.verified,
       verifiedDate: m.verifiedDate,
       verifiedBy: m.verifiedBy,
+      verifiedVersionCount: m.verifiedVersionCount,
+      lastVerifiedDate: m.lastVerifiedDate,
     })),
     species: api.species,
     reactions: api.reactions.map((r) => ({
@@ -42,15 +45,27 @@ export function familyToSummary(family: Family): FamilySummary {
     contributorIds: family.contributorIds,
     contributors: family.contributors,
     isInDatabase: family.isInDatabase,
-    mechanisms: family.mechanisms.map((m) => ({
-      id: m.id,
-      name: m.name,
-      description: m.description,
-      reactionCount: m.reactionIds.length,
-      verified: m.verified,
-      verifiedDate: m.verifiedDate,
-      verifiedBy: m.verifiedBy,
-    })),
+    mechanisms: family.mechanisms.map((m) => {
+      const versions = versionsOfMechanism(
+        family.verifiedVersions ?? [],
+        m,
+      ).filter((v) => !v.isArchived);
+      return {
+        id: m.id,
+        name: m.name,
+        description: m.description,
+        reactionCount: m.reactionIds.length,
+        verified: m.verified,
+        verifiedDate: m.verifiedDate,
+        verifiedBy: m.verifiedBy,
+        verifiedVersionCount: versions.length,
+        lastVerifiedDate:
+          versions
+            .map((v) => v.verifiedDate)
+            .sort()
+            .at(-1) ?? null,
+      };
+    }),
     species: family.species.map((s) => ({
       name: s.name,
       description: s.description,
