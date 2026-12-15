@@ -36,7 +36,6 @@ import {
 } from "../../API/API_DeleteMethods";
 import { apiToFrontendFamily } from "../../helpers/backendInteractions";
 import {
-  cloneFamily,
   addFamilyLocally,
   addUploadedFamilyIdLocally,
 } from "../../helpers/localFamilies";
@@ -46,13 +45,19 @@ import { VerifyMechanismModal } from "../modals/VerifyMechanismModal";
 import { DeprecateMechanismModal } from "../modals/DeprecateMechanismModal";
 import { ConfirmActionModal } from "../modals/ConfirmActionModal";
 import { versionsOfMechanism } from "../../helpers/verifiedVersions";
+import { StartFromTarget, mechanismDraft } from "../../helpers/startFromVersion";
+import { StartFromVersionMenu } from "./StartFromVersionMenu";
 
 export type VerifiedVersionsListProps = {
   family: Family;
   mechanism: Mechanism;
   onUpdateFamily?: (updatedFamily: Family) => void;
   onViewVersion?: (version: VerifiedMechanismVersion) => void;
-  onStartFromVersion?: (version: VerifiedMechanismVersion) => void;
+  /** Copies a version into the family or into a new draft family. */
+  onStartFromVersion?: (
+    version: VerifiedMechanismVersion,
+    target: StartFromTarget,
+  ) => void;
   readOnly?: boolean;
 };
 
@@ -234,16 +239,18 @@ export const VerifiedVersionsList: React.FC<VerifiedVersionsListProps> = ({
     );
   };
 
-  const handleStartFromVersion = async (v: VerifiedMechanismVersion) => {
+  const handleStartFromVersion = async (
+    v: VerifiedMechanismVersion,
+    target: StartFromTarget,
+  ) => {
     if (onStartFromVersion) {
-      onStartFromVersion(v);
+      onStartFromVersion(v, target);
       return;
     }
     try {
       const apiFam = await getFamilyVersion(family.id, v.familyVersionId);
       const frontFam = apiToFrontendFamily(apiFam);
-      const cloned = cloneFamily(frontFam);
-      cloned.name = `${v.name} (Draft)`;
+      const cloned = mechanismDraft(frontFam, v.mechanismId, v.name);
       addFamilyLocally(cloned);
       addUploadedFamilyIdLocally(cloned.id);
       localStorage.setItem("selectedEditorFamilyId", cloned.id);
@@ -437,14 +444,10 @@ export const VerifiedVersionsList: React.FC<VerifiedVersionsListProps> = ({
                       View
                     </Button>
 
-                    <Button
-                      variant="text"
-                      size="small"
-                      color="primary"
-                      onClick={() => handleStartFromVersion(v)}
-                    >
-                      Start from this version
-                    </Button>
+                    <StartFromVersionMenu
+                      canAddToFamily={!readOnly && Boolean(onStartFromVersion)}
+                      onSelect={(target) => handleStartFromVersion(v, target)}
+                    />
 
                     {/* Verifier / Admin Management Controls */}
                     {isVerifierOrAdmin && (

@@ -20,7 +20,11 @@ import {
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import LockIcon from "@mui/icons-material/Lock";
-import { Family, Mechanism } from "../types/chemistryModels";
+import {
+  Family,
+  Mechanism,
+  VerifiedMechanismVersion,
+} from "../types/chemistryModels";
 import { ConfirmActionModal } from "../components/modals/ConfirmActionModal";
 import { MechanismCreationModal } from "../components/modals/MechanismCreationModal";
 import { ValidationErrorsModal } from "../components/modals/ValidationErrorsModal";
@@ -61,6 +65,16 @@ import {
   mergeMechanismIntoFamily,
 } from "../helpers/mechanismImport";
 import { takePendingImport } from "../helpers/pendingImport";
+import {
+  addVersionToFamily,
+  duplicateMechanism,
+  savePendingStartFrom,
+  startFromMessage,
+  StartFromTarget,
+  takePendingStartFrom,
+  mechanismDraft,
+} from "../helpers/startFromVersion";
+import { StartFromVersionMenu } from "../components/familyEditor/StartFromVersionMenu";
 import {
   EditorSection,
   FamilyValidationProvider,
@@ -639,6 +653,115 @@ const FamilyEditor = () => {
     setSelectedView({ type: "mechanism", mechanismId: merged.mechanismId });
   };
 
+  // Adds the mechanism of a verified version to this family, as an unsaved
+  // change.
+  const addFrozenMechanism = (
+    frozen: Family,
+    frozenMechanismId: UUID,
+    versionName: string,
+  ) => {
+    if (!family) return;
+    const result = addVersionToFamily(
+      family,
+      frozen,
+      frozenMechanismId,
+      versionName,
+    );
+    updateFamily(result.family);
+    localStorage.setItem("selectedEditorMechanismId", result.mechanismId);
+    setSelectedView({ type: "mechanism", mechanismId: result.mechanismId });
+    const name =
+      result.family.mechanisms.find((m) => m.id === result.mechanismId)?.name ??
+      versionName;
+    setInPageSuccess(startFromMessage(name, result.added));
+  };
+
+  // Opens a new draft family with only the mechanism of a verified version.
+  const openMechanismDraft = (
+    frozen: Family,
+    frozenMechanismId: UUID,
+    versionName: string,
+  ) => {
+    const draft = mechanismDraft(frozen, frozenMechanismId, versionName);
+    addFamilyLocally(draft);
+    addUploadedFamilyIdLocally(draft.id);
+    localStorage.setItem("selectedEditorFamilyId", draft.id);
+    localStorage.setItem("selectedEditorMechanismId", draft.mechanisms[0].id);
+    navigate(`/editor?id=${draft.id}`);
+  };
+
+  // "Copy mechanism" of a mechanism of this family. The copy uses the applied
+  // mechanism, not the changes that are not applied yet.
+  const handleCopyMechanism = (mechanismId: UUID, target: StartFromTarget) => {
+    if (!family) return;
+    const mechanism = family.mechanisms.find((m) => m.id === mechanismId);
+    if (!mechanism) return;
+    if (target === "new") {
+      openMechanismDraft(family, mechanism.id, mechanism.name);
+      return;
+    }
+    const result = duplicateMechanism(family, mechanism.id);
+    updateFamily(result.family);
+    localStorage.setItem("selectedEditorMechanismId", result.mechanismId);
+    setSelectedView({ type: "mechanism", mechanismId: result.mechanismId });
+    const name = result.family.mechanisms[0].name;
+    setInPageSuccess(`Added the mechanism "${name}".`);
+  };
+
+  // "Start from this version" in the verified versions list of a mechanism.
+  const handleStartFromVersion = async (
+    version: VerifiedMechanismVersion,
+    target: StartFromTarget,
+  ) => {
+    if (!family) return;
+    try {
+      const frozen = apiToFrontendFamily(
+        await getFamilyVersion(family.id, version.familyVersionId),
+      );
+      if (target === "family") {
+        addFrozenMechanism(frozen, version.mechanismId, version.name);
+      } else {
+        openMechanismDraft(frozen, version.mechanismId, version.name);
+      }
+    } catch (err) {
+      console.error(err);
+      setInPageError(
+        err instanceof Error
+          ? err.message
+          : "The verified version could not be copied.",
+      );
+    }
+  };
+
+  // "Start from this version" on the page of a verified version. The page
+  // shows the frozen family, so a copy into the family opens the live family
+  // first.
+  const handleStartFromSnapshot = (target: StartFromTarget) => {
+    if (!family) return;
+    const frozenMechanismId = (searchParams.get("mechanismId") ??
+      (selectedView.type === "mechanism"
+        ? selectedView.mechanismId
+        : family.mechanisms[0]?.id)) as UUID | undefined;
+    const frozenMechanism = family.mechanisms.find(
+      (m) => m.id === frozenMechanismId,
+    );
+    if (!frozenMechanism) {
+      setInPageError("Select the verified mechanism first.");
+      return;
+    }
+    if (target === "new") {
+      openMechanismDraft(family, frozenMechanism.id, frozenMechanism.name);
+      return;
+    }
+    savePendingStartFrom({
+      familyId: family.id,
+      frozen: family,
+      frozenMechanismId: frozenMechanism.id,
+      versionName: frozenMechanism.name,
+    });
+    navigate(`/editor?id=${family.id}`);
+  };
+
   // Opens a new family that the import made, as a local draft.
   const goToImportedFamily = (imported: Family) => {
     addFamilyLocally(imported);
@@ -664,6 +787,21 @@ const FamilyEditor = () => {
     if (pending) handleImportMechanism(pending.imported, pending.mode);
     // Only a new family or the end of a load can have an import.
   }, [loading, family?.id, canEdit]);
+
+  // Adds a verified version that the snapshot page copied into this family.
+  useEffect(() => {
+    if (loading || !family || !canEdit) return;
+    const pending = takePendingStartFrom(family);
+    if (pending) {
+      addFrozenMechanism(
+        pending.frozen,
+        pending.frozenMechanismId,
+        pending.versionName,
+      );
+    }
+    // Only a new family or the end of a load can have a copy. The frozen and
+    // the live family have the same ID, so the family object is a dependency.
+  }, [loading, family, canEdit]);
 
   const handleUpdateMechanism = (updatedMechanism: Mechanism) => {
     if (!family) return;
@@ -1102,29 +1240,13 @@ const FamilyEditor = () => {
                   >
                     View latest editable version
                   </Button>
-                  <Button
+                  <StartFromVersionMenu
                     variant="contained"
-                    size="small"
-                    color="primary"
-                    onClick={() => {
-                      if (family) {
-                        const cloned = cloneFamily(family);
-                        cloned.name = `${family.name} (Draft)`;
-                        addFamilyLocally(cloned);
-                        addUploadedFamilyIdLocally(cloned.id);
-                        localStorage.setItem(
-                          "selectedEditorFamilyId",
-                          cloned.id,
-                        );
-                        navigate(`/editor?id=${cloned.id}`);
-                        setInPageSuccess(
-                          "Created new editable draft from verified version!",
-                        );
-                      }
-                    }}
-                  >
-                    Start from this version
-                  </Button>
+                    canAddToFamily={
+                      !isArchivedFamily && (isOwner || isAdmin || isContributor)
+                    }
+                    onSelect={handleStartFromSnapshot}
+                  />
                 </Box>
               }
               sx={{ mt: 1.5 }}
@@ -1415,6 +1537,13 @@ const FamilyEditor = () => {
                       updateMechanism={handleUpdateMechanism}
                       onUpdateFamily={syncVerifiedVersionsFromServer}
                       onDeleteMechanism={handleDeleteMechanism}
+                      onStartFromVersion={handleStartFromVersion}
+                      onCopyMechanism={
+                        isVersionSnapshot
+                          ? undefined
+                          : (target) =>
+                              handleCopyMechanism(currentMechanism.id, target)
+                      }
                       readOnly={!canEdit}
                     />
                   ) : (

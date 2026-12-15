@@ -167,7 +167,7 @@ describe("VerifiedVersionsList", () => {
     );
   });
 
-  it("calls onStartFromVersion callback when Start from this version is clicked", () => {
+  it("calls onStartFromVersion with the target that the user selects", () => {
     const onStartMock = vi.fn();
     renderWithAuth(
       <VerifiedVersionsList
@@ -181,7 +181,38 @@ describe("VerifiedVersionsList", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Start from this version" }),
     );
-    expect(onStartMock).toHaveBeenCalledWith(mockVerifiedVersion);
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "New mechanism in this family" }),
+    );
+    expect(onStartMock).toHaveBeenCalledWith(mockVerifiedVersion, "family");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Start from this version" }),
+    );
+    fireEvent.click(screen.getByRole("menuitem", { name: "New draft family" }));
+    expect(onStartMock).toHaveBeenLastCalledWith(mockVerifiedVersion, "new");
+  });
+
+  it("offers only a new draft family to a user that cannot edit the family", () => {
+    renderWithAuth(
+      <VerifiedVersionsList
+        family={mockFamily}
+        mechanism={mockMechanism}
+        onStartFromVersion={vi.fn()}
+        readOnly
+      />,
+      "none",
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Start from this version" }),
+    );
+    expect(
+      screen.getByRole("menuitem", { name: "New draft family" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: "New mechanism in this family" }),
+    ).not.toBeInTheDocument();
   });
 
   it("allows Verifiers to verify a mechanism", async () => {
