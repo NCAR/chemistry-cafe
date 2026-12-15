@@ -117,33 +117,17 @@ describe("ImportFamilyModal", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("imports a v0 configuration from a zip file as v1", async () => {
+  it("imports a configuration from a zip file", async () => {
     const onSubmit = await upload(
       await zip({
-        "chapman/config.json": {
-          "camp-files": ["species.json", "reactions.json"],
+        "chapman/mechanism.json": {
+          version: "1.1.0",
+          name: "Zipped",
+          species: { files: ["species.json"] },
+          phases: [{ name: "gas", species: [{ name: "A" }, { name: "B" }] }],
+          reactions: [reaction],
         },
-        "chapman/species.json": {
-          "camp-data": [
-            { name: "A", type: "CHEM_SPEC" },
-            { name: "B", type: "CHEM_SPEC" },
-          ],
-        },
-        "chapman/reactions.json": {
-          "camp-data": [
-            {
-              name: "Zipped",
-              type: "MECHANISM",
-              reactions: [
-                {
-                  type: "ARRHENIUS",
-                  reactants: { A: {} },
-                  products: { B: {} },
-                },
-              ],
-            },
-          ],
-        },
+        "chapman/species.json": [{ name: "A" }, { name: "B" }],
       }),
     );
 

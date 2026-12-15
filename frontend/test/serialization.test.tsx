@@ -370,9 +370,23 @@ describe("Mechanism Serialization", () => {
     });
   });
 
-  it("serializes a MusicBox (V0) blob object", () => {
-    const result = serializeMechanismMusicBox(mechanism, family);
-    expect(typeof result).toBe("object");
+  it("serializes a MusicBox configuration with the v1 mechanism", () => {
+    const config = JSON.parse(serializeMechanismMusicBox(mechanism, family));
+    expect(config["box model options"].grid).toBe("box");
+    expect(config.conditions.data[0].headers).toEqual([
+      "time.s",
+      "ENV.temperature.K",
+      "ENV.pressure.Pa",
+    ]);
+    expect(config.mechanism).toEqual(
+      JSON.parse(serializeMechanismJSON(mechanism, family)),
+    );
+    expect(config).not.toHaveProperty("model components");
+  });
+
+  it("writes compact JSON with no extra white space", () => {
+    expect(serializeMechanismJSON(mechanism, family)).not.toContain("\n");
+    expect(serializeMechanismMusicBox(mechanism, family)).not.toContain("\n");
   });
 
   it("always emits a pinned version on export (JSON and YAML)", () => {

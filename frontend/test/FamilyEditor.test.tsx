@@ -217,7 +217,9 @@ describe("Family Editor Page", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Mechanisms" })).toBeTruthy();
     });
-  });
+    // The test opens each tab of the editor. With the coverage tools on a CI
+    // machine it takes more than the default 5 s.
+  }, 15000);
 
   it("Displays editable mechanism in sidebar and excludes frozen snapshot copies", async () => {
     const verifiedFamily: APIFamily = {
@@ -1332,7 +1334,8 @@ describe("PhaseView", () => {
         ],
       }),
     );
-  });
+    // userEvent types each key, and the coverage run on CI is slow.
+  }, 15000);
 
   it("sets the diffusion coefficient and density of a species in a phase", async () => {
     fireEvent.click(screen.getAllByRole("checkbox", { name: "Select row" })[0]);
@@ -1357,8 +1360,10 @@ describe("PhaseView", () => {
       // grid can check the value before the Enter.
       await new Promise((resolve) => setTimeout(resolve, 0));
       fireEvent.keyDown(input, { key: "Enter" });
-      await waitFor(() =>
-        expect(within(cell).queryByRole("spinbutton")).toBeNull(),
+      // The coverage run on CI is slow, so wait longer than the default.
+      await waitFor(
+        () => expect(within(cell).queryByRole("spinbutton")).toBeNull(),
+        { timeout: 5000 },
       );
     }
     fireEvent.click(screen.getByTestId("save-phase-button"));
@@ -2083,31 +2088,14 @@ describe("MechanismsView", () => {
     expect(updateFamily).toHaveBeenCalled();
   });
 
-  it("Can download existing mechanisms as JSON", () => {
-    const downloadButton = screen.getAllByTestId("download-mechanism")[0];
-    fireEvent.click(downloadButton);
+  it("Opens the export dialog for the mechanism", () => {
+    fireEvent.click(screen.getAllByTestId("export-mechanism")[0]);
 
-    const jsonButton = screen.getByTestId("download-v1-json");
-
-    fireEvent.click(jsonButton);
-  });
-
-  it("Can download existing mechanisms as YAML", () => {
-    const downloadButton = screen.getAllByTestId("download-mechanism")[0];
-    fireEvent.click(downloadButton);
-
-    const yamlButton = screen.getByTestId("download-v1-yaml");
-
-    fireEvent.click(yamlButton);
-  });
-
-  it.skip("Can download existing mechanisms as CAMP V0", () => {
-    const downloadButton = screen.getAllByTestId("download-mechanism")[0];
-    fireEvent.click(downloadButton);
-
-    const musicBoxButton = screen.getByTestId("download-v0-zip");
-
-    fireEvent.click(musicBoxButton);
+    const dialog = screen.getByTestId("export-dialog");
+    expect(within(dialog).getByText("Export a mechanism")).toBeTruthy();
+    expect(within(dialog).getByTestId("export-format-json")).toBeTruthy();
+    expect(within(dialog).getByTestId("export-file-type-yaml")).toBeTruthy();
+    expect(within(dialog).getByTestId("export-format-musicbox")).toBeTruthy();
   });
 });
 

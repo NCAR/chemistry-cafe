@@ -25,7 +25,10 @@ import {
 } from "../types/chemistryModels";
 import { UUID } from "crypto";
 import { useAuth } from "./AuthContext";
-import { DownloadMechanismButton } from "./DownloadMechanismButton";
+import {
+  ExportMechanismButton,
+  summaryMechanismChoices,
+} from "./ExportMechanismButton";
 
 export type FamilyBrowserProps = {
   families?: Array<FamilySummary>;
@@ -42,8 +45,8 @@ export type FamilyBrowserProps = {
     mechanism: MechanismSummary,
   ) => void;
   /**
-   * Loads the full family for a download. The mechanism rows show the
-   * Download button only when this is given.
+   * Loads the full family for an export. The mechanism rows show the
+   * Export button only when this is given.
    */
   loadFamily?: (family: FamilySummary) => Promise<Family>;
   // Legacy callbacks for backward compatibility
@@ -428,7 +431,7 @@ const FamilyInfoCard = memo(function FamilyInfoCard({
                           )}
                         </Box>
 
-                        {/* Mechanism actions: Download and Edit (or Edit a copy) */}
+                        {/* Mechanism actions: Export and Edit (or Edit a copy) */}
                         <Box
                           className="mechanism-actions"
                           sx={{
@@ -438,9 +441,12 @@ const FamilyInfoCard = memo(function FamilyInfoCard({
                           }}
                         >
                           {loadFamily && (
-                            <DownloadMechanismButton
-                              mechanismId={mechanism.id}
-                              loadFamily={() => loadFamily(family)}
+                            <ExportMechanismButton
+                              choices={summaryMechanismChoices(
+                                family,
+                                loadFamily,
+                              )}
+                              initialChoiceId={mechanism.id}
                             />
                           )}
                           {canEdit ? (
