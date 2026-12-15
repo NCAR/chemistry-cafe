@@ -11,7 +11,7 @@ import { ExportFormat } from "../types";
 export const mechConfigJson: ExportFormat = {
   id: "json",
   label: "MechConfig JSON",
-  description: ".json",
+  description: "A v1 MechConfig file in JSON (.json).",
   group: "Model configuration",
   extension: "json",
   validate: true,
@@ -25,7 +25,7 @@ export const mechConfigJson: ExportFormat = {
 export const mechConfigYaml: ExportFormat = {
   id: "yaml",
   label: "MechConfig YAML",
-  description: ".yml",
+  description: "A v1 MechConfig file in YAML (.yml).",
   group: "Model configuration",
   extension: "yml",
   validate: true,

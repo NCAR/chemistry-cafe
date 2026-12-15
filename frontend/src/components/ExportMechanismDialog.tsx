@@ -2,15 +2,13 @@ import {
   Alert,
   Box,
   Button,
+  Chip,
   CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControlLabel,
   MenuItem,
-  Radio,
-  RadioGroup,
   TextField,
   Typography,
 } from "@mui/material";
@@ -238,9 +236,6 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
       >
         <DialogTitle>Export a mechanism</DialogTitle>
         <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Select the mechanism, then the format.
-          </Typography>
           <TextField
             select
             fullWidth
@@ -258,62 +253,52 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
             ))}
           </TextField>
 
-          <RadioGroup
-            aria-label="Format"
-            value={format.id}
-            onChange={(e) => setFormatId(e.target.value)}
-          >
-            {EXPORT_FORMAT_GROUPS.map((group) => (
-              <Box key={group} sx={{ mt: 2 }}>
-                <Typography variant="overline" color="text.secondary">
-                  {group}
-                </Typography>
-                <Box
-                  sx={{
-                    display: "grid",
-                    gridTemplateColumns:
-                      "repeat(auto-fill, minmax(160px, 1fr))",
-                    gap: 1,
-                  }}
-                >
-                  {EXPORT_FORMATS.filter((f) => f.group === group).map((f) => (
-                    <FormControlLabel
-                      key={f.id}
-                      value={f.id}
-                      data-testid={`export-format-${f.id}`}
-                      control={<Radio size="small" />}
-                      label={
-                        <Box>
-                          <Typography variant="body2" fontWeight={500}>
-                            {f.label}
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {f.description}
-                          </Typography>
-                        </Box>
-                      }
-                      sx={{
-                        m: 0,
-                        pr: 1,
-                        border: 1,
-                        borderRadius: 1,
-                        borderColor:
-                          f.id === format.id ? "primary.main" : "divider",
-                      }}
-                    />
-                  ))}
+          {/* Each format is a chip in the row of its group. The description
+              of the selected format shows one time, below the groups. */}
+          <Box role="radiogroup" aria-label="Format" sx={{ mt: 1 }}>
+            {EXPORT_FORMAT_GROUPS.map((group) => {
+              const formats = EXPORT_FORMATS.filter((f) => f.group === group);
+              if (formats.length === 0) return null;
+              return (
+                <Box key={group} sx={{ mt: 1 }}>
+                  <Typography
+                    variant="overline"
+                    color="text.secondary"
+                    component="div"
+                    sx={{ lineHeight: 2 }}
+                  >
+                    {group}
+                  </Typography>
+                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+                    {formats.map((f) => {
+                      const selected = f.id === format.id;
+                      return (
+                        <Chip
+                          key={f.id}
+                          label={f.label}
+                          role="radio"
+                          aria-checked={selected}
+                          data-testid={`export-format-${f.id}`}
+                          color={selected ? "primary" : "default"}
+                          variant={selected ? "filled" : "outlined"}
+                          onClick={() => setFormatId(f.id)}
+                        />
+                      );
+                    })}
+                  </Box>
                 </Box>
-              </Box>
-            ))}
-          </RadioGroup>
+              );
+            })}
+          </Box>
 
-          {format.opensInMusicBox && (
-            <Typography variant="body2" sx={{ mt: 2 }}>
-              Download a MusicBox configuration with this mechanism as a v1
-              MechConfig file, or open the mechanism in MusicBox Interactive in
-              a new tab.
-            </Typography>
-          )}
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ mt: 2 }}
+            data-testid="export-format-description"
+          >
+            {format.description}
+          </Typography>
 
           {load.status === "loading" && (
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, mt: 2 }}>

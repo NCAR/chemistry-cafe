@@ -137,9 +137,7 @@ describe("ExportMechanismDialog downloads", () => {
 
   it("downloads a valid mechanism in the selected format and closes", async () => {
     const onClose = renderDialog([currentChoice(true)]);
-    fireEvent.click(
-      within(screen.getByTestId("export-format-yaml")).getByRole("radio"),
-    );
+    fireEvent.click(screen.getByTestId("export-format-yaml"));
     fireEvent.click(await findDownload());
 
     await waitFor(() => expect(downloads).toHaveLength(1));

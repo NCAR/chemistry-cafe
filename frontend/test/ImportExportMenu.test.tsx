@@ -5,7 +5,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import { ImportExportMenu } from "../src/components/familyEditor/ImportExportMenu";
 import { Family, Mechanism } from "../src/types/chemistryModels";
@@ -33,7 +32,7 @@ const family = {
 } as unknown as Family;
 
 const radio = (formatId: string) =>
-  within(screen.getByTestId(`export-format-${formatId}`)).getByRole("radio");
+  screen.getByTestId(`export-format-${formatId}`);
 
 describe("ImportExportMenu", () => {
   afterEach(cleanup);

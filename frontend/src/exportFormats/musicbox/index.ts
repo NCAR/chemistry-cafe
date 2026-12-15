@@ -7,7 +7,8 @@ import { ExportFormat } from "../types";
 export const musicBox: ExportFormat = {
   id: "musicbox",
   label: "MusicBox",
-  description: "Download (.zip) or open",
+  description:
+    "A MusicBox configuration (.zip) with the mechanism as a v1 MechConfig file. Download it, or open the mechanism in MusicBox Interactive in a new tab.",
   group: "Model configuration",
   extension: "zip",
   validate: true,
