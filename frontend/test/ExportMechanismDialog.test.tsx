@@ -214,6 +214,21 @@ describe("ExportMechanismDialog downloads", () => {
   });
 });
 
+describe("ExportMechanismDialog: LaTeX", () => {
+  afterEach(cleanup);
+
+  it("opens the preview without a check", async () => {
+    renderDialog([currentChoice(false)], { initialFormatId: "latex" });
+    const button = await findDownload();
+    expect(button).toHaveTextContent("Preview…");
+    expect(screen.queryByText("Checks the mechanism first.")).toBeNull();
+    fireEvent.click(button);
+
+    expect(await screen.findByTestId("latex-preview")).toBeTruthy();
+    expect(screen.queryByTestId("validation-errors-modal")).toBeNull();
+  });
+});
+
 describe("ExportMechanismDialog: Open in MusicBox Interactive", () => {
   let target: { postMessage: ReturnType<typeof vi.fn>; close: () => void };
   let open: ReturnType<typeof vi.spyOn>;

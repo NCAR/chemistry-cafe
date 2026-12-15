@@ -1,3 +1,4 @@
+import { latexTable } from "./latex";
 import { mechConfigJson, mechConfigYaml } from "./mechconfig";
 import { musicBox } from "./musicbox";
 import { ExportFormat } from "./types";
@@ -9,6 +10,7 @@ export const EXPORT_FORMATS: ExportFormat[] = [
   mechConfigJson,
   mechConfigYaml,
   musicBox,
+  latexTable,
 ];
 
 /** Gives the format with the ID. */

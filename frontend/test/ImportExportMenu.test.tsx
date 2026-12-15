@@ -69,6 +69,13 @@ describe("ImportExportMenu", () => {
     );
   });
 
+  it("opens the export dialog with LaTeX selected", () => {
+    render(<ImportExportMenu family={family} onImportNewFamily={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("import-export-button"));
+    fireEvent.click(screen.getByTestId("menu-export-latex"));
+    expect(radio("latex")).toBeChecked();
+  });
+
   it("disables the export items when the family has no mechanisms", () => {
     render(
       <ImportExportMenu
