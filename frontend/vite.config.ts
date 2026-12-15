@@ -9,4 +9,9 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ["@ncar/musica"],
   },
+  // The validation worker (src/helpers/musicaParser.worker.ts) loads musica,
+  // which uses a dynamic import. Only the "es" format allows that.
+  worker: {
+    format: "es",
+  },
 });
