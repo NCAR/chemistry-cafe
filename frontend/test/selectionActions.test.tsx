@@ -75,6 +75,22 @@ const selectRow = (name: string) => {
 describe("Selection actions of the species and the phases", () => {
   afterEach(cleanup);
 
+  it("does not warn about reactions when no reaction uses the species", () => {
+    render(
+      <CustomThemeProvider>
+        <SpeciesView family={family} updateFamily={vi.fn()} />
+      </CustomThemeProvider>,
+    );
+    selectRow("C");
+    fireEvent.click(screen.getByTestId("delete-species-button"));
+    expect(
+      screen.getByText(
+        "This deletes 1 species from the family, its phases, and its mechanisms. No reaction uses it.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Warning:/)).toBeNull();
+  });
+
   it("deletes many species, and edits only one", () => {
     const updateFamily = vi.fn();
     render(
@@ -97,7 +113,12 @@ describe("Selection actions of the species and the phases", () => {
     );
 
     fireEvent.click(screen.getByTestId("delete-species-button"));
-    expect(screen.getByText(/This deletes 2 species/)).toBeTruthy();
+    // The reaction A -> B uses the species, so the message warns (#391).
+    expect(
+      screen.getByText(
+        /Warning: 1 reaction uses these species \(A -> B\)\. This deletes 2 species/,
+      ),
+    ).toBeTruthy();
     fireEvent.click(screen.getByTestId("confirm-action"));
 
     const updated: Family = updateFamily.mock.calls[0][0];

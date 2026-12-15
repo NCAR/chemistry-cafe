@@ -29,6 +29,10 @@ import {
   setGroupsOfSpecies,
 } from "../../helpers/groups";
 import { GroupMenuButton } from "./GroupMenuButton";
+import { formatEquation } from "../../helpers/equationParser";
+
+/** The number of reactions that the delete message names. */
+const DELETE_MESSAGE_REACTIONS = 5;
 
 export const SpeciesView = ({
   family,
@@ -129,6 +133,41 @@ export const SpeciesView = ({
       })),
       isModified: true,
     });
+  };
+
+  /**
+   * Tells the user what the deletion of the species changes. A reaction that
+   * uses a species loses it, so the message warns about those reactions.
+   */
+  const deleteMessage = (speciesIds: Array<UUID>) => {
+    const ids = new Set<string>(speciesIds);
+    const species = countOf(speciesIds.length, "species", "species");
+    const reactions = family.reactions.filter(
+      (reaction) =>
+        reaction.reactants.some((r) => ids.has(r.speciesId)) ||
+        reaction.products.some((p) => ids.has(p.speciesId)) ||
+        (reaction.gasPhaseSpeciesId !== undefined &&
+          ids.has(reaction.gasPhaseSpeciesId)),
+    );
+    if (reactions.length === 0) {
+      return `This deletes ${species} from the family, its phases, and its mechanisms. No reaction uses ${speciesIds.length === 1 ? "it" : "them"}.`;
+    }
+    const shown = reactions
+      .slice(0, DELETE_MESSAGE_REACTIONS)
+      .map(
+        (reaction) =>
+          reaction.name ||
+          formatEquation(
+            reaction.reactants,
+            reaction.products,
+            family.species,
+          ) ||
+          "a reaction with no name",
+      );
+    const more = reactions.length - shown.length;
+    const list =
+      more > 0 ? `${shown.join(", ")}, and ${more} more` : shown.join(", ");
+    return `Warning: ${countOf(reactions.length, "reaction uses", "reactions use")} ${speciesIds.length === 1 ? "this species" : "these species"} (${list}). This deletes ${species} from the family, its phases, its mechanisms, and these reactions. The reactions then have different reactants or products.`;
   };
 
   /**
@@ -238,7 +277,7 @@ export const SpeciesView = ({
                     <DeleteSelectedButton
                       testId="delete-species-button"
                       disabled={ids.length === 0}
-                      message={`This deletes ${countOf(ids.length, "species", "species")} from the family, its phases, its mechanisms, and its reactions.`}
+                      message={deleteMessage(ids)}
                       onDelete={() => {
                         removeSpecies(ids);
                         clearSelection();
