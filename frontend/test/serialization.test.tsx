@@ -384,6 +384,11 @@ describe("Mechanism Serialization", () => {
     expect(config).not.toHaveProperty("model components");
   });
 
+  it("writes compact JSON with no extra white space", () => {
+    expect(serializeMechanismJSON(mechanism, family)).not.toContain("\n");
+    expect(serializeMechanismMusicBox(mechanism, family)).not.toContain("\n");
+  });
+
   it("always emits a pinned version on export (JSON and YAML)", () => {
     expect(JSON.parse(serializeMechanismJSON(mechanism, family)).version).toBe(
       "1.0.0",

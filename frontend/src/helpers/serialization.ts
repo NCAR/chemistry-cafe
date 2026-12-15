@@ -28,7 +28,7 @@ export const serializeMechanismJSON = (
   if (metadata) {
     result.verification = metadata;
   }
-  return JSON.stringify(result, null, 2);
+  return JSON.stringify(result);
 };
 
 /**
@@ -230,5 +230,5 @@ export const serializeMechanismMusicBox = (
     mechanism: serializeMechanism(mechanism, family),
   };
 
-  return JSON.stringify(config, null, 2);
+  return JSON.stringify(config);
 };
