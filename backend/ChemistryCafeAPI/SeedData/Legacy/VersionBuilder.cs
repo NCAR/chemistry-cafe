@@ -235,6 +235,10 @@ public class VersionBuilder
         {
             properties["references"] = references;
         }
+        if (_data.ReactionComments.TryGetValue(old.Key, out var comments))
+        {
+            properties["comments"] = comments;
+        }
         if (camChem.Count > 0)
         {
             properties["cam_chem"] = camChem;

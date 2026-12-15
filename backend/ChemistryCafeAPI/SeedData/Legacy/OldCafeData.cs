@@ -50,6 +50,8 @@ public class OldCafeData
     public Dictionary<int, HashSet<int>> MechanismListSpecies { get; } = new();
     public Dictionary<string, List<string>> ReactionReferences { get; } = new();
     public Dictionary<string, List<Dictionary<string, object>>> ReactionRdiags { get; } = new();
+    /// <summary>The comments of each reaction row: the username, the date and the note.</summary>
+    public Dictionary<string, List<Dictionary<string, object>>> ReactionComments { get; } = new();
 
     /// <summary>
     /// Reads the rows from a source: the old PostgreSQL database, or a
@@ -317,6 +319,30 @@ public class OldCafeData
                 // The CESM export lists the diagnostic with its formula.
                 if (!r.IsDBNull(3)) entry["formula"] = r.GetString(3);
                 Add(data.ReactionRdiags, r.GetString(0), entry);
+            });
+
+        // The comments that the old users wrote on a reaction or a photolysis
+        // row. The tag comments are read above.
+        await Each(
+            @"SELECT 'R' || rc.reaction_id, u.username, c.date, c.note
+              FROM reactioncomments rc JOIN comments c ON c.id = rc.comment_id LEFT JOIN users u ON u.id = c.user_id
+              WHERE coalesce(c.note, '') <> ''
+              UNION ALL
+              SELECT 'P' || pc.photolysis_id, u.username, c.date, c.note
+              FROM photolysiscomments pc JOIN comments c ON c.id = pc.comment_id LEFT JOIN users u ON u.id = c.user_id
+              WHERE coalesce(c.note, '') <> ''
+              ORDER BY 3, 1",
+            r =>
+            {
+                var entry = new Dictionary<string, object>();
+                if (!r.IsDBNull(1)) entry["user"] = r.GetString(1).Trim();
+                if (!r.IsDBNull(2))
+                {
+                    entry["date"] = r.GetDateTime(2).ToUniversalTime()
+                        .ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture);
+                }
+                entry["note"] = r.GetString(3).Replace("\r\n", "\n").Trim();
+                Add(data.ReactionComments, r.GetString(0), entry);
             });
 
         return data;
