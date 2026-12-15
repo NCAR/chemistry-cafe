@@ -217,7 +217,9 @@ describe("Family Editor Page", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Mechanisms" })).toBeTruthy();
     });
-  });
+    // The test opens each tab of the editor. With the coverage tools on a CI
+    // machine it takes more than the default 5 s.
+  }, 15000);
 
   it("Displays editable mechanism in sidebar and excludes frozen snapshot copies", async () => {
     const verifiedFamily: APIFamily = {
