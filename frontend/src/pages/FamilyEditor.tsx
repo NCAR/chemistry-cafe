@@ -42,6 +42,7 @@ import {
   addUploadedFamilyIdLocally,
   cloneFamily,
   removeFamilyLocally,
+  forgetEditorFamily,
   saveFamilyLocally,
 } from "../helpers/localFamilies";
 import { GeneralInfoView } from "../components/familyEditor/GeneralInfoView";
@@ -592,6 +593,9 @@ const FamilyEditor = () => {
         await deleteFamily(family.id);
       }
       removeFamilyLocally(family);
+      // The editor closes before its effect can forget the family, so the
+      // header would still show the name.
+      forgetEditorFamily(family.id);
       setInPageSuccess(`Deleted family "${family.name}".`);
       setFamily(null);
       setOriginalFamily(null);

@@ -714,6 +714,8 @@ describe("Family Editor Page", () => {
     const deleteFamilySpy = vi
       .spyOn(API_DeleteMethods, "deleteFamily")
       .mockResolvedValueOnce();
+    // The Browse page set this key when it opened the family.
+    localStorage.setItem("selectedEditorFamilyId", testFamily.id);
 
     fireEvent.click(screen.getByText("Delete Family"));
 
@@ -728,6 +730,12 @@ describe("Family Editor Page", () => {
 
     await waitFor(() => {
       expect(deleteFamilySpy).toHaveBeenCalledWith(testFamily.id);
+    });
+    // The editor forgets the deleted family before it closes, so the header
+    // does not show its name (#421).
+    await waitFor(() => {
+      expect(localStorage.getItem("selectedEditorFamilyId")).toBeNull();
+      expect(localStorage.getItem("activeEditorFamily")).toBeNull();
     });
   });
 });
