@@ -407,6 +407,116 @@ describe("Family Editor Page", () => {
     ).toBeTruthy();
   });
 
+  it("Copies a verified version from its page into a new mechanism of the live family", async () => {
+    // The reaction of the frozen version has other values, so the copy adds it.
+    const frozenFamily: APIFamily = {
+      ...testFamily,
+      species: [
+        { id: "f-species-1" as UUID, name: "O3", description: "Ozone" },
+      ],
+      reactions: [
+        {
+          id: "f-reaction-1" as UUID,
+          name: "R1 (2026)",
+          reactionType: "ARRHENIUS",
+          reactants: [],
+          products: [],
+          sourceObjectId: "reaction-1" as UUID,
+        },
+      ],
+      phases: [
+        {
+          id: "f-phase-1" as UUID,
+          name: "gas",
+          speciesIds: [],
+          sourceObjectId: "phase-1" as UUID,
+        },
+      ],
+      mechanisms: [
+        {
+          id: "mech-copy-frozen" as UUID,
+          name: "Ox-2026",
+          familyId: testFamily.id,
+          sourceObjectId: "mech-1" as UUID,
+          speciesIds: ["f-species-1" as UUID],
+          reactionIds: ["f-reaction-1" as UUID],
+          phaseIds: ["f-phase-1" as UUID],
+        },
+      ],
+    };
+    const respond = (data: unknown) =>
+      Promise.resolve({
+        data,
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      } as AxiosResponse);
+    vi.spyOn(axios, "get").mockImplementation((url: string) => {
+      if (url.includes("/users/whoami")) return respond(testFamily.owner);
+      if (url.includes("/contributors") || url.includes("/history")) {
+        return respond([]);
+      }
+      if (url.includes("/versions/")) return respond(frozenFamily);
+      if (url.includes("/families?")) return respond([testFamily]);
+      return respond(testFamily);
+    });
+
+    cleanup();
+    render(
+      <AuthProvider>
+        <CustomThemeProvider>
+          <MemoryRouter
+            initialEntries={[
+              `/editor?id=${testFamily.id}&versionId=fv-1&mechanismId=mech-copy-frozen`,
+            ]}
+          >
+            <FamilyEditor />
+          </MemoryRouter>
+        </CustomThemeProvider>
+      </AuthProvider>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Start from this version" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("menuitem", {
+        name: "New mechanism in this family",
+      }),
+    );
+
+    // The live family opens with the copy as an unsaved change.
+    expect(
+      await screen.findByText(/Added the mechanism "Ox-2026 \(copy\)"/),
+    ).toBeTruthy();
+    expect(screen.getByText(/1 reaction of the verified version/)).toBeTruthy();
+    expect(screen.queryByText(/Viewing verified version snapshot/)).toBeNull();
+    expect(await screen.findByText("Ox-2026 (copy) Info")).toBeTruthy();
+  });
+
+  it("Copies a mechanism into a new mechanism of the family", async () => {
+    fireEvent.click(await screen.findByTestId("family-mechanisms-tab"));
+    fireEvent.click(
+      await screen.findByRole("gridcell", { name: "Stratospheric Ox" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Copy mechanism" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("menuitem", {
+        name: "New mechanism in this family",
+      }),
+    );
+
+    expect(
+      await screen.findByText('Added the mechanism "Stratospheric Ox (copy)".'),
+    ).toBeTruthy();
+    expect(
+      await screen.findByText("Stratospheric Ox (copy) Info"),
+    ).toBeTruthy();
+  });
+
   it("Supports keyboard navigation on SidebarItem using Enter and Space keys", async () => {
     await waitFor(() => {
       expect(screen.getByTestId("family-reactions-tab")).toBeTruthy();

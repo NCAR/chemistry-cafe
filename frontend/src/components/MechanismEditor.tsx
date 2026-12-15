@@ -1,5 +1,13 @@
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";
-import { Family, Mechanism, Phase, Reaction } from "../types/chemistryModels";
+import {
+  Family,
+  Mechanism,
+  Phase,
+  Reaction,
+  VerifiedMechanismVersion,
+} from "../types/chemistryModels";
+import { StartFromTarget } from "../helpers/startFromVersion";
+import { StartFromVersionMenu } from "./familyEditor/StartFromVersionMenu";
 import {
   Box,
   Button,
@@ -40,6 +48,13 @@ export type MechanismEditorProps = {
   onUpdateFamily?: (family: Family) => void;
   navigateBack?: () => void;
   onDeleteMechanism?: (id: string) => void;
+  /** Copies the mechanism into the family or into a new draft family. */
+  onCopyMechanism?: (target: StartFromTarget) => void;
+  /** Copies a verified version into the family or into a new draft family. */
+  onStartFromVersion?: (
+    version: VerifiedMechanismVersion,
+    target: StartFromTarget,
+  ) => void;
   readOnly?: boolean;
 };
 
@@ -78,6 +93,8 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
   onUpdateFamily,
   navigateBack,
   onDeleteMechanism,
+  onStartFromVersion,
+  onCopyMechanism,
   readOnly,
 }) => {
   enum TabValue {
@@ -307,6 +324,14 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
             choices={familyMechanismChoices(family, modifiedMechanism)}
             initialChoiceId={modifiedMechanism.id}
           />
+          {onCopyMechanism && (
+            <StartFromVersionMenu
+              label="Copy mechanism"
+              variant="outlined"
+              canAddToFamily={!readOnly}
+              onSelect={onCopyMechanism}
+            />
+          )}
         </Box>
         {onDeleteMechanism && !readOnly && (
           <Button
@@ -430,6 +455,7 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
             family={family}
             mechanism={modifiedMechanism}
             onUpdateFamily={onUpdateFamily}
+            onStartFromVersion={onStartFromVersion}
             readOnly={readOnly}
           />
         </Box>
