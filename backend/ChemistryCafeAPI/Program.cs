@@ -253,12 +253,10 @@ public class Program {
             }
 
             // SEED_LEGACY_FAMILY (default true) adds the family of the old
-            // Chemistry Cafe from SeedData/Legacy/oldcafe-snapshot.json.gz.
-            // SEED_LEGACY_TAGS (default false) also adds a verified version
-            // for each of the 313 old tags, which needs a large database.
+            // Chemistry Cafe from SeedData/Legacy/oldcafe-snapshot.json.gz,
+            // with a verified version for each of the 313 old tags.
             if (EnvironmentFlag("SEED_LEGACY_FAMILY", true))
             {
-                bool withTags = EnvironmentFlag("SEED_LEGACY_TAGS", false);
                 var seedLogger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("LegacyFamilySeeder");
                 // The import takes longer than the health checks wait, so it
                 // runs after the app starts.
@@ -271,7 +269,7 @@ public class Program {
                         // so the scope must stay open until the seed ends.
                         await using var scope = app.Services.CreateAsyncScope();
                         var seedOptions = scope.ServiceProvider.GetRequiredService<DbContextOptions<ChemistryDbContext>>();
-                        await LegacyFamilySeeder.SeedAsync(seedOptions, withTags,
+                        await LegacyFamilySeeder.SeedAsync(seedOptions, withTags: true,
                             message => seedLogger.LogInformation("{Message}", message));
                     }
                     catch (Exception ex)

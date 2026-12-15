@@ -59,9 +59,6 @@ backend:
     # "true" or "false". Empty means true. When the seed runs, it also adds
     # the "Legacy Chemistry Cafe" family from the snapshot of the old database.
     SEED_LEGACY_FAMILY: ""
-    # "true" or "false". Empty means false. Also adds a verified version for
-    # each old tag. This needs a large database.
-    SEED_LEGACY_TAGS: ""
   resources:
     requests:
       memory: "256Mi"
