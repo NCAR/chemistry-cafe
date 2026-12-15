@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { ImportExportMenu } from "../src/components/familyEditor/ImportExportMenu";
 import { Family, Mechanism } from "../src/types/chemistryModels";
@@ -55,7 +56,7 @@ describe("ImportExportMenu", () => {
   });
 
   it("opens the export dialog with MusicBox selected", async () => {
-    render(<ImportExportMenu family={family} />);
+    render(<ImportExportMenu family={family} onImportNewFamily={vi.fn()} />);
     fireEvent.click(screen.getByTestId("import-export-button"));
     fireEvent.click(screen.getByTestId("menu-open-in-musicbox"));
 
@@ -69,12 +70,48 @@ describe("ImportExportMenu", () => {
   });
 
   it("disables the export items when the family has no mechanisms", () => {
-    render(<ImportExportMenu family={{ ...family, mechanisms: [] }} />);
+    render(
+      <ImportExportMenu
+        family={{ ...family, mechanisms: [] }}
+        onImportNewFamily={vi.fn()}
+      />,
+    );
     fireEvent.click(screen.getByTestId("import-export-button"));
 
     expect(screen.getByTestId("menu-export-mechanism")).toHaveAttribute(
       "aria-disabled",
       "true",
     );
+  });
+
+  it("opens the import dialog with this family selected", () => {
+    render(
+      <ImportExportMenu
+        family={family}
+        onImportIntoFamily={vi.fn()}
+        onImportNewFamily={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("import-export-button"));
+    expect(screen.getByText("Import into Family")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("menu-import-mechanism"));
+
+    expect(screen.getByTestId("import-dialog")).toBeTruthy();
+    expect(
+      within(screen.getByTestId("import-target-family")).getByRole("radio"),
+    ).toBeChecked();
+  });
+
+  it("offers only a new family when the user cannot edit the family", () => {
+    render(<ImportExportMenu family={family} onImportNewFamily={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("import-export-button"));
+    fireEvent.click(screen.getByTestId("menu-import-mechanism"));
+
+    expect(
+      within(screen.getByTestId("import-target-new")).getByRole("radio"),
+    ).toBeChecked();
+    expect(
+      within(screen.getByTestId("import-target-family")).getByRole("radio"),
+    ).toBeDisabled();
   });
 });
