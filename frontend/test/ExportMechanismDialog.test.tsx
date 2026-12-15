@@ -137,7 +137,7 @@ describe("ExportMechanismDialog downloads", () => {
 
   it("downloads a valid mechanism in the selected format and closes", async () => {
     const onClose = renderDialog([currentChoice(true)]);
-    fireEvent.click(screen.getByTestId("export-format-yaml"));
+    fireEvent.click(screen.getByTestId("export-file-type-yaml"));
     fireEvent.click(await findDownload());
 
     await waitFor(() => expect(downloads).toHaveLength(1));
@@ -207,7 +207,6 @@ describe("ExportMechanismDialog downloads", () => {
   it("downloads a MusicBox configuration", async () => {
     renderDialog([currentChoice(true)], { initialFormatId: "musicbox" });
     const download = await findDownload();
-    expect(download).toHaveTextContent("Download configuration");
     fireEvent.click(download);
 
     await waitFor(() => expect(downloads).toHaveLength(1));
@@ -232,10 +231,9 @@ describe("ExportMechanismDialog: Open in MusicBox Interactive", () => {
   });
 
   const clickOpen = async (family: Family) => {
-    renderDialog(
-      [{ ...currentChoice(true), load: () => ({ mechanism, family }) }],
-      { initialFormatId: "musicbox" },
-    );
+    renderDialog([
+      { ...currentChoice(true), load: () => ({ mechanism, family }) },
+    ]);
     const button = screen.getByTestId("export-open-in-musicbox");
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);

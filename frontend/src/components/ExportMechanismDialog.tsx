@@ -10,12 +10,19 @@ import {
   DialogTitle,
   MenuItem,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
 } from "@mui/material";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import React, { useEffect, useRef, useState } from "react";
 import { EXPORT_FORMATS, exportFileName } from "../exportFormats/registry";
-import { EXPORT_FORMAT_GROUPS, ExportTarget } from "../exportFormats/types";
+import {
+  EXPORT_FORMAT_GROUPS,
+  ExportFormat,
+  ExportFormatGroup,
+  ExportTarget,
+} from "../exportFormats/types";
 import { downloadBlob } from "../exportFormats/shared/files";
 import { serializeMechanismJSON } from "../helpers/serialization";
 import {
@@ -67,6 +74,15 @@ const errorMessage = (e: unknown) =>
 /** Makes a file name from a mechanism name. */
 export const toFileBaseName = (name: string) =>
   name.trim().replace(/[^A-Za-z0-9._-]+/g, "_") || "mechanism";
+
+/** The chips of a group. Formats with the same label share one chip. */
+const chipsOf = (group: ExportFormatGroup) => {
+  const chips = new Map<string, ExportFormat[]>();
+  EXPORT_FORMATS.filter((f) => f.group === group).forEach((f) =>
+    chips.set(f.label, [...(chips.get(f.label) ?? []), f]),
+  );
+  return [...chips.values()];
+};
 
 /**
  * The dialog that exports one mechanism. The user selects the mechanism,
@@ -253,14 +269,14 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
             ))}
           </TextField>
 
-          {/* Each format is a chip in the row of its group. The description
-              of the selected format shows one time, below the groups. */}
-          <Box role="radiogroup" aria-label="Format" sx={{ mt: 1 }}>
+          {/* MUSICA comes first. The button that opens the mechanism in
+              MusicBox Interactive is always visible. */}
+          <Box role="radiogroup" aria-label="Format">
             {EXPORT_FORMAT_GROUPS.map((group) => {
-              const formats = EXPORT_FORMATS.filter((f) => f.group === group);
-              if (formats.length === 0) return null;
+              const chips = chipsOf(group);
+              if (chips.length === 0) return null;
               return (
-                <Box key={group} sx={{ mt: 1 }}>
+                <Box key={group} sx={{ mt: 2 }}>
                   <Typography
                     variant="overline"
                     color="text.secondary"
@@ -269,22 +285,69 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
                   >
                     {group}
                   </Typography>
-                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-                    {formats.map((f) => {
-                      const selected = f.id === format.id;
+                  {group === "MUSICA" && (
+                    <Button
+                      variant="contained"
+                      data-testid="export-open-in-musicbox"
+                      startIcon={<OpenInNewIcon />}
+                      disabled={!target || busy}
+                      onClick={() => openInMusicBox(choice?.validate !== false)}
+                      sx={{ mb: 1.5 }}
+                    >
+                      Open in MusicBox Interactive
+                    </Button>
+                  )}
+                  <Box
+                    sx={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      gap: 1,
+                    }}
+                  >
+                    {chips.map((formats) => {
+                      const selected = formats.includes(format);
                       return (
                         <Chip
-                          key={f.id}
-                          label={f.label}
+                          key={formats[0].id}
+                          label={formats[0].label}
                           role="radio"
                           aria-checked={selected}
-                          data-testid={`export-format-${f.id}`}
+                          data-testid={`export-format-${formats[0].id}`}
                           color={selected ? "primary" : "default"}
                           variant={selected ? "filled" : "outlined"}
-                          onClick={() => setFormatId(f.id)}
+                          onClick={() =>
+                            !selected && setFormatId(formats[0].id)
+                          }
                         />
                       );
                     })}
+                    {chips
+                      .filter((formats) => formats.length > 1)
+                      .filter((formats) => formats.includes(format))
+                      .map((formats) => (
+                        <ToggleButtonGroup
+                          key="file-type"
+                          exclusive
+                          size="small"
+                          aria-label="File type"
+                          value={format.id}
+                          onChange={(_, id: string | null) =>
+                            id && setFormatId(id)
+                          }
+                        >
+                          {formats.map((f) => (
+                            <ToggleButton
+                              key={f.id}
+                              value={f.id}
+                              data-testid={`export-file-type-${f.id}`}
+                              sx={{ py: 0.25, px: 1, fontSize: "0.75rem" }}
+                            >
+                              {f.fileType ?? f.extension}
+                            </ToggleButton>
+                          ))}
+                        </ToggleButtonGroup>
+                      ))}
                   </Box>
                 </Box>
               );
@@ -336,24 +399,13 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
           )}
           <Button onClick={onClose}>Cancel</Button>
           <Button
-            variant={format.opensInMusicBox ? "outlined" : "contained"}
+            variant="outlined"
             data-testid="export-download"
             disabled={!target || busy}
             onClick={handleDownload}
           >
-            {format.opensInMusicBox ? "Download configuration" : "Download"}
+            Download
           </Button>
-          {format.opensInMusicBox && (
-            <Button
-              variant="contained"
-              data-testid="export-open-in-musicbox"
-              startIcon={<OpenInNewIcon />}
-              disabled={!target || busy}
-              onClick={() => openInMusicBox(choice?.validate !== false)}
-            >
-              Open in MusicBox Interactive
-            </Button>
-          )}
         </DialogActions>
       </Dialog>
       {target && (

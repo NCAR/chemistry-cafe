@@ -6,7 +6,7 @@ import { Family, Mechanism } from "../types/chemistryModels";
 // delete its folder and its line in the registry.
 
 /** The groups of the export dialog, in the order that the dialog shows them. */
-export const EXPORT_FORMAT_GROUPS = ["Model configuration"] as const;
+export const EXPORT_FORMAT_GROUPS = ["MUSICA", "Other formats"] as const;
 
 export type ExportFormatGroup = (typeof EXPORT_FORMAT_GROUPS)[number];
 
@@ -24,15 +24,19 @@ export type ExportTarget = {
 export type ExportFormat = {
   /** The ID of the format. The test IDs of the dialog use it. */
   id: string;
+  /**
+   * The label of the chip. Formats in one group with the same label share one
+   * chip, and the dialog shows a small toggle of their file types.
+   */
   label: string;
+  /** The label of the format in the file type toggle, for example "JSON". */
+  fileType?: string;
   description: string;
   group: ExportFormatGroup;
   /** The file name extension, without the dot. */
   extension: string;
   /** If true, the dialog checks the mechanism (MechConfig) before the download. */
   validate: boolean;
-  /** If true, the dialog can also open the mechanism in MusicBox Interactive. */
-  opensInMusicBox?: boolean;
   /**
    * Makes the file. Only some formats keep the metadata. A format that puts
    * more than one file in a .zip file uses the base name for these files.

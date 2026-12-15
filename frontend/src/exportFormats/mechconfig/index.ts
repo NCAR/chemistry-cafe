@@ -10,9 +10,10 @@ import { ExportFormat } from "../types";
 
 export const mechConfigJson: ExportFormat = {
   id: "json",
-  label: "MechConfig JSON",
-  description: "A v1 MechConfig file in JSON (.json).",
-  group: "Model configuration",
+  label: "Mechanism configuration",
+  fileType: "JSON",
+  description: "The mechanism as a MUSICA mechanism configuration file (v1).",
+  group: "MUSICA",
   extension: "json",
   validate: true,
   write: ({ mechanism, family, metadata }) =>
@@ -24,9 +25,10 @@ export const mechConfigJson: ExportFormat = {
 
 export const mechConfigYaml: ExportFormat = {
   id: "yaml",
-  label: "MechConfig YAML",
-  description: "A v1 MechConfig file in YAML (.yml).",
-  group: "Model configuration",
+  label: "Mechanism configuration",
+  fileType: "YAML",
+  description: "The mechanism as a MUSICA mechanism configuration file (v1).",
+  group: "MUSICA",
   extension: "yml",
   validate: true,
   write: ({ mechanism, family, metadata }) =>

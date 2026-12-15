@@ -2091,7 +2091,7 @@ describe("MechanismsView", () => {
     const dialog = screen.getByTestId("export-dialog");
     expect(within(dialog).getByText("Export a mechanism")).toBeTruthy();
     expect(within(dialog).getByTestId("export-format-json")).toBeTruthy();
-    expect(within(dialog).getByTestId("export-format-yaml")).toBeTruthy();
+    expect(within(dialog).getByTestId("export-file-type-yaml")).toBeTruthy();
     expect(within(dialog).getByTestId("export-format-musicbox")).toBeTruthy();
   });
 });
