@@ -490,7 +490,9 @@ describe("Dashboard / Browse Page", () => {
 
     fireEvent.click(screen.getByText("Import a mechanism…"));
     await waitFor(() => {
-      expect(screen.getByText(/Drop a mechanism configuration here/)).toBeTruthy();
+      expect(
+        screen.getByText(/Drop a mechanism configuration here/),
+      ).toBeTruthy();
     });
     expect(
       within(screen.getByTestId("import-target-new")).getByRole("radio"),
