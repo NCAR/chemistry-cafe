@@ -34,6 +34,8 @@ import {
   sendFileToMusicBox,
 } from "../helpers/musicBoxInteractive";
 import { ValidationErrorsModal } from "./modals/ValidationErrorsModal";
+import { ExportProblemsDialog } from "./modals/ExportProblemsDialog";
+import { ExportProblem } from "../exportFormats/shared/problems";
 
 export type { ExportTarget };
 
@@ -106,6 +108,9 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
     [],
   );
   const [previewOpen, setPreviewOpen] = useState<boolean>(false);
+  // The items that the format cannot write. The user must accept them to
+  // download the file.
+  const [problems, setProblems] = useState<ExportProblem[]>([]);
   const [pendingAction, setPendingAction] = useState<
     "download" | "open" | null
   >(null);
@@ -125,6 +130,7 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
     setValidationErrors([]);
     setPendingAction(null);
     setPreviewOpen(false);
+    setProblems([]);
   }, [open, initialChoiceId, initialFormatId]);
 
   // Loads the selected choice.
@@ -162,6 +168,19 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
     onClose();
   };
 
+  /**
+   * Downloads the file. If the format cannot write some items, the problems
+   * show first, and the user must accept them.
+   */
+  const checkThenDownload = async (exportTarget: ExportTarget) => {
+    const found = format.check?.(exportTarget) ?? [];
+    if (found.length > 0) {
+      setProblems(found);
+      return;
+    }
+    await download(exportTarget);
+  };
+
   /** Checks the mechanism, then downloads the file. */
   const handleDownload = async () => {
     if (!target) return;
@@ -180,7 +199,7 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
           return;
         }
       }
-      await download(target);
+      await checkThenDownload(target);
     } catch (e) {
       setExportError(errorMessage(e));
     } finally {
@@ -243,8 +262,16 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
     if (action === "open") {
       openInMusicBox(false);
     } else {
-      download(target).catch((e: unknown) => setExportError(errorMessage(e)));
+      checkThenDownload(target).catch((e: unknown) =>
+        setExportError(errorMessage(e)),
+      );
     }
+  };
+
+  const downloadAnyway = () => {
+    if (!target) return;
+    setProblems([]);
+    download(target).catch((e: unknown) => setExportError(errorMessage(e)));
   };
 
   return (
@@ -424,6 +451,16 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
           }}
           target={target}
           fileName={choice.fileName}
+        />
+      )}
+      {target && (
+        <ExportProblemsDialog
+          open={problems.length > 0}
+          onClose={() => setProblems([])}
+          formatLabel={format.label}
+          mechanismName={target.mechanism.name}
+          problems={problems}
+          onDownloadAnyway={downloadAnyway}
         />
       )}
       {target && (
