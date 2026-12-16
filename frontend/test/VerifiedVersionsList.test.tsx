@@ -145,6 +145,29 @@ describe("VerifiedVersionsList", () => {
     expect(onViewMock).toHaveBeenCalledWith(mockVerifiedVersion);
   });
 
+  it("opens the compare page with the version as A and its live mechanism as B", () => {
+    const original = window.location;
+    const assign = vi.fn();
+    window.location = { ...original, assign } as any;
+    try {
+      renderWithAuth(
+        <VerifiedVersionsList family={mockFamily} mechanism={mockMechanism} />,
+        "none",
+      );
+      fireEvent.click(screen.getByTestId("compare-verified-version"));
+      const url = new URL(assign.mock.calls[0][0], "http://x");
+      expect(url.pathname).toBe("/compare");
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        family: familyId,
+        a: mechanismId,
+        aVersion: familyVersionId,
+        b: mechanismId,
+      });
+    } finally {
+      window.location = original as any;
+    }
+  });
+
   it("opens the export dialog with the verified version selected", async () => {
     const getFamilyVersion = vi
       .spyOn(GetMethods, "getFamilyVersion")

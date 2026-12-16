@@ -242,6 +242,18 @@ export const VerifiedVersionsList: React.FC<VerifiedVersionsListProps> = ({
     );
   };
 
+  // Compares the verified version (A) with its live mechanism now (B).
+  const handleCompare = (v: VerifiedMechanismVersion) => {
+    const live = v.sourceMechanismId || mechanism.id;
+    const query = new URLSearchParams({
+      family: family.id,
+      a: v.mechanismId,
+      aVersion: v.familyVersionId,
+      b: live,
+    });
+    window.location.assign(`/compare?${query.toString()}`);
+  };
+
   const handleStartFromVersion = async (
     v: VerifiedMechanismVersion,
     target: StartFromTarget,
@@ -445,6 +457,16 @@ export const VerifiedVersionsList: React.FC<VerifiedVersionsListProps> = ({
                       onClick={() => handleView(v)}
                     >
                       View
+                    </Button>
+
+                    <Button
+                      variant="text"
+                      size="small"
+                      color="primary"
+                      data-testid="compare-verified-version"
+                      onClick={() => handleCompare(v)}
+                    >
+                      Compare
                     </Button>
 
                     <StartFromVersionMenu
