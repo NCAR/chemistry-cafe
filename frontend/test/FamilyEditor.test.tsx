@@ -558,6 +558,34 @@ describe("Family Editor Page", () => {
     await waitFor(() => {
       expect(screen.getByText("New Ox Mechanism Info")).toBeTruthy();
     });
+
+    // A new mechanism starts with the gas phase.
+    fireEvent.click(screen.getByRole("tab", { name: /Phases/ }));
+    expect(
+      await screen.findByRole("heading", { name: "New Ox Mechanism Phases" }),
+    ).toBeTruthy();
+    expect(
+      within(await screen.findByRole("grid")).getByText("gas"),
+    ).toBeTruthy();
+  });
+
+  it("Opens the mechanism that it makes from the selected reactions", async () => {
+    fireEvent.click(await screen.findByTestId("family-reactions-tab"));
+    const grid = await screen.findByRole("grid");
+    fireEvent.click(
+      within(grid).getByRole("checkbox", { name: "Select all rows" }),
+    );
+    fireEvent.click(screen.getByTestId("add-reactions-to-mechanism"));
+    fireEvent.click(screen.getByTestId("new-mechanism-from-reactions"));
+    fireEvent.change(document.getElementById("mechanism-name")!, {
+      target: { value: "From reactions" },
+    });
+    fireEvent.click(screen.getByTestId("create-new-mechanism-button"));
+
+    expect(await screen.findByText("From reactions Info")).toBeTruthy();
+    const opened = localStorage.getItem("selectedEditorMechanismId");
+    expect(opened).not.toBe("mech-1");
+    expect(opened).toBeTruthy();
   });
 
   it("Toggles family visibility with the Public switch and validates", async () => {

@@ -18,6 +18,7 @@ import {
   useGridApiRef,
 } from "@mui/x-data-grid";
 import {
+  Mechanism,
   Phase,
   Reaction,
   reactionAttributeOptions,
@@ -419,6 +420,11 @@ export type ReactionsTableProps = {
    * column with the group of each reaction.
    */
   reactionGroups?: Array<ReactionGroup>;
+  /**
+   * The mechanisms of the family. With them, the table shows a "Mechanisms"
+   * column with the number of mechanisms that have each reaction.
+   */
+  mechanisms?: Array<Mechanism>;
 };
 
 /**
@@ -438,6 +444,7 @@ export const ReactionsTable = ({
   issues,
   selectionActions,
   reactionGroups,
+  mechanisms,
 }: ReactionsTableProps) => {
   const { theme } = useCustomTheme();
   // The reaction types that the Type field selects. None means all types.
@@ -769,12 +776,32 @@ export const ReactionsTable = ({
           },
         ]
       : [];
+    // The number of mechanisms that have each reaction.
+    const mechanismCount = new Map<string, number>();
+    for (const mechanism of mechanisms ?? []) {
+      for (const id of mechanism.reactionIds) {
+        mechanismCount.set(id, (mechanismCount.get(id) ?? 0) + 1);
+      }
+    }
+    const mechanismColumn: Array<GridColDef<Reaction>> = mechanisms
+      ? [
+          {
+            field: "mechanismCount",
+            headerName: "Mechanisms",
+            type: "number",
+            width: 120,
+            sortable: true,
+            valueGetter: (_value, row) => mechanismCount.get(row.id) ?? 0,
+          },
+        ]
+      : [];
     return [
       ...typeColumns,
       ...(groupColumn as Array<GridColDef>),
+      ...(mechanismColumn as Array<GridColDef>),
       otherPropertiesColumn<Reaction>(),
     ];
-  }, [typeColumns, reactionGroups, theme]);
+  }, [typeColumns, reactionGroups, mechanisms, theme]);
 
   return (
     <>

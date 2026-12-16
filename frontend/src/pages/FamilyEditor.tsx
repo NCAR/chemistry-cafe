@@ -1478,6 +1478,14 @@ const FamilyEditor = () => {
                     readOnly={!canEdit}
                     canViewHistory={canViewHistory}
                     onError={setSnackbarError}
+                    onSuccess={setInPageSuccess}
+                    onOpenMechanism={(mechanismId) => {
+                      localStorage.setItem(
+                        "selectedEditorMechanismId",
+                        mechanismId,
+                      );
+                      setSelectedView({ type: "mechanism", mechanismId });
+                    }}
                   />
                 )}
                 {selectedView.type === "species" && (

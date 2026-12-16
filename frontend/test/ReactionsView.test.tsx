@@ -8,7 +8,11 @@ import {
   within,
 } from "@testing-library/react";
 import { ReactionsView } from "../src/components/familyEditor/ReactionsView";
-import { Family, Reaction } from "../src/types/chemistryModels";
+import {
+  Family,
+  Reaction,
+  VerifiedMechanismVersion,
+} from "../src/types/chemistryModels";
 import { AVOGADRO_CONSTANT } from "../src/helpers/constants";
 import { CustomThemeProvider } from "../src/components/CustomThemeContext";
 import { cFromEa, eaFromC } from "../src/helpers/activationEnergy";
@@ -378,5 +382,176 @@ describe("ReactionsView gas phase of many reactions", () => {
     const updated: Family = updateFamily.mock.calls[0][0];
     expect(updated.reactions).toEqual([]);
     expect(updated.mechanisms[0].reactionIds).toEqual([]);
+  });
+});
+
+describe("ReactionsView mechanisms", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  const gasPhaseId = "333-333-333-333-001" as const;
+  const withMechanism: Family = {
+    ...family,
+    species: [...family.species, species("111-111-111-111-003", "O3")],
+    phases: [
+      { id: gasPhaseId, name: "gas", description: null, speciesIds: [] },
+    ],
+    mechanisms: [
+      {
+        id: "444-444-444-444-001",
+        familyId: family.id,
+        name: "Ozone",
+        description: null,
+        speciesIds: ["111-111-111-111-003"],
+        reactionIds: ["222-222-222-222-002"],
+        phaseIds: [gasPhaseId],
+      },
+    ],
+  };
+
+  const renderWith = (
+    updateFamily = vi.fn(),
+    onOpenMechanism = vi.fn(),
+    onSuccess = vi.fn(),
+    shownFamily: Family = withMechanism,
+  ) => {
+    render(
+      <CustomThemeProvider>
+        <ReactionsView
+          family={shownFamily}
+          updateFamily={updateFamily}
+          onOpenMechanism={onOpenMechanism}
+          onSuccess={onSuccess}
+        />
+      </CustomThemeProvider>,
+    );
+    return { updateFamily, onOpenMechanism, onSuccess };
+  };
+
+  // The texts of the Mechanisms column, in the order of the rows.
+  const mechanismCounts = () =>
+    Array.from(
+      document.querySelectorAll(
+        '[role="gridcell"][data-field="mechanismCount"]',
+      ),
+    ).map((cell) => cell.textContent);
+
+  it("shows the number of mechanisms of each reaction", async () => {
+    renderWith();
+    await screen.findByRole("columnheader", { name: "Mechanisms" });
+    expect([...mechanismCounts()].sort()).toEqual(["0", "1"]);
+  });
+
+  it("changes the mechanisms of a reaction from the editor", async () => {
+    const { updateFamily } = renderWith();
+    await screen.findByRole("columnheader", { name: "Mechanisms" });
+    // The row of the reaction that is in Ozone.
+    const row = Array.from(
+      document.querySelectorAll(
+        '[role="gridcell"][data-field="mechanismCount"]',
+      ),
+    )
+      .find((cell) => cell.textContent === "1")!
+      .closest('[role="row"]') as HTMLElement;
+    fireEvent.click(within(row).getByRole("checkbox"));
+    fireEvent.click(screen.getByTestId("edit-reaction-button"));
+    fireEvent.click(screen.getByTestId("reaction-mechanisms-tab"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "In Ozone" }));
+    fireEvent.click(screen.getByTestId("save-reaction-changes"));
+
+    const updated: Family = updateFamily.mock.calls[0][0];
+    expect(updated.mechanisms[0].reactionIds).toEqual([]);
+  });
+
+  it("makes a mechanism from the selected reactions, with their species and phase", async () => {
+    const { updateFamily, onOpenMechanism } = renderWith();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows" }));
+    fireEvent.click(screen.getByTestId("add-reactions-to-mechanism"));
+    // The first item of the menu makes a new mechanism.
+    const items = screen.getAllByRole("menuitem");
+    expect(items[0]).toHaveTextContent("New mechanism…");
+    expect(items.map((item) => item.textContent)).toContain("Ozone");
+    fireEvent.click(screen.getByTestId("new-mechanism-from-reactions"));
+
+    fireEvent.change(screen.getByLabelText("Name *"), {
+      target: { value: "Both" },
+    });
+    fireEvent.click(screen.getByTestId("create-new-mechanism-button"));
+
+    const updated: Family = updateFamily.mock.calls[0][0];
+    const made = updated.mechanisms[0];
+    expect(made.name).toBe("Both");
+    expect([...made.reactionIds].sort()).toEqual([
+      "222-222-222-222-001",
+      "222-222-222-222-002",
+    ]);
+    expect(made.speciesIds).toEqual([
+      "111-111-111-111-001",
+      "111-111-111-111-002",
+    ]);
+    expect(made.phaseIds).toEqual([gasPhaseId]);
+    expect(onOpenMechanism).toHaveBeenCalledWith(made.id);
+  });
+
+  it("adds the selected reactions to a mechanism", () => {
+    const { updateFamily, onSuccess } = renderWith();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows" }));
+    fireEvent.click(screen.getByTestId("add-reactions-to-mechanism"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Ozone" }));
+
+    const updated: Family = updateFamily.mock.calls[0][0];
+    const mechanism = updated.mechanisms[0];
+    expect([...mechanism.reactionIds].sort()).toEqual([
+      "222-222-222-222-001",
+      "222-222-222-222-002",
+    ]);
+    expect(mechanism.speciesIds).toEqual([
+      "111-111-111-111-003",
+      "111-111-111-111-001",
+      "111-111-111-111-002",
+    ]);
+    expect(onSuccess).toHaveBeenCalledWith('Added 2 reactions to "Ozone".');
+  });
+
+  it("keeps the selection when the user cancels the new mechanism", () => {
+    const { updateFamily } = renderWith();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows" }));
+    fireEvent.click(screen.getByTestId("add-reactions-to-mechanism"));
+    fireEvent.click(screen.getByTestId("new-mechanism-from-reactions"));
+    fireEvent.click(screen.getByLabelText("Cancel Family Creation"));
+
+    expect(updateFamily).not.toHaveBeenCalled();
+    expect(screen.getByTestId("add-reactions-to-mechanism")).toBeEnabled();
+  });
+
+  it("counts the frozen copy of a verified version in the column, but leaves it out of the menu", async () => {
+    // In a verified version, the mechanism is the frozen copy.
+    const frozen: Family = {
+      ...withMechanism,
+      verifiedVersions: [
+        {
+          id: "555-555-555-555-001",
+          familyId: family.id,
+          familyVersionId: "666-666-666-666-001",
+          mechanismId: "444-444-444-444-001",
+          name: "Ozone",
+          verifiedDate: "2026-01-01T00:00:00Z",
+          verifierId: "777-777-777-777-001",
+          verifierUsername: "verifier",
+          isDeprecated: false,
+          isArchived: false,
+        } as VerifiedMechanismVersion,
+      ],
+    };
+    renderWith(vi.fn(), vi.fn(), vi.fn(), frozen);
+    await screen.findByRole("columnheader", { name: "Mechanisms" });
+    expect([...mechanismCounts()].sort()).toEqual(["0", "1"]);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all rows" }));
+    fireEvent.click(screen.getByTestId("add-reactions-to-mechanism"));
+    expect(
+      screen.getAllByRole("menuitem").map((item) => item.textContent),
+    ).toEqual(["New mechanism…"]);
   });
 });

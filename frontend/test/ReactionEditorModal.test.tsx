@@ -236,6 +236,7 @@ describe("ReactionEditorModal rate parameter units", () => {
       expect.objectContaining({ gasPhaseId }),
       [{ phaseId: gasPhaseId, speciesIds: [family.species[1].id] }],
       [],
+      [],
     );
   });
 
@@ -474,6 +475,7 @@ describe("ReactionEditorModal rate parameter units", () => {
         },
       ],
       [],
+      [],
     );
   });
 
@@ -671,5 +673,70 @@ describe("ReactionEditorModal rate parameter units", () => {
     expect(onUpdate.mock.calls[0][1]).toEqual([
       { phaseId: gasPhaseId, speciesIds: ["111-111-111-111-002"] },
     ]);
+  });
+
+  describe("mechanisms tab", () => {
+    const withMechanisms: Family = {
+      ...family,
+      mechanisms: [
+        {
+          id: "444-444-444-444-001",
+          familyId: family.id,
+          name: "Has it",
+          description: null,
+          speciesIds: [],
+          reactionIds: ["222-222-222-222-222"],
+          phaseIds: [],
+        },
+        {
+          id: "444-444-444-444-002",
+          familyId: family.id,
+          name: "Other",
+          description: null,
+          speciesIds: [],
+          reactionIds: [],
+          phaseIds: [],
+        },
+      ],
+    };
+
+    it("changes the mechanisms of the reaction on save", () => {
+      const onUpdate = renderEditor(
+        makeReaction("ARRHENIUS", { A: { value: 1 } }),
+        vi.fn(),
+        withMechanisms,
+      );
+      const tab = screen.getByTestId("reaction-mechanisms-tab");
+      expect(tab).toHaveTextContent("Mechanisms (1)");
+      fireEvent.click(tab);
+
+      const hasIt = screen.getByRole("checkbox", { name: "In Has it" });
+      const other = screen.getByRole("checkbox", { name: "In Other" });
+      expect(hasIt).toBeChecked();
+      expect(other).not.toBeChecked();
+      fireEvent.click(hasIt);
+      fireEvent.click(other);
+
+      fireEvent.click(screen.getByTestId("save-reaction-changes"));
+      expect(onUpdate.mock.calls[0][3]).toEqual(["444-444-444-444-002"]);
+    });
+
+    it("keeps the typed details when the user changes the tab", () => {
+      const onUpdate = renderEditor(
+        makeReaction("ARRHENIUS", { A: { value: 1 } }),
+        vi.fn(),
+        withMechanisms,
+      );
+      fireEvent.change(screen.getByLabelText("Name"), {
+        target: { value: "Renamed" },
+      });
+      fireEvent.click(screen.getByTestId("reaction-mechanisms-tab"));
+      fireEvent.click(screen.getByRole("tab", { name: "Details" }));
+      expect(screen.getByLabelText("Name")).toHaveValue("Renamed");
+
+      fireEvent.click(screen.getByTestId("save-reaction-changes"));
+      expect(onUpdate.mock.calls[0][0].name).toBe("Renamed");
+      expect(onUpdate.mock.calls[0][3]).toEqual(["444-444-444-444-001"]);
+    });
   });
 });
