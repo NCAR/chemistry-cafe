@@ -45,7 +45,10 @@ import { VerifyMechanismModal } from "../modals/VerifyMechanismModal";
 import { DeprecateMechanismModal } from "../modals/DeprecateMechanismModal";
 import { ConfirmActionModal } from "../modals/ConfirmActionModal";
 import { versionsOfMechanism } from "../../helpers/verifiedVersions";
-import { StartFromTarget, mechanismDraft } from "../../helpers/startFromVersion";
+import {
+  StartFromTarget,
+  mechanismDraft,
+} from "../../helpers/startFromVersion";
 import { StartFromVersionMenu } from "./StartFromVersionMenu";
 
 export type VerifiedVersionsListProps = {
