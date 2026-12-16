@@ -65,6 +65,7 @@ import {
   mergeMechanismIntoFamily,
 } from "../helpers/mechanismImport";
 import { takePendingImport } from "../helpers/pendingImport";
+import { defaultPhaseOf } from "../helpers/phaseDefaults";
 import {
   addVersionToFamily,
   duplicateMechanism,
@@ -627,9 +628,13 @@ const FamilyEditor = () => {
   // Mechanism management inside the family
   const handleCreateMechanism = (newMech: Mechanism) => {
     if (!family) return;
+    // A new mechanism starts with the gas phase.
+    const phase = defaultPhaseOf(family);
     const mechWithFamilyId: Mechanism = {
       ...newMech,
       familyId: family.id,
+      phaseIds:
+        newMech.phaseIds.length === 0 && phase ? [phase.id] : newMech.phaseIds,
     };
     updateFamily({
       ...family,

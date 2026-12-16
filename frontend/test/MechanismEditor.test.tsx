@@ -163,36 +163,14 @@ const findRow = async (text: string) =>
 // The modal that is open: a dialog, or a popover that asks to confirm.
 const openModal = () => document.querySelector<HTMLElement>(".MuiModal-root");
 
-// Removes a row from the mechanism: selects the row, presses the delete button
-// of the tab, and confirms in the modal that the button opens.
+// Selects the row with the text and clicks the remove button of the tab. The
+// rows go at once, with no confirm modal.
 const removeRow = async (text: string, deleteTestId: string) => {
   // The button is disabled until a row is selected.
   expect(await screen.findByTestId(deleteTestId)).toBeDisabled();
   fireEvent.click(within(await findRow(text)).getByRole("checkbox"));
   fireEvent.click(await screen.findByTestId(deleteTestId));
-  const modal = await waitFor(() => {
-    const found = openModal();
-    if (!found) throw new Error("The delete button did not open a modal.");
-    return found;
-  });
-  const confirm = Array.from(
-    modal.querySelectorAll<HTMLElement>(
-      'button, [role="button"], [role="menuitem"]',
-    ),
-  )
-    .filter(
-      (element) =>
-        !/cancel|close/i.test(
-          element.getAttribute("aria-label") ?? element.textContent ?? "",
-        ),
-    )
-    .pop();
-  if (!confirm) {
-    throw new Error(`The modal has no confirm button: ${modal.textContent}`);
-  }
-  fireEvent.click(confirm);
-  // The modal leaves with a transition.
-  await waitFor(() => expect(openModal()).toBeNull());
+  expect(openModal()).toBeNull();
 };
 
 // Opens the add dialog of a tab. Each item of the dialog has a check box. The
@@ -223,8 +201,8 @@ describe("MechanismEditor info tab", () => {
 
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
       "Info",
-      "Species",
       "Reactions",
+      "Species",
       "Phases",
     ]);
     expect(
@@ -353,13 +331,12 @@ describe("MechanismEditor species tab", () => {
     await waitFor(() => expect(screen.queryByText("OH")).toBeNull());
     expect(screen.getByText("NO2")).toBeTruthy();
     fireEvent.click(applyButton());
-    // The reactions and the phases that use OH go with it. Both reactions and
-    // the phase of the mechanism use OH.
+    // The reactions that use OH go with it. Both reactions use OH. The phase
+    // stays, although it has OH.
     expect(updateMechanism).toHaveBeenCalledWith({
       ...mechanism,
       speciesIds: [NO2_ID],
       reactionIds: [],
-      phaseIds: [],
     });
   });
 
@@ -463,11 +440,64 @@ describe("MechanismEditor reactions tab", () => {
 
     expect(await screen.findByText("Third reaction")).toBeTruthy();
     fireEvent.click(applyButton());
-    // The new reactions are first.
+    // The new reactions are first. The reaction brings its species.
     expect(updateMechanism).toHaveBeenCalledWith({
       ...mechanism,
       reactionIds: [THIRD_ID, TROE_ID, ARRHENIUS_ID],
+      speciesIds: [OH_ID, NO2_ID, HNO3_ID],
     });
+  });
+
+  it("adds the phase of a new reaction", async () => {
+    const withPhase: Family = {
+      ...family,
+      reactions: family.reactions.map((r) =>
+        r.id === THIRD_ID ? { ...r, gasPhaseId: AEROSOL_ID } : r,
+      ),
+    };
+    const { updateMechanism } = renderEditor(mechanism, withPhase);
+    openTab("Reactions");
+
+    const dialog = openAddDialog("Add Reaction", "Add Reactions");
+    fireEvent.click(within(dialog).getAllByRole("checkbox")[0]);
+    fireEvent.click(addButtonOf(dialog));
+    fireEvent.click(applyButton());
+
+    expect(updateMechanism.mock.calls[0][0].phaseIds).toEqual([
+      GAS_ID,
+      AEROSOL_ID,
+    ]);
+  });
+
+  it("removes the species that no other reaction uses, with no question", async () => {
+    const mechanismWithThird: Mechanism = {
+      ...mechanism,
+      speciesIds: [OH_ID, NO2_ID, HNO3_ID, O3_ID],
+      reactionIds: [TROE_ID, ARRHENIUS_ID, THIRD_ID],
+    };
+    const { updateMechanism } = renderEditor(mechanismWithThird);
+    openTab("Reactions");
+
+    await removeRow("Third reaction", "remove-reactions-button");
+    fireEvent.click(applyButton());
+
+    // O3 is an extra species that no reaction uses, so it stays.
+    expect(updateMechanism).toHaveBeenCalledWith({
+      ...mechanismWithThird,
+      reactionIds: [TROE_ID, ARRHENIUS_ID],
+      speciesIds: [OH_ID, NO2_ID, O3_ID],
+    });
+  });
+});
+
+describe("MechanismEditor with one phase", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("shows the Phases tab", () => {
+    renderEditor(mechanism, { ...family, phases: [family.phases[0]] });
+    expect(screen.getByRole("tab", { name: /Phases/ })).toBeTruthy();
   });
 });
 
@@ -625,8 +655,8 @@ const tabCases: Array<TabCase> = [
     listedAfterRemove: 3,
     pickIndex: 0,
     picked: HNO3_ID,
-    // Removing OH also removes the reactions and the phase that use it.
-    alsoRemoved: { reactionIds: [], phaseIds: [] },
+    // Removing OH also removes the reactions that use it. The phase stays.
+    alsoRemoved: { reactionIds: [], phaseIds: [GAS_ID] },
   },
   {
     tab: "Reactions",
@@ -713,7 +743,9 @@ describe.each(tabCases)("MechanismEditor $tab tab edge cases", (c) => {
     fireEvent.click(addButtonOf(dialog));
     fireEvent.click(applyButton());
 
-    expect(updateMechanism).toHaveBeenCalledWith(withIds([c.allIds[0]]));
+    expect(updateMechanism).toHaveBeenCalledWith(
+      expect.objectContaining({ [c.key]: [c.allIds[0]] }),
+    );
   });
 
   it("tells that no item is left when the mechanism has all of them", () => {
@@ -770,7 +802,9 @@ describe.each(tabCases)("MechanismEditor $tab tab edge cases", (c) => {
     fireEvent.click(applyButton());
 
     // The items are in the order of the dialog.
-    expect(updateMechanism).toHaveBeenCalledWith(withIds(c.allIds));
+    expect(updateMechanism).toHaveBeenCalledWith(
+      expect.objectContaining({ [c.key]: c.allIds }),
+    );
   });
 
   it("chooses only the items that the search leaves", () => {
@@ -792,7 +826,9 @@ describe.each(tabCases)("MechanismEditor $tab tab edge cases", (c) => {
     fireEvent.click(addButtonOf(dialog));
     fireEvent.click(applyButton());
 
-    expect(updateMechanism).toHaveBeenCalledWith(withIds([c.matchedId]));
+    expect(updateMechanism).toHaveBeenCalledWith(
+      expect.objectContaining({ [c.key]: [c.matchedId] }),
+    );
   });
 
   it("tells when no item matches the search", () => {
@@ -821,10 +857,14 @@ describe.each(tabCases)("MechanismEditor $tab tab edge cases", (c) => {
     fireEvent.click(applyButton());
 
     expect(updateMechanism).toHaveBeenCalledTimes(1);
-    expect(updateMechanism).toHaveBeenCalledWith({
-      ...withIds([c.picked, ...c.afterRemove]),
-      ...c.alsoRemoved,
-    });
+    // A reaction also changes the species, so only the IDs of the tab and
+    // the items that the removal also removes are compared.
+    expect(updateMechanism).toHaveBeenCalledWith(
+      expect.objectContaining({
+        [c.key]: [c.picked, ...c.afterRemove],
+        ...c.alsoRemoved,
+      }),
+    );
   });
 });
 
