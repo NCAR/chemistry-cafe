@@ -3,11 +3,6 @@ import {
   Autocomplete,
   Box,
   Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
   IconButton,
   InputAdornment,
   MenuItem,
@@ -17,7 +12,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import React, { useLayoutEffect, useState } from "react";
+import React, { useLayoutEffect, useMemo, useState } from "react";
 import {
   Family,
   Product,
@@ -68,6 +63,12 @@ import {
   RateConstantFormula,
   reactionTypeDocs,
 } from "../familyEditor/ReactionTypeInfo";
+import {
+  defaultPhaseOf,
+  newSpeciesNamed,
+  replaceSpeciesName,
+  unknownSpeciesOf,
+} from "../../helpers/phaseDefaults";
 
 // Hides the up and down arrows of a number field.
 const numberFieldSx = {
@@ -255,9 +256,15 @@ const SingleSpeciesSelect = ({
 type ReactionEditorModalProps = {
   open: boolean;
   onClose: () => void;
+  /**
+   * Saves the reaction. The phase additions put the species of the reaction
+   * in its phase. The new species are the species that the user made from
+   * the equation and that the reaction uses.
+   */
   onUpdate: (
     reaction: Reaction,
     phaseSpeciesAdditions: Array<PhaseSpeciesAddition>,
+    newSpecies: Array<Species>,
   ) => void;
   reaction?: Reaction;
   family: Family;
@@ -284,29 +291,23 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
   const { preferences } = useUserPreferences();
   const { activationParameter } = preferences;
   const rateUnits = rateUnitsFor(preferences.rateUnits, modifiedReaction?.type);
-  const [phaseSpeciesAdditions, setPhaseSpeciesAdditions] = useState<
-    Array<PhaseSpeciesAddition>
-  >([]);
-  const selectedPhase = family.phases
-    .filter((phase) => phase.id === modifiedReaction?.gasPhaseId)
-    .map((phase) => ({
-      ...phase,
-      speciesIds: [
-        ...new Set([
-          ...phase.speciesIds,
-          ...phaseSpeciesAdditions
-            .filter((addition) => addition.phaseId === phase.id)
-            .flatMap((addition) => addition.speciesIds),
-        ]),
-      ],
-    }))[0];
-  const availableSpecies = selectedPhase
-    ? family.species.filter((species) =>
-        selectedPhase.speciesIds.includes(species.id),
-      )
-    : family.phases.length === 0
-      ? family.species
-      : [];
+  // The species that the user made from unknown names in the equation. They
+  // go into the family only when the reaction is saved.
+  const [createdSpecies, setCreatedSpecies] = useState<Array<Species>>([]);
+  const editorSpecies = useMemo(
+    () => [...family.species, ...createdSpecies],
+    [family.species, createdSpecies],
+  );
+  const editorFamily = useMemo(
+    () => ({ ...family, species: editorSpecies }),
+    [family, editorSpecies],
+  );
+  const selectedPhase = family.phases.find(
+    (phase) => phase.id === modifiedReaction?.gasPhaseId,
+  );
+  // Each species of the family is a choice. A species that is not in the
+  // phase of the reaction goes into it when the reaction is saved.
+  const availableSpecies = editorSpecies;
 
   // The text of the equation field while the user changes it, or null when
   // the field shows the reactants and products of the rows.
@@ -316,10 +317,6 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
 
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [showAlert, setShowAlert] = useState<boolean>(false);
-  const [pendingPhaseChange, setPendingPhaseChange] = useState<{
-    phaseId: UUID;
-    missingSpeciesIds: Array<UUID>;
-  } | null>(null);
 
   const changeReactionProperties = (properties: Partial<Reaction>) => {
     setModifiedReaction({
@@ -350,53 +347,17 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
     setShowAlert(false);
   };
 
-  const changeReactionPhase = (phaseId: UUID) => {
-    changeReactionProperties({ gasPhaseId: phaseId });
-    setEquationDraft(null);
-    setEquationErrors([]);
-    setSpeciesVersion((version) => version + 1);
-  };
-
-  const confirmPhaseChange = () => {
-    if (!pendingPhaseChange) {
-      return;
-    }
-
-    setPhaseSpeciesAdditions((additions) => {
-      const existing = additions.find(
-        (addition) => addition.phaseId === pendingPhaseChange.phaseId,
-      );
-      if (!existing) {
-        return [
-          {
-            phaseId: pendingPhaseChange.phaseId,
-            speciesIds: pendingPhaseChange.missingSpeciesIds,
-          },
-        ];
-      }
-
-      return [
-        {
-          ...existing,
-          speciesIds: [
-            ...new Set([
-              ...existing.speciesIds,
-              ...pendingPhaseChange.missingSpeciesIds,
-            ]),
-          ],
-        },
-      ];
-    });
-    changeReactionPhase(pendingPhaseChange.phaseId);
-    setPendingPhaseChange(null);
-  };
-
   useLayoutEffect(() => {
-    setModifiedReaction(reaction);
+    // A new reaction is in the gas phase.
+    const phase = defaultPhaseOf(family);
+    setModifiedReaction(
+      reaction && !reaction.gasPhaseId && phase
+        ? { ...reaction, gasPhaseId: phase.id }
+        : reaction,
+    );
     setEquationDraft(null);
     setEquationErrors([]);
-    setPendingPhaseChange(null);
-    setPhaseSpeciesAdditions([]);
+    setCreatedSpecies([]);
     const attributes = getReactionAttributes(reaction?.type);
     setDefaultAttributes(attributes);
     const configuration = getReactionConfiguration(reaction?.type);
@@ -486,14 +447,17 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
    * than one product branch separates the products of each branch with "|".
    * It also checks the number of species that the reaction type allows.
    */
-  const readEquation = (text: string) => {
+  const readEquation = (
+    text: string,
+    speciesChoices: Array<Species> = availableSpecies,
+  ) => {
     let errors: Array<string>;
     let newReactants: Array<Reactant>;
     let newProducts: Array<Product>;
     if (productBranches.length > 0) {
       const parsed = parseBranchedEquation(
         text,
-        availableSpecies,
+        speciesChoices,
         productBranches,
       );
       errors = [...parsed.errors];
@@ -504,7 +468,7 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
       const seen = new Set<string>();
       for (const product of newProducts) {
         if (seen.has(product.speciesId)) {
-          const name = family.species.find(
+          const name = speciesChoices.find(
             (s) => s.id === product.speciesId,
           )?.name;
           errors.push(`${name} can be in only one product branch`);
@@ -512,7 +476,7 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
         seen.add(product.speciesId);
       }
     } else {
-      const parsed = parseEquation(text, availableSpecies);
+      const parsed = parseEquation(text, speciesChoices);
       errors = [...parsed.errors];
       newReactants = parsed.reactants;
       newProducts = parsed.products.map(withDefaultBranch);
@@ -544,25 +508,10 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
     }
     checkCount(currentConfiguration.productCount, newProducts, "product");
 
-    const phaseErrors = errors.map((error) => {
-      const match = /^Unknown species: (.*?)(?: \(did you mean .*\?\))?$/.exec(
-        error,
-      );
-      if (!selectedPhase || !match) {
-        return error;
-      }
-      const knownSpecies = family.species.find(
-        (species) => species.name.toLowerCase() === match[1].toLowerCase(),
-      );
-      return knownSpecies
-        ? `Species ${knownSpecies.name} is not in the selected gas phase`
-        : error;
-    });
-
     return {
       reactants: newReactants,
       products: newProducts,
-      errors: phaseErrors,
+      errors,
     };
   };
 
@@ -572,7 +521,15 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
     if (equationDraft === null) {
       return;
     }
-    const result = readEquation(equationDraft);
+    applyEquation(equationDraft);
+  };
+
+  // Applies an equation to the rows. With errors, the field keeps the text.
+  const applyEquation = (
+    text: string,
+    speciesChoices: Array<Species> = availableSpecies,
+  ) => {
+    const result = readEquation(text, speciesChoices);
     setEquationErrors(result.errors);
     if (result.errors.length > 0) {
       return;
@@ -591,6 +548,25 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
     }
     setEquationDraft(null);
     setSpeciesVersion((version) => version + 1);
+  };
+
+  // The unknown species names of the equation, with a button for each.
+  const unknownSpecies = unknownSpeciesOf(equationErrors);
+
+  // Makes a species for an unknown name, and applies the equation again.
+  const createSpeciesFromEquation = (name: string) => {
+    const species = newSpeciesNamed(name);
+    const choices = [...availableSpecies, species];
+    setCreatedSpecies((created) => [...created, species]);
+    if (equationDraft !== null) applyEquation(equationDraft, choices);
+  };
+
+  // Uses the suggested species for an unknown name, and applies the equation.
+  const applySuggestedSpecies = (name: string, suggestion: string) => {
+    if (equationDraft === null) return;
+    const text = replaceSpeciesName(equationDraft, name, suggestion);
+    setEquationDraft(text);
+    applyEquation(text);
   };
 
   const handleUpdateReaction = () => {
@@ -670,18 +646,16 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
         ? [reactionToSave.gasPhaseSpeciesId]
         : []),
     ];
-    if (
-      selectedPhase &&
-      reactionSpeciesIds.some(
-        (speciesId) => !selectedPhase.speciesIds.includes(speciesId),
-      )
-    ) {
-      setErrorMessage(
-        "All reactants and products must belong to the selected gas phase",
-      );
-      setShowAlert(true);
-      return;
-    }
+    // The species of the reaction go into its phase.
+    const missing = selectedPhase
+      ? [...new Set(reactionSpeciesIds)].filter(
+          (speciesId) => !selectedPhase.speciesIds.includes(speciesId),
+        )
+      : [];
+    const additions: Array<PhaseSpeciesAddition> =
+      selectedPhase && missing.length > 0
+        ? [{ phaseId: selectedPhase.id, speciesIds: missing }]
+        : [];
 
     if (
       currentConfiguration.hasGasPhaseSpecies &&
@@ -692,7 +666,12 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
       return;
     }
 
-    onUpdate(reactionToSave, phaseSpeciesAdditions);
+    const used = new Set<string>(reactionSpeciesIds);
+    onUpdate(
+      reactionToSave,
+      additions,
+      createdSpecies.filter((species) => used.has(species.id)),
+    );
     onClose();
   };
 
@@ -774,10 +753,10 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
       ? formatBranchedEquation(
           equationReactants,
           products,
-          family.species,
+          editorSpecies,
           productBranches,
         )
-      : formatEquation(equationReactants, products, family.species);
+      : formatEquation(equationReactants, products, editorSpecies);
 
   // Gives the field of one reaction parameter. A parameter with a
   // concentration unit shows its value in the display units of the user. The
@@ -1019,67 +998,36 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
             }}
           />
           {/* The field shows also when the family has no phases, so that the
-              user can see that the reaction needs one. */}
-          <TextField
-            select
-            size="small"
-            fullWidth
-            data-testid="reaction-gas-phase-select"
-            required
-            disabled={family.phases.length === 0}
-            label="Gas Phase"
-            value={modifiedReaction?.gasPhaseId ?? ""}
-            helperText={
-              family.phases.length === 0
-                ? "This family has no phases. Add a phase in the Phases section first."
-                : "Reactants and products must belong to this gas phase."
-            }
-            onChange={(event) => {
-              const phaseId = event.target.value as UUID;
-              const phase = family.phases.find(
-                (option) => option.id === phaseId,
-              );
-              if (!phase) {
-                return;
+              user can see that the reaction needs one. With one phase, the
+              reaction is in that phase and the field does not show. */}
+          {family.phases.length !== 1 && (
+            <TextField
+              select
+              size="small"
+              fullWidth
+              data-testid="reaction-gas-phase-select"
+              required
+              disabled={family.phases.length === 0}
+              label="Gas Phase"
+              value={modifiedReaction?.gasPhaseId ?? ""}
+              helperText={
+                family.phases.length === 0
+                  ? "This family has no phases. Add a phase in the Phases section first."
+                  : "The reaction puts its species in this phase."
               }
-              const targetSpecies = new Set([
-                ...phase.speciesIds,
-                ...phaseSpeciesAdditions
-                  .filter((addition) => addition.phaseId === phase.id)
-                  .flatMap((addition) => addition.speciesIds),
-              ]);
-              const reactionSpecies = new Set([
-                ...(modifiedReaction?.reactants ?? []).map(
-                  (entry) => entry.speciesId,
-                ),
-                ...(modifiedReaction?.products ?? []).map(
-                  (entry) => entry.speciesId,
-                ),
-                ...(modifiedReaction?.gasPhaseSpeciesId
-                  ? [modifiedReaction.gasPhaseSpeciesId]
-                  : []),
-              ]);
-              const missingSpeciesIds = [...reactionSpecies].filter(
-                (speciesId) => !targetSpecies.has(speciesId),
-              );
-
-              if (missingSpeciesIds.length > 0) {
-                setPendingPhaseChange({ phaseId, missingSpeciesIds });
-                return;
+              onChange={(event) =>
+                changeReactionProperties({
+                  gasPhaseId: event.target.value as UUID,
+                })
               }
-
-              setPhaseSpeciesAdditions((additions) =>
-                additions.filter((addition) => addition.phaseId === phaseId),
-              );
-              changeReactionPhase(phaseId);
-            }}
-          >
-            {family.phases.map((phase) => (
-              <MenuItem key={phase.id} value={phase.id}>
-                {phase.name || "<No Name>"}
-              </MenuItem>
-            ))}
-          </TextField>
+            >
+              {family.phases.map((phase) => (
+                <MenuItem key={phase.id} value={phase.id}>
+                  {phase.name || "<No Name>"}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
           <TextField
             select
             size="small"
@@ -1115,7 +1063,7 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
                   label="Gas Phase Species"
                   speciesId={modifiedReaction?.gasPhaseSpeciesId}
                   species={availableSpecies}
-                  allSpecies={family.species}
+                  allSpecies={editorSpecies}
                   onChange={(speciesId) => {
                     changeReactionProperties({
                       gasPhaseSpeciesId: speciesId,
@@ -1160,6 +1108,46 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
               }}
             />
           )}
+          {hasSpecies && unknownSpecies.length > 0 && (
+            <Box
+              data-testid="unknown-species"
+              sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}
+            >
+              {unknownSpecies.map(({ name, suggestion }) => (
+                <Box
+                  key={name}
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    columnGap: 1,
+                  }}
+                >
+                  <Typography color="textSecondary" variant="body2">
+                    The family has no species &quot;{name}&quot;.
+                  </Typography>
+                  {suggestion && (
+                    <Button
+                      size="small"
+                      // The blur of the equation field must not run first.
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => applySuggestedSpecies(name, suggestion)}
+                    >
+                      Use &quot;{suggestion}&quot;
+                    </Button>
+                  )}
+                  <Button
+                    size="small"
+                    startIcon={<AddIcon />}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => createSpeciesFromEquation(name)}
+                  >
+                    Create species &quot;{name}&quot;
+                  </Button>
+                </Box>
+              ))}
+            </Box>
+          )}
           {hasSpecies && (
             <Box
               sx={{
@@ -1176,7 +1164,7 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
                 <SpeciesRows
                   key={key}
                   {...list}
-                  family={family}
+                  family={editorFamily}
                   availableSpecies={availableSpecies}
                   version={speciesVersion}
                 />
@@ -1251,97 +1239,6 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
           </Box>
         </Box>
       </Modal>
-      <Dialog
-        open={pendingPhaseChange !== null}
-        onClose={() => setPendingPhaseChange(null)}
-        aria-labelledby="phase-change-dialog-title"
-      >
-        <DialogTitle id="phase-change-dialog-title">
-          Add reaction species to phase?
-        </DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            {pendingPhaseChange &&
-              (() => {
-                const targetPhase = family.phases.find(
-                  (p) => p.id === pendingPhaseChange.phaseId,
-                );
-                const targetPhaseName = targetPhase?.name || "<No Name>";
-                const missingSpecies = pendingPhaseChange.missingSpeciesIds
-                  .map(
-                    (speciesId) =>
-                      family.species.find((species) => species.id === speciesId)
-                        ?.name ?? "<No Name>",
-                  )
-                  .join(", ");
-                const countText =
-                  pendingPhaseChange.missingSpeciesIds.length === 1
-                    ? "this species"
-                    : "these species";
-                return `The selected gas phase "${targetPhaseName}" does not contain ${missingSpecies}. Add ${countText} to "${targetPhaseName}" to change the reaction phase?`;
-              })()}
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button
-            onClick={() => setPendingPhaseChange(null)}
-            data-testid="cancel-phase-change"
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={() => {
-              if (pendingPhaseChange) {
-                const targetPhase = family.phases.find(
-                  (p) => p.id === pendingPhaseChange.phaseId,
-                );
-                const targetSpecies = new Set([
-                  ...(targetPhase?.speciesIds ?? []),
-                  ...phaseSpeciesAdditions
-                    .filter((addition) => addition.phaseId === targetPhase?.id)
-                    .flatMap((addition) => addition.speciesIds),
-                ]);
-
-                const nextProperties: Partial<Reaction> = {
-                  gasPhaseId: pendingPhaseChange.phaseId,
-                };
-                if (
-                  modifiedReaction?.gasPhaseSpeciesId &&
-                  !targetSpecies.has(modifiedReaction.gasPhaseSpeciesId)
-                ) {
-                  nextProperties.gasPhaseSpeciesId = undefined;
-                }
-                if (modifiedReaction?.reactants) {
-                  nextProperties.reactants = modifiedReaction.reactants.filter(
-                    (entry) => targetSpecies.has(entry.speciesId),
-                  );
-                }
-                if (modifiedReaction?.products) {
-                  nextProperties.products = modifiedReaction.products.filter(
-                    (entry) => targetSpecies.has(entry.speciesId),
-                  );
-                }
-                changeReactionProperties(nextProperties);
-                setEquationDraft(null);
-                setEquationErrors([]);
-                setSpeciesVersion((v) => v + 1);
-                setPendingPhaseChange(null);
-              }
-            }}
-            color="warning"
-            data-testid="switch-anyways-gas-phase"
-          >
-            Switch Anyways
-          </Button>
-          <Button
-            onClick={confirmPhaseChange}
-            variant="contained"
-            data-testid="add-reaction-species-to-phase"
-          >
-            Add species and change phase
-          </Button>
-        </DialogActions>
-      </Dialog>
       <Snackbar
         open={showAlert}
         autoHideDuration={5000}
