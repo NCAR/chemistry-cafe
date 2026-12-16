@@ -24,6 +24,7 @@ import {
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import DeleteIcon from "@mui/icons-material/Delete";
+import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 import { bySpeciesName } from "./SelectSpeciesButton";
 import { SpeciesTable } from "./familyEditor/SpeciesTable";
 import { ReactionsTable } from "./familyEditor/ReactionsTable";
@@ -318,6 +319,26 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
             choices={familyMechanismChoices(family, modifiedMechanism)}
             initialChoiceId={modifiedMechanism.id}
           />
+          <Button
+            size="small"
+            variant="outlined"
+            startIcon={<CompareArrowsIcon />}
+            data-testid="compare-mechanism-button"
+            onClick={() => {
+              // A frozen mechanism of a verified version opens as that version.
+              const version = family.verifiedVersions?.find(
+                (v) => v.mechanismId === mechanism.id,
+              );
+              const query = new URLSearchParams({
+                family: family.id,
+                a: mechanism.id,
+                ...(version ? { aVersion: version.familyVersionId } : {}),
+              });
+              window.location.assign(`/compare?${query.toString()}`);
+            }}
+          >
+            Compare
+          </Button>
           {onCopyMechanism && (
             <StartFromVersionMenu
               label="Copy mechanism"

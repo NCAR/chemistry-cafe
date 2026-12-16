@@ -317,6 +317,30 @@ describe("MechanismEditor info tab", () => {
   });
 });
 
+describe("MechanismEditor compare button", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("opens the compare page with this mechanism as A", () => {
+    const original = window.location;
+    const assign = vi.fn();
+    window.location = { ...original, assign } as any;
+    try {
+      renderEditor();
+      fireEvent.click(screen.getByTestId("compare-mechanism-button"));
+      const url = new URL(assign.mock.calls[0][0], "http://x");
+      expect(url.pathname).toBe("/compare");
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        family: FAMILY_ID,
+        a: mechanism.id,
+      });
+    } finally {
+      window.location = original as any;
+    }
+  });
+});
+
 describe("MechanismEditor species tab", () => {
   afterEach(() => {
     cleanup();

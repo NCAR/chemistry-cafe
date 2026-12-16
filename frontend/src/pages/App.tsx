@@ -7,6 +7,7 @@ import Register from "./Register.tsx";
 import About from "./About.tsx";
 import UserManagement from "./UserManagement.tsx";
 import ArchivedVersions from "./ArchivedVersions.tsx";
+import CompareMechanisms from "./CompareMechanisms.tsx";
 import NoAccess from "./Unauthorized.tsx";
 import { AuthProvider } from "../components/AuthContext";
 import ProtectedRoute from "../components/ProtectedRoute";
@@ -33,6 +34,7 @@ function App() {
                   element={<Navigate to="/" replace />}
                 />
                 <Route path="/editor" element={<FamilyEditor />} />
+                <Route path="/compare" element={<CompareMechanisms />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="/about" element={<About />} />
                 <Route path="/unauthorized" element={<NoAccess />} />
