@@ -10,6 +10,7 @@ import {
   Species,
 } from "../types/chemistryModels";
 import { generateID } from "./localFamilies";
+import { defaultPhaseOf } from "./phaseDefaults";
 import {
   fromDisplayValue,
   genericRateUnitExponent,
@@ -417,13 +418,16 @@ export function parseReactionCsv(
       }
     }
 
-    // The gas phase gets the species of the reaction.
+    // The gas phase gets the species of the reaction. A row with no phase
+    // goes into the default phase of the family.
     const gasPhaseSpecies = base.gasPhaseSpecies?.trim()
       ? speciesFor(base.gasPhaseSpecies.trim())
       : undefined;
     let gasPhaseId: Phase["id"] | undefined;
-    if (base.gasPhase?.trim()) {
-      const phase = phaseFor(base.gasPhase.trim());
+    const phase = base.gasPhase?.trim()
+      ? phaseFor(base.gasPhase.trim())
+      : defaultPhaseOf({ phases });
+    if (phase) {
       const ids = new Set(phase.speciesIds);
       [...reactants, ...products].forEach((r) => ids.add(r.speciesId));
       if (gasPhaseSpecies) ids.add(gasPhaseSpecies.id);

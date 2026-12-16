@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Box, Tooltip, Typography } from "@mui/material";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
-import { Reaction } from "../../types/chemistryModels";
+import { Reaction, Species } from "../../types/chemistryModels";
 import {
   ReactionEditorModal,
   type PhaseSpeciesAddition,
@@ -64,6 +64,7 @@ export const ReactionsView = ({
   const updateReaction = (
     reaction: Reaction,
     phaseSpeciesAdditions: Array<PhaseSpeciesAddition> = [],
+    newSpecies: Array<Species> = [],
   ) => {
     const reactionList = [...family.reactions];
     const existingIndex = reactionList.findIndex(
@@ -78,6 +79,8 @@ export const ReactionsView = ({
 
     updateFamily({
       ...family,
+      // The species that the user made in the reaction editor.
+      species: [...newSpecies, ...family.species],
       reactions: reactionList,
       phases: family.phases.map((phase) =>
         phaseSpeciesAdditions.some((addition) => addition.phaseId === phase.id)

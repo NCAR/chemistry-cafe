@@ -184,7 +184,7 @@ describe("ReactionEditorModal rate parameter units", () => {
     ]);
   });
 
-  it("requires a gas phase and rejects species outside that phase", () => {
+  it("puts a new reaction in the gas phase and adds species from outside the phase on save", () => {
     const gasPhaseId = "333-333-333-333-001";
     const aerosolPhaseId = "333-333-333-333-002";
     const familyWithPhases: Family = {
@@ -214,37 +214,171 @@ describe("ReactionEditorModal rate parameter units", () => {
       familyWithPhases,
     );
 
+    // The reaction is in the gas phase, and each species is a choice.
+    expect(
+      screen
+        .getByTestId("reaction-gas-phase-select")
+        .querySelector(".MuiSelect-select"),
+    ).toHaveTextContent("Gas");
+    fireEvent.click(screen.getByLabelText("select-reaction-species"));
+    expect(screen.getByRole("option", { name: "OH" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "NO2" })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    });
+
+    const equation = screen.getByLabelText("Equation") as HTMLInputElement;
+    fireEvent.change(equation, { target: { value: "OH -> NO2" } });
+    fireEvent.keyDown(equation, { key: "Enter" });
+    fireEvent.click(screen.getByTestId("save-reaction-changes"));
+
+    expect(onUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ gasPhaseId }),
+      [{ phaseId: gasPhaseId, speciesIds: [family.species[1].id] }],
+      [],
+    );
+  });
+
+  it("requires a gas phase when the family has no gas phase", () => {
+    const familyWithPhases: Family = {
+      ...family,
+      phases: [
+        {
+          id: "333-333-333-333-001",
+          name: "Aqueous",
+          description: null,
+          speciesIds: [],
+        },
+        {
+          id: "333-333-333-333-002",
+          name: "Organic",
+          description: null,
+          speciesIds: [],
+        },
+      ],
+    };
+    const onUpdate = renderEditor(
+      { ...makeReaction("ARRHENIUS", { A: { value: 1 } }), reactants: [] },
+      vi.fn(),
+      familyWithPhases,
+    );
+
     fireEvent.click(screen.getByTestId("save-reaction-changes"));
     expect(
       screen.getByText("Select a gas phase for this reaction"),
     ).toBeTruthy();
     expect(onUpdate).not.toHaveBeenCalled();
+  });
 
-    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Gas Phase" }));
-    fireEvent.click(screen.getByRole("option", { name: "Gas" }));
-    fireEvent.click(screen.getByLabelText("select-reaction-species"));
-    expect(screen.getByRole("option", { name: "OH" })).toBeTruthy();
-    expect(screen.queryByRole("option", { name: "NO2" })).toBeNull();
-    fireEvent.click(screen.getByRole("option", { name: "OH" }));
+  it("does not show the phase field when the family has one phase", () => {
+    const onUpdate = renderEditor(
+      makeReaction("ARRHENIUS", { A: { value: 1 } }),
+      vi.fn(),
+      {
+        ...family,
+        phases: [
+          {
+            id: "333-333-333-333-001",
+            name: "gas",
+            description: null,
+            speciesIds: [],
+          },
+        ],
+      },
+    );
 
-    const equation = screen.getByLabelText("Equation") as HTMLInputElement;
-    fireEvent.change(equation, { target: { value: "OH -> NO2" } });
-    fireEvent.keyDown(equation, { key: "Enter" });
-    expect(
-      screen.getByText("Species NO2 is not in the selected gas phase"),
-    ).toBeTruthy();
+    expect(screen.queryByTestId("reaction-gas-phase-select")).toBeNull();
     fireEvent.click(screen.getByTestId("save-reaction-changes"));
-    expect(onUpdate).not.toHaveBeenCalled();
-
-    fireEvent.change(equation, { target: { value: "OH ->" } });
-    fireEvent.click(screen.getByTestId("save-reaction-changes"));
-    expect(onUpdate.mock.calls[0][0].gasPhaseId).toBe(gasPhaseId);
-    expect(onUpdate.mock.calls[0][0].reactants).toEqual([
-      { speciesId: family.species[0].id, coefficient: 1 },
+    expect(onUpdate.mock.calls[0][0].gasPhaseId).toBe("333-333-333-333-001");
+    expect(onUpdate.mock.calls[0][1]).toEqual([
+      {
+        phaseId: "333-333-333-333-001",
+        speciesIds: family.species.map((species) => species.id),
+      },
     ]);
   });
 
-  it("asks before adding missing reaction species to a newly selected phase", () => {
+  it("creates a species for an unknown name in the equation", () => {
+    const onUpdate = renderEditor(
+      { ...makeReaction("ARRHENIUS", { A: { value: 1 } }), reactants: [] },
+      vi.fn(),
+      {
+        ...family,
+        phases: [
+          {
+            id: "333-333-333-333-001",
+            name: "gas",
+            description: null,
+            speciesIds: family.species.map((species) => species.id),
+          },
+        ],
+      },
+    );
+
+    const equation = screen.getByLabelText("Equation") as HTMLInputElement;
+    fireEvent.change(equation, { target: { value: "OH + NO3 + M -> NO2" } });
+    fireEvent.keyDown(equation, { key: "Enter" });
+    expect(screen.getByText(/Unknown species: NO3/)).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: 'Create species "NO3"' }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: 'Create species "M"' }));
+    expect(screen.queryByTestId("unknown-species")).toBeNull();
+    expect(equation.value).toBe("OH + NO3 + M -> NO2");
+
+    fireEvent.click(screen.getByTestId("save-reaction-changes"));
+    const [saved, additions, newSpecies] = onUpdate.mock.calls[0];
+    expect(newSpecies.map((s: { name: string }) => s.name)).toEqual([
+      "NO3",
+      "M",
+    ]);
+    expect(newSpecies[1].isThirdBody).toBe(true);
+    expect(saved.reactants).toHaveLength(3);
+    expect(additions[0].speciesIds).toEqual(
+      newSpecies.map((s: { id: string }) => s.id),
+    );
+  });
+
+  it("uses the suggested species for a name in another case", () => {
+    const onUpdate = renderEditor({
+      ...makeReaction("ARRHENIUS", { A: { value: 1 } }),
+      reactants: [],
+    });
+
+    const equation = screen.getByLabelText("Equation") as HTMLInputElement;
+    fireEvent.change(equation, { target: { value: "2 oh -> NO2" } });
+    fireEvent.keyDown(equation, { key: "Enter" });
+    fireEvent.click(screen.getByRole("button", { name: 'Use "OH"' }));
+
+    expect(equation.value).toBe("2 OH -> NO2");
+    fireEvent.click(screen.getByTestId("save-reaction-changes"));
+    expect(onUpdate.mock.calls[0][0].reactants).toEqual([
+      { speciesId: family.species[0].id, coefficient: 2 },
+    ]);
+    expect(onUpdate.mock.calls[0][2]).toEqual([]);
+  });
+
+  it("does not keep a created species when the equation no longer uses it", () => {
+    const onUpdate = renderEditor({
+      ...makeReaction("ARRHENIUS", { A: { value: 1 } }),
+      reactants: [],
+    });
+
+    const equation = screen.getByLabelText("Equation") as HTMLInputElement;
+    fireEvent.change(equation, { target: { value: "NO3 -> NO2" } });
+    fireEvent.keyDown(equation, { key: "Enter" });
+    fireEvent.click(
+      screen.getByRole("button", { name: 'Create species "NO3"' }),
+    );
+    fireEvent.change(equation, { target: { value: "OH -> NO2" } });
+    fireEvent.keyDown(equation, { key: "Enter" });
+
+    fireEvent.click(screen.getByTestId("save-reaction-changes"));
+    expect(onUpdate.mock.calls[0][2]).toEqual([]);
+  });
+
+  it("changes the phase without a question and keeps the species", () => {
     const gasPhaseId = "333-333-333-333-001";
     const aerosolPhaseId = "333-333-333-333-002";
     const familyWithPhases: Family = {
@@ -274,23 +408,22 @@ describe("ReactionEditorModal rate parameter units", () => {
       familyWithPhases,
     );
 
+    const equation = screen.getByLabelText("Equation") as HTMLInputElement;
+    const before = equation.value;
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "Gas Phase" }));
     fireEvent.click(screen.getByRole("option", { name: "Aerosol" }));
 
-    expect(
-      screen.getByText(/selected gas phase "Aerosol" does not contain OH/),
-    ).toBeTruthy();
-
-    fireEvent.click(screen.getByTestId("cancel-phase-change"));
+    expect(screen.queryByText(/does not contain/)).toBeNull();
     expect(
       screen
         .getByTestId("reaction-gas-phase-select")
         .querySelector(".MuiSelect-select"),
-    ).toHaveTextContent("Gas");
+    ).toHaveTextContent("Aerosol");
+    expect(equation.value).toBe(before);
     expect(onUpdate).not.toHaveBeenCalled();
   });
 
-  it("adds missing reactants and products when confirming a phase change", () => {
+  it("adds the reactants and products to a newly selected phase on save", () => {
     const gasPhaseId = "333-333-333-333-001";
     const aerosolPhaseId = "333-333-333-333-002";
     const familyWithPhases: Family = {
@@ -323,7 +456,6 @@ describe("ReactionEditorModal rate parameter units", () => {
 
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "Gas Phase" }));
     fireEvent.click(screen.getByRole("option", { name: "Aerosol" }));
-    fireEvent.click(screen.getByTestId("add-reaction-species-to-phase"));
 
     expect(onUpdate).not.toHaveBeenCalled();
     expect(
@@ -341,6 +473,7 @@ describe("ReactionEditorModal rate parameter units", () => {
           speciesIds: [family.species[0].id, family.species[1].id],
         },
       ],
+      [],
     );
   });
 
@@ -376,7 +509,6 @@ describe("ReactionEditorModal rate parameter units", () => {
 
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "Gas Phase" }));
     fireEvent.click(screen.getByRole("option", { name: "Aerosol" }));
-    fireEvent.click(screen.getByTestId("add-reaction-species-to-phase"));
     fireEvent.click(screen.getByLabelText("Cancel Edit"));
 
     expect(onUpdate).not.toHaveBeenCalled();
@@ -492,7 +624,7 @@ describe("ReactionEditorModal rate parameter units", () => {
     ]);
   });
 
-  it("filters gas-phase species by selected gas phase and rejects species outside that phase", () => {
+  it("adds a gas-phase species from outside the phase to the phase on save", () => {
     const gasPhaseId = "333-333-333-333-001";
     const familyWithPhases: Family = {
       ...family,
@@ -527,89 +659,17 @@ describe("ReactionEditorModal rate parameter units", () => {
     const equation = screen.getByLabelText("Equation") as HTMLInputElement;
     expect(equation.value).toBe("OH -> OH");
 
-    // Edit equation with NO2, which is in family.species but NOT in the selected gas phase
+    // NO2 is in the family but not in the phase. The save adds it to the phase.
     fireEvent.change(equation, { target: { value: "NO2 -> OH" } });
     fireEvent.keyDown(equation, { key: "Enter" });
-
-    // Error is displayed under Equation
-    expect(
-      screen.getByText("Species NO2 is not in the selected gas phase"),
-    ).toBeTruthy();
+    expect(screen.queryByText(/not in the selected gas phase/)).toBeNull();
 
     fireEvent.click(screen.getByTestId("save-reaction-changes"));
-    expect(onUpdate).not.toHaveBeenCalled();
-  });
-
-  it("allows switching gas phase anyways and clearing the gas-phase species", () => {
-    const gasPhase1Id = "333-333-333-333-001";
-    const gasPhase2Id = "333-333-333-333-002";
-    const familyWithPhases: Family = {
-      ...family,
-      phases: [
-        {
-          id: gasPhase1Id as any,
-          name: "Gas Phase 1",
-          description: null,
-          speciesIds: ["111-111-111-111-001" as any], // Only OH
-        },
-        {
-          id: gasPhase2Id as any,
-          name: "Gas Phase 2",
-          description: null,
-          speciesIds: ["111-111-111-111-002" as any], // Only NO2
-        },
-      ],
-    };
-
-    renderEditor(
-      {
-        ...makeReaction("SURFACE", { reactionProbability: 0.02 }),
-        gasPhaseId: gasPhase1Id as any,
-        gasPhaseSpeciesId: "111-111-111-111-001" as any, // OH
-        reactants: [],
-        products: [
-          {
-            speciesId: "111-111-111-111-002" as any, // NO2
-            coefficient: 1,
-            branch: "gas-phase",
-          },
-        ],
-      },
-      vi.fn(),
-      familyWithPhases,
+    expect(onUpdate.mock.calls[0][0].gasPhaseSpeciesId).toBe(
+      "111-111-111-111-002",
     );
-
-    const equation = screen.getByLabelText("Equation") as HTMLInputElement;
-    expect(equation.value).toBe("OH -> NO2");
-
-    // Change Gas Phase dropdown to Gas Phase 2
-    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Gas Phase" }));
-    fireEvent.click(screen.getByRole("option", { name: "Gas Phase 2" }));
-
-    // Prompt appears asking to add OH to Gas Phase 2
-    expect(
-      screen.getByText(/selected gas phase "Gas Phase 2" does not contain OH/),
-    ).toBeTruthy();
-
-    // Click "Switch Anyways"
-    const switchAnywaysBtn = screen.getByTestId("switch-anyways-gas-phase");
-    expect(switchAnywaysBtn).toHaveTextContent("Switch Anyways");
-    fireEvent.click(switchAnywaysBtn);
-
-    // Gas Phase is now Gas Phase 2
-    expect(
-      screen
-        .getByTestId("reaction-gas-phase-select")
-        .querySelector(".MuiSelect-select"),
-    ).toHaveTextContent("Gas Phase 2");
-
-    // Gas Phase Species was cleared to None / empty
-    const gasSpeciesInput = screen.getByLabelText(
-      "Gas Phase Species",
-    ) as HTMLInputElement;
-    expect(gasSpeciesInput.value).toBe("");
-
-    // Equation reflects no gas-phase reactant
-    expect(equation.value).toBe("-> NO2");
+    expect(onUpdate.mock.calls[0][1]).toEqual([
+      { phaseId: gasPhaseId, speciesIds: ["111-111-111-111-002"] },
+    ]);
   });
 });

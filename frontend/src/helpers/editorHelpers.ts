@@ -1,6 +1,7 @@
 import { UUID } from "crypto";
 import { Family, Species } from "../types/chemistryModels";
 import { generateID } from "./localFamilies";
+import { addToDefaultPhase } from "./phaseDefaults";
 
 export const applySpeciesRowUpdate = (
   family: Family,
@@ -25,10 +26,11 @@ export const applySpeciesRowUpdate = (
   }
   speciesList.unshift(...temp);
 
-  return {
-    ...family,
-    species: speciesList,
-  };
+  // A new species goes into the gas phase.
+  return addToDefaultPhase(
+    { ...family, species: speciesList },
+    temp.map((s) => s.id),
+  );
 };
 
 /** Splits a pasted list of species names. Spaces, commas, and line breaks separate the names. */

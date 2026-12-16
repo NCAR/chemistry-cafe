@@ -177,6 +177,30 @@ describe("parseReactionCsv", () => {
     expect(aqueous.speciesIds).toHaveLength(3);
   });
 
+  it("puts a row with no phase and its new species in the gas phase", () => {
+    const rows = [
+      ["type", "equation"],
+      ["ARRHENIUS", "OH + NO2 -> HNO3"],
+    ];
+    const imported = parseReactionCsv(rows, family());
+    expect(imported.reactions[0].gasPhaseId).toBe(GAS);
+    const ids = imported.species
+      .filter((s) => ["OH", "HNO3"].includes(s.name))
+      .map((s) => s.id);
+    expect(imported.phases[0].speciesIds).toEqual(expect.arrayContaining(ids));
+  });
+
+  it("leaves a row with no phase without a phase when there is no gas phase", () => {
+    const rows = [
+      ["type", "equation"],
+      ["ARRHENIUS", "NO + O3 -> NO2"],
+    ];
+    const noPhases = { ...family(), phases: [] } as Family;
+    const imported = parseReactionCsv(rows, noPhases);
+    expect(imported.reactions[0].gasPhaseId).toBeUndefined();
+    expect(imported.phases).toEqual([]);
+  });
+
   it("reads coefficients, branches, and Taylor coefficients", () => {
     const rows = [
       ["type", "equation", "taylorCoefficients"],
