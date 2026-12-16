@@ -51,7 +51,10 @@ export const HistorySelectedButton = ({
   </Button>
 );
 
-/** Deletes the selected rows after the user confirms. */
+/**
+ * Deletes the selected rows. With a message, the user confirms first. Without
+ * a message, the rows go at once.
+ */
 export const DeleteSelectedButton = ({
   message,
   onDelete,
@@ -60,7 +63,7 @@ export const DeleteSelectedButton = ({
   label = "Delete",
 }: {
   /** Tells the user what the deletion removes. */
-  message: string;
+  message?: string;
   onDelete: () => void;
   testId: string;
   /** True when no rows are selected. */
@@ -81,7 +84,9 @@ export const DeleteSelectedButton = ({
         color="error"
         startIcon={<DeleteIcon />}
         data-testid={testId}
-        onClick={() => setConfirmOpen(true)}
+        onClick={() =>
+          message === undefined ? onDelete() : setConfirmOpen(true)
+        }
         disabled={disabled}
       >
         {label}
@@ -93,7 +98,7 @@ export const DeleteSelectedButton = ({
           setConfirmOpen(false);
           onDelete();
         }}
-        message={message}
+        message={message ?? ""}
         subtitle="Are you sure you want to continue?"
         confirmColor="error"
         confirmLabel={label}

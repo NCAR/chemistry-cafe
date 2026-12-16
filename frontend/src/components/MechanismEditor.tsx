@@ -6,6 +6,10 @@ import {
   Reaction,
   VerifiedMechanismVersion,
 } from "../types/chemistryModels";
+import {
+  addReactionsToMechanism,
+  removeReactionsFromMechanism,
+} from "../helpers/mechanismReactions";
 import { StartFromTarget } from "../helpers/startFromVersion";
 import { StartFromVersionMenu } from "./familyEditor/StartFromVersionMenu";
 import {
@@ -38,7 +42,7 @@ import {
   countItemsWithIssues,
   issuesByItem,
 } from "../helpers/validationIssues";
-import { countOf, DeleteSelectedButton } from "./familyEditor/SelectionButtons";
+import { DeleteSelectedButton } from "./familyEditor/SelectionButtons";
 import { UUID } from "crypto";
 
 export type MechanismEditorProps = {
@@ -250,15 +254,6 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
         .map((reaction) => reaction.id),
     );
 
-    // Find phases that contain any of the selected species.
-    const phaseIdsToRemove = new Set(
-      family.phases
-        .filter((phase) =>
-          phase.speciesIds.some((speciesId) => idsToRemove.has(speciesId)),
-        )
-        .map((phase) => phase.id),
-    );
-
     changeMechanismProperties({
       speciesIds: modifiedMechanism.speciesIds.filter(
         (id) => !idsToRemove.has(id),
@@ -266,9 +261,8 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
       reactionIds: modifiedMechanism.reactionIds.filter(
         (id) => !reactionIdsToRemove.has(id),
       ),
-      phaseIds: modifiedMechanism.phaseIds.filter(
-        (id) => !phaseIdsToRemove.has(id),
-      ),
+      // The phases stay. Most species are in the gas phase, so a removed
+      // species must not take that phase out of the mechanism.
     });
   };
 
@@ -348,21 +342,21 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
         <Tab data-testid="mechanism-tab" value={TabValue.Info} label={"Info"} />
         <Tab
           data-testid="mechanism-tab"
-          value={TabValue.Species}
-          label={
-            <span>
-              Species
-              <ProblemCount count={problemCounts.species} />
-            </span>
-          }
-        ></Tab>
-        <Tab
-          data-testid="mechanism-tab"
           value={TabValue.Reactions}
           label={
             <span>
               Reactions
               <ProblemCount count={problemCounts.reaction} />
+            </span>
+          }
+        />
+        <Tab
+          data-testid="mechanism-tab"
+          value={TabValue.Species}
+          label={
+            <span>
+              Species
+              <ProblemCount count={problemCounts.species} />
             </span>
           }
         />
@@ -465,6 +459,10 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
           <Typography color="textPrimary" variant="h5">
             {mechanism.name || "<No Name>"} Species
           </Typography>
+          <Typography color="textSecondary" variant="body2">
+            The species come from the reactions. Add a species here only when no
+            reaction uses it, for example a tracer.
+          </Typography>
           <SpeciesTable
             issues={issuesOfItems}
             species={mechanismSpecies}
@@ -476,8 +474,8 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
                       testId="remove-species-button"
                       label="Remove"
                       disabled={ids.length === 0}
-                      message={`This removes ${countOf(ids.length, "species", "species")} 
-                        from this mechanism including its phases and its reactions. They will remain in the family.`}
+                      // The species go at once, with the reactions that use
+                      // them. The family keeps them.
                       onDelete={() => {
                         removeSpeciesFromMechanism(ids);
                         clearSelection();
@@ -519,15 +517,15 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
                       testId="remove-reactions-button"
                       label="Remove"
                       disabled={ids.length === 0}
-                      message={`This removes ${countOf(ids.length, "reaction", "reactions")} 
-                          from this mechanism. They will remain in the family.`}
+                      // The reactions go at once, with no question.
                       onDelete={() => {
-                        const idsToRemove = new Set(ids);
-                        changeMechanismProperties({
-                          reactionIds: modifiedMechanism.reactionIds.filter(
-                            (reactionId) => !idsToRemove.has(reactionId),
+                        changeMechanismProperties(
+                          removeReactionsFromMechanism(
+                            modifiedMechanism,
+                            family,
+                            ids,
                           ),
-                        });
+                        );
                         clearSelection();
                       }}
                     />
@@ -545,9 +543,10 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
             onClose={() => setReactionsOpen(false)}
             onSubmit={(ids) => {
               setReactionsOpen(false);
-              changeMechanismProperties({
-                reactionIds: [...ids, ...modifiedMechanism.reactionIds],
-              });
+              // A reaction brings its species and its phase.
+              changeMechanismProperties(
+                addReactionsToMechanism(modifiedMechanism, family, ids),
+              );
             }}
           />
         </Box>
@@ -569,8 +568,7 @@ export const MechanismEditor: React.FC<MechanismEditorProps> = ({
                       testId="remove-phases-button"
                       label="Remove"
                       disabled={ids.length === 0}
-                      message={`This removes ${countOf(ids.length, "phase", "phases")} 
-                        from this mechanism. They will remain in the family.`}
+                      // The phases go at once. The family keeps them.
                       onDelete={() => {
                         const idsToRemove = new Set(ids);
                         changeMechanismProperties({
