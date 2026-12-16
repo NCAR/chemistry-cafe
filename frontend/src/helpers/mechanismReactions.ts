@@ -83,3 +83,43 @@ export const removeReactionsFromMechanism = (
     speciesIds: mechanism.speciesIds.filter((id) => !leaving.has(id)),
   };
 };
+
+/**
+ * Gives the mechanisms that the user can change. A frozen copy of a verified
+ * version is not one of them.
+ */
+export const editableMechanisms = (family: Family): Array<Mechanism> => {
+  const frozenIds = new Set<string>(
+    (family.verifiedVersions ?? []).map((v) => v.mechanismId),
+  );
+  return family.mechanisms.filter((m) => !frozenIds.has(m.id));
+};
+
+/**
+ * Puts a reaction in exactly the given mechanisms of the family. A mechanism
+ * that gets the reaction also gets its species and phase. A mechanism that
+ * loses it also loses the species that no other reaction uses. Frozen copies
+ * do not change.
+ */
+export const setReactionMechanisms = (
+  family: Family,
+  reactionId: UUID,
+  mechanismIds: Array<UUID>,
+): Family => {
+  const wanted = new Set<string>(mechanismIds);
+  const editable = new Set<string>(editableMechanisms(family).map((m) => m.id));
+  return {
+    ...family,
+    mechanisms: family.mechanisms.map((m) => {
+      if (!editable.has(m.id)) return m;
+      const has = m.reactionIds.includes(reactionId);
+      if (wanted.has(m.id) && !has) {
+        return addReactionsToMechanism(m, family, [reactionId]);
+      }
+      if (!wanted.has(m.id) && has) {
+        return removeReactionsFromMechanism(m, family, [reactionId]);
+      }
+      return m;
+    }),
+  };
+};

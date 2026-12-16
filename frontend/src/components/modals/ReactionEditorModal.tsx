@@ -8,6 +8,8 @@ import {
   MenuItem,
   Modal,
   Snackbar,
+  Tab,
+  Tabs,
   TextField,
   Tooltip,
   Typography,
@@ -63,6 +65,8 @@ import {
   RateConstantFormula,
   reactionTypeDocs,
 } from "../familyEditor/ReactionTypeInfo";
+import { editableMechanisms } from "../../helpers/mechanismReactions";
+import { ReactionMechanismsTable } from "./ReactionMechanismsTable";
 import {
   defaultPhaseOf,
   newSpeciesNamed,
@@ -259,12 +263,14 @@ type ReactionEditorModalProps = {
   /**
    * Saves the reaction. The phase additions put the species of the reaction
    * in its phase. The new species are the species that the user made from
-   * the equation and that the reaction uses.
+   * the equation and that the reaction uses. The mechanism IDs are the
+   * mechanisms that have the reaction after the save.
    */
   onUpdate: (
     reaction: Reaction,
     phaseSpeciesAdditions: Array<PhaseSpeciesAddition>,
     newSpecies: Array<Species>,
+    mechanismIds: Array<UUID>,
   ) => void;
   reaction?: Reaction;
   family: Family;
@@ -294,6 +300,11 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
   // The species that the user made from unknown names in the equation. They
   // go into the family only when the reaction is saved.
   const [createdSpecies, setCreatedSpecies] = useState<Array<Species>>([]);
+  // The tab of the modal: the details of the reaction, or its mechanisms.
+  const [tab, setTab] = useState<"details" | "mechanisms">("details");
+  // The mechanisms that have the reaction. They change only on save.
+  const [memberIds, setMemberIds] = useState<ReadonlySet<string>>(new Set());
+  const mechanisms = useMemo(() => editableMechanisms(family), [family]);
   const editorSpecies = useMemo(
     () => [...family.species, ...createdSpecies],
     [family.species, createdSpecies],
@@ -358,6 +369,14 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
     setEquationDraft(null);
     setEquationErrors([]);
     setCreatedSpecies([]);
+    setTab("details");
+    setMemberIds(
+      new Set(
+        family.mechanisms
+          .filter((m) => reaction && m.reactionIds.includes(reaction.id))
+          .map((m) => m.id),
+      ),
+    );
     const attributes = getReactionAttributes(reaction?.type);
     setDefaultAttributes(attributes);
     const configuration = getReactionConfiguration(reaction?.type);
@@ -671,6 +690,7 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
       reactionToSave,
       additions,
       createdSpecies.filter((species) => used.has(species.id)),
+      mechanisms.filter((m) => memberIds.has(m.id)).map((m) => m.id),
     );
     onClose();
   };
@@ -944,274 +964,306 @@ export const ReactionEditorModal: React.FC<ReactionEditorModalProps> = ({
           <Typography color="textPrimary" variant="h6">
             Reaction Details
           </Typography>
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
+          <Tabs value={tab} onChange={(_, value) => setTab(value)}>
+            <Tab value="details" label="Details" />
+            <Tab
+              value="mechanisms"
+              label={`Mechanisms (${memberIds.size})`}
+              data-testid="reaction-mechanisms-tab"
+            />
+          </Tabs>
+          {tab === "mechanisms" && (
+            <ReactionMechanismsTable
+              mechanisms={mechanisms}
+              memberIds={memberIds}
+              onChange={(mechanismId, isMember) =>
+                setMemberIds((current) => {
+                  const next = new Set(current);
+                  if (isMember) next.add(mechanismId);
+                  else next.delete(mechanismId);
+                  return next;
+                })
+              }
+            />
+          )}
+          {/* The details stay mounted on the other tab, so that the fields
+              keep the text that the user typed. */}
+          <Box
+            sx={{
+              display: tab === "details" ? "flex" : "none",
+              flexDirection: "column",
+              rowGap: 1.5,
+            }}
+          >
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
+              <TextField
+                size="small"
+                sx={{ flex: "1 1 16em" }}
+                id="reaction-name"
+                label="Name"
+                defaultValue={reaction?.name ?? ""}
+                onChange={(event) => {
+                  changeReactionProperties({
+                    name: event.target.value,
+                  });
+                }}
+              />
+              <Autocomplete
+                size="small"
+                sx={{ flex: "1 1 14em" }}
+                id="reaction-type"
+                defaultValue={reaction?.type ?? "NONE"}
+                getOptionLabel={(option) => reactionTypeToString(option)}
+                options={[...supportedReactionTypes].sort()}
+                renderInput={(params) => (
+                  <TextField {...params} label="Reaction Type" />
+                )}
+                onChange={(_: any, newValue: string | null) => {
+                  const reactionType = newValue as ReactionTypeName;
+                  const attributes = getReactionAttributes(reactionType);
+
+                  changeReactionProperties({
+                    type: reactionType as ReactionTypeName,
+                    attributes,
+                  });
+
+                  setDefaultAttributes(attributes);
+
+                  const configuration = getReactionConfiguration(reactionType);
+                  setCurrentConfiguration(configuration);
+                }}
+              />
+            </Box>
             <TextField
               size="small"
-              sx={{ flex: "1 1 16em" }}
-              id="reaction-name"
-              label="Name"
-              defaultValue={reaction?.name ?? ""}
+              fullWidth
+              id="reaction-description"
+              label="Description"
+              defaultValue={reaction?.description ?? ""}
+              multiline
+              maxRows={4}
               onChange={(event) => {
                 changeReactionProperties({
-                  name: event.target.value,
+                  description: event.target.value,
                 });
               }}
             />
-            <Autocomplete
-              size="small"
-              sx={{ flex: "1 1 14em" }}
-              id="reaction-type"
-              defaultValue={reaction?.type ?? "NONE"}
-              getOptionLabel={(option) => reactionTypeToString(option)}
-              options={[...supportedReactionTypes].sort()}
-              renderInput={(params) => (
-                <TextField {...params} label="Reaction Type" />
-              )}
-              onChange={(_: any, newValue: string | null) => {
-                const reactionType = newValue as ReactionTypeName;
-                const attributes = getReactionAttributes(reactionType);
-
-                changeReactionProperties({
-                  type: reactionType as ReactionTypeName,
-                  attributes,
-                });
-
-                setDefaultAttributes(attributes);
-
-                const configuration = getReactionConfiguration(reactionType);
-                setCurrentConfiguration(configuration);
-              }}
-            />
-          </Box>
-          <TextField
-            size="small"
-            fullWidth
-            id="reaction-description"
-            label="Description"
-            defaultValue={reaction?.description ?? ""}
-            multiline
-            maxRows={4}
-            onChange={(event) => {
-              changeReactionProperties({
-                description: event.target.value,
-              });
-            }}
-          />
-          {/* The field shows also when the family has no phases, so that the
+            {/* The field shows also when the family has no phases, so that the
               user can see that the reaction needs one. With one phase, the
               reaction is in that phase and the field does not show. */}
-          {family.phases.length !== 1 && (
+            {family.phases.length !== 1 && (
+              <TextField
+                select
+                size="small"
+                fullWidth
+                data-testid="reaction-gas-phase-select"
+                required
+                disabled={family.phases.length === 0}
+                label="Gas Phase"
+                value={modifiedReaction?.gasPhaseId ?? ""}
+                helperText={
+                  family.phases.length === 0
+                    ? "This family has no phases. Add a phase in the Phases section first."
+                    : "The reaction puts its species in this phase."
+                }
+                onChange={(event) =>
+                  changeReactionProperties({
+                    gasPhaseId: event.target.value as UUID,
+                  })
+                }
+              >
+                {family.phases.map((phase) => (
+                  <MenuItem key={phase.id} value={phase.id}>
+                    {phase.name || "<No Name>"}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
             <TextField
               select
               size="small"
               fullWidth
-              data-testid="reaction-gas-phase-select"
-              required
-              disabled={family.phases.length === 0}
-              label="Gas Phase"
-              value={modifiedReaction?.gasPhaseId ?? ""}
+              data-testid="reaction-group-select"
+              disabled={(family.reactionGroups ?? []).length === 0}
+              label="Group"
+              value={modifiedReaction?.reactionGroupId ?? ""}
               helperText={
-                family.phases.length === 0
-                  ? "This family has no phases. Add a phase in the Phases section first."
-                  : "The reaction puts its species in this phase."
+                (family.reactionGroups ?? []).length === 0
+                  ? "This family has no reaction groups. Add a group in the Groups section first."
+                  : undefined
               }
               onChange={(event) =>
                 changeReactionProperties({
-                  gasPhaseId: event.target.value as UUID,
+                  reactionGroupId: (event.target.value as UUID) || undefined,
                 })
               }
             >
-              {family.phases.map((phase) => (
-                <MenuItem key={phase.id} value={phase.id}>
-                  {phase.name || "<No Name>"}
+              <MenuItem value="">
+                <em>No group</em>
+              </MenuItem>
+              {sortGroups(family.reactionGroups ?? []).map((group) => (
+                <MenuItem key={group.id} value={group.id}>
+                  {group.name}
                 </MenuItem>
               ))}
             </TextField>
-          )}
-          <TextField
-            select
-            size="small"
-            fullWidth
-            data-testid="reaction-group-select"
-            disabled={(family.reactionGroups ?? []).length === 0}
-            label="Group"
-            value={modifiedReaction?.reactionGroupId ?? ""}
-            helperText={
-              (family.reactionGroups ?? []).length === 0
-                ? "This family has no reaction groups. Add a group in the Groups section first."
-                : undefined
-            }
-            onChange={(event) =>
-              changeReactionProperties({
-                reactionGroupId: (event.target.value as UUID) || undefined,
-              })
-            }
-          >
-            <MenuItem value="">
-              <em>No group</em>
-            </MenuItem>
-            {sortGroups(family.reactionGroups ?? []).map((group) => (
-              <MenuItem key={group.id} value={group.id}>
-                {group.name}
-              </MenuItem>
-            ))}
-          </TextField>
-          {currentConfiguration.hasGasPhaseSpecies && (
-            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
-              <Box sx={{ flex: "1 1 14em" }}>
-                <SingleSpeciesSelect
-                  label="Gas Phase Species"
-                  speciesId={modifiedReaction?.gasPhaseSpeciesId}
-                  species={availableSpecies}
-                  allSpecies={editorSpecies}
-                  onChange={(speciesId) => {
-                    changeReactionProperties({
-                      gasPhaseSpeciesId: speciesId,
-                    });
-                    setEquationDraft(null);
-                    setEquationErrors([]);
-                  }}
-                />
+            {currentConfiguration.hasGasPhaseSpecies && (
+              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
+                <Box sx={{ flex: "1 1 14em" }}>
+                  <SingleSpeciesSelect
+                    label="Gas Phase Species"
+                    speciesId={modifiedReaction?.gasPhaseSpeciesId}
+                    species={availableSpecies}
+                    allSpecies={editorSpecies}
+                    onChange={(speciesId) => {
+                      changeReactionProperties({
+                        gasPhaseSpeciesId: speciesId,
+                      });
+                      setEquationDraft(null);
+                      setEquationErrors([]);
+                    }}
+                  />
+                </Box>
               </Box>
-            </Box>
-          )}
-          {hasSpecies && (
-            <TextField
-              size="small"
-              fullWidth
-              label={
-                productBranches.length > 0
-                  ? `Equation (${productBranches.join(" | ")})`
-                  : "Equation"
-              }
-              placeholder={
-                productBranches.length > 0
-                  ? "NO + RO2 -> NO2 + RO | RONO2"
-                  : currentConfiguration.hasGasPhaseSpecies
-                    ? "N2O5 -> 2 HNO3"
-                    : "2 NO2 + OH -> HNO3"
-              }
-              value={equationDraft ?? formattedEquation}
-              error={equationErrors.length > 0}
-              helperText={
-                equationErrors.length > 0
-                  ? equationErrors.join(". ")
-                  : undefined
-              }
-              onChange={(event) => setEquationDraft(event.target.value)}
-              onBlur={applyEquationDraft}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  applyEquationDraft();
+            )}
+            {hasSpecies && (
+              <TextField
+                size="small"
+                fullWidth
+                label={
+                  productBranches.length > 0
+                    ? `Equation (${productBranches.join(" | ")})`
+                    : "Equation"
                 }
-              }}
-            />
-          )}
-          {hasSpecies && unknownSpecies.length > 0 && (
-            <Box
-              data-testid="unknown-species"
-              sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}
-            >
-              {unknownSpecies.map(({ name, suggestion }) => (
-                <Box
-                  key={name}
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                    columnGap: 1,
-                  }}
-                >
-                  <Typography color="textSecondary" variant="body2">
-                    The family has no species &quot;{name}&quot;.
-                  </Typography>
-                  {suggestion && (
+                placeholder={
+                  productBranches.length > 0
+                    ? "NO + RO2 -> NO2 + RO | RONO2"
+                    : currentConfiguration.hasGasPhaseSpecies
+                      ? "N2O5 -> 2 HNO3"
+                      : "2 NO2 + OH -> HNO3"
+                }
+                value={equationDraft ?? formattedEquation}
+                error={equationErrors.length > 0}
+                helperText={
+                  equationErrors.length > 0
+                    ? equationErrors.join(". ")
+                    : undefined
+                }
+                onChange={(event) => setEquationDraft(event.target.value)}
+                onBlur={applyEquationDraft}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    applyEquationDraft();
+                  }
+                }}
+              />
+            )}
+            {hasSpecies && unknownSpecies.length > 0 && (
+              <Box
+                data-testid="unknown-species"
+                sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}
+              >
+                {unknownSpecies.map(({ name, suggestion }) => (
+                  <Box
+                    key={name}
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      columnGap: 1,
+                    }}
+                  >
+                    <Typography color="textSecondary" variant="body2">
+                      The family has no species &quot;{name}&quot;.
+                    </Typography>
+                    {suggestion && (
+                      <Button
+                        size="small"
+                        // The blur of the equation field must not run first.
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => applySuggestedSpecies(name, suggestion)}
+                      >
+                        Use &quot;{suggestion}&quot;
+                      </Button>
+                    )}
                     <Button
                       size="small"
-                      // The blur of the equation field must not run first.
+                      startIcon={<AddIcon />}
                       onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => applySuggestedSpecies(name, suggestion)}
+                      onClick={() => createSpeciesFromEquation(name)}
                     >
-                      Use &quot;{suggestion}&quot;
+                      Create species &quot;{name}&quot;
                     </Button>
-                  )}
-                  <Button
-                    size="small"
-                    startIcon={<AddIcon />}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => createSpeciesFromEquation(name)}
-                  >
-                    Create species &quot;{name}&quot;
-                  </Button>
-                </Box>
-              ))}
-            </Box>
-          )}
-          {hasSpecies && (
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: {
-                  xs: "1fr",
-                  sm: `repeat(${Math.max(speciesLists.length, 2)}, 1fr)`,
-                },
-                columnGap: 3,
-                rowGap: 1.5,
-              }}
-            >
-              {speciesLists.map(({ key, ...list }) => (
-                <SpeciesRows
-                  key={key}
-                  {...list}
-                  family={editorFamily}
-                  availableSpecies={availableSpecies}
-                  version={speciesVersion}
-                />
-              ))}
-            </Box>
-          )}
-          <Typography color="textPrimary" variant="subtitle2">
-            Parameters
-          </Typography>
-          {Object.keys(defaultAttributes).length === 0 ? (
-            <Typography color="textSecondary" variant="body2">
-              None
-            </Typography>
-          ) : (
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(15em, 1fr))",
-                columnGap: 1.5,
-                rowGap: 2,
-              }}
-            >
-              {Object.entries(defaultAttributes)
-                .filter(([key]) => showsAttribute(key, activationParameter))
-                .map(([key, attribute]) =>
-                  key === "taylorCoefficients"
-                    ? renderTaylorCoefficients(key, attribute)
-                    : renderParameter(key, attribute),
-                )}
-            </Box>
-          )}
-          {modifiedReaction?.type &&
-            modifiedReaction.type in reactionTypeDocs && (
-              <RateConstantFormula type={modifiedReaction.type} />
+                  </Box>
+                ))}
+              </Box>
             )}
-          <OtherPropertiesField
-            noun="reaction"
-            item={
-              modifiedReaction?.type === "PHOTOLYSIS"
-                ? "photolysis"
-                : "reaction"
-            }
-            properties={modifiedReaction?.otherProperties}
-            onChange={(otherProperties) =>
-              changeReactionProperties({ otherProperties })
-            }
-          />
+            {hasSpecies && (
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: {
+                    xs: "1fr",
+                    sm: `repeat(${Math.max(speciesLists.length, 2)}, 1fr)`,
+                  },
+                  columnGap: 3,
+                  rowGap: 1.5,
+                }}
+              >
+                {speciesLists.map(({ key, ...list }) => (
+                  <SpeciesRows
+                    key={key}
+                    {...list}
+                    family={editorFamily}
+                    availableSpecies={availableSpecies}
+                    version={speciesVersion}
+                  />
+                ))}
+              </Box>
+            )}
+            <Typography color="textPrimary" variant="subtitle2">
+              Parameters
+            </Typography>
+            {Object.keys(defaultAttributes).length === 0 ? (
+              <Typography color="textSecondary" variant="body2">
+                None
+              </Typography>
+            ) : (
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(15em, 1fr))",
+                  columnGap: 1.5,
+                  rowGap: 2,
+                }}
+              >
+                {Object.entries(defaultAttributes)
+                  .filter(([key]) => showsAttribute(key, activationParameter))
+                  .map(([key, attribute]) =>
+                    key === "taylorCoefficients"
+                      ? renderTaylorCoefficients(key, attribute)
+                      : renderParameter(key, attribute),
+                  )}
+              </Box>
+            )}
+            {modifiedReaction?.type &&
+              modifiedReaction.type in reactionTypeDocs && (
+                <RateConstantFormula type={modifiedReaction.type} />
+              )}
+            <OtherPropertiesField
+              noun="reaction"
+              item={
+                modifiedReaction?.type === "PHOTOLYSIS"
+                  ? "photolysis"
+                  : "reaction"
+              }
+              properties={modifiedReaction?.otherProperties}
+              onChange={(otherProperties) =>
+                changeReactionProperties({ otherProperties })
+              }
+            />
+          </Box>
           <Box
             sx={{
               display: "flex",

@@ -2,11 +2,18 @@ import { describe, expect, it } from "vitest";
 import { UUID } from "crypto";
 import {
   addReactionsToMechanism,
+  editableMechanisms,
   removeReactionsFromMechanism,
+  setReactionMechanisms,
   speciesLeavingWith,
   speciesOfReaction,
 } from "../src/helpers/mechanismReactions";
-import { Family, Mechanism, Reaction } from "../src/types/chemistryModels";
+import {
+  Family,
+  Mechanism,
+  Reaction,
+  VerifiedMechanismVersion,
+} from "../src/types/chemistryModels";
 
 const id = (s: string) => s as UUID;
 
@@ -91,5 +98,50 @@ describe("removeReactionsFromMechanism", () => {
     const m = removeReactionsFromMechanism(full, family, [id("r1"), id("r2")]);
     expect(m.reactionIds).toEqual([]);
     expect(m.speciesIds).toEqual(["tracer"]);
+  });
+});
+
+describe("setReactionMechanisms", () => {
+  // "a" has r1 and r2. "b" has nothing. "frozen" is a verified copy with r1.
+  const a: Mechanism = {
+    ...empty,
+    id: id("a"),
+    reactionIds: [id("r1"), id("r2")],
+    speciesIds: [id("o3"), id("no"), id("no2"), id("o")],
+    phaseIds: [id("gas")],
+  };
+  const b: Mechanism = { ...empty, id: id("b") };
+  const frozen: Mechanism = { ...a, id: id("frozen") };
+  const withMechanisms: Family = {
+    ...family,
+    mechanisms: [a, b, frozen],
+    verifiedVersions: [
+      { mechanismId: id("frozen") } as VerifiedMechanismVersion,
+    ],
+  };
+
+  it("Leaves out the frozen copies of the editable mechanisms", () => {
+    expect(editableMechanisms(withMechanisms).map((m) => m.id)).toEqual([
+      "a",
+      "b",
+    ]);
+  });
+
+  it("Adds the reaction with its species and phase, and removes it with its unused species", () => {
+    const result = setReactionMechanisms(withMechanisms, id("r2"), [id("b")]);
+    const [newA, newB, newFrozen] = result.mechanisms;
+    expect(newA.reactionIds).toEqual(["r1"]);
+    // O leaves with r2. NO stays, because r1 uses it.
+    expect(newA.speciesIds).toEqual(["o3", "no", "no2"]);
+    expect(newB.reactionIds).toEqual(["r2"]);
+    expect(newB.speciesIds).toEqual(["no2", "no", "o"]);
+    expect(newB.phaseIds).toEqual(["gas"]);
+    expect(newFrozen).toBe(frozen);
+  });
+
+  it("Does not change a mechanism that keeps its membership", () => {
+    const result = setReactionMechanisms(withMechanisms, id("r1"), [id("a")]);
+    expect(result.mechanisms[0]).toBe(a);
+    expect(result.mechanisms[1]).toBe(b);
   });
 });

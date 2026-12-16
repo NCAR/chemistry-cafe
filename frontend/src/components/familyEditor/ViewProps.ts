@@ -1,3 +1,4 @@
+import { UUID } from "crypto";
 import { Family } from "../../types/chemistryModels";
 
 export type ViewProps = {
@@ -10,4 +11,6 @@ export type ViewProps = {
   onError?: (message: string) => void;
   /** Shows a success message to the user, for example the result of an import. */
   onSuccess?: (message: string) => void;
+  /** Opens a mechanism of the family. */
+  onOpenMechanism?: (mechanismId: UUID) => void;
 };

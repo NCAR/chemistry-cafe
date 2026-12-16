@@ -1,7 +1,27 @@
 import { useState } from "react";
-import { Box, Tooltip, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  Divider,
+  Menu,
+  MenuItem,
+  Tooltip,
+  Typography,
+} from "@mui/material";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
-import { Reaction, Species } from "../../types/chemistryModels";
+import {
+  Family,
+  Mechanism,
+  Reaction,
+  Species,
+} from "../../types/chemistryModels";
+import { MechanismCreationModal } from "../modals/MechanismCreationModal";
+import {
+  addReactionsToMechanism,
+  editableMechanisms,
+  setReactionMechanisms,
+} from "../../helpers/mechanismReactions";
+import { defaultPhaseOf } from "../../helpers/phaseDefaults";
 import {
   ReactionEditorModal,
   type PhaseSpeciesAddition,
@@ -38,6 +58,8 @@ export const ReactionsView = ({
   readOnly,
   canViewHistory,
   onError,
+  onSuccess,
+  onOpenMechanism,
 }: ViewProps) => {
   const { byItem } = useFamilyValidation();
   const { preferences } = useUserPreferences();
@@ -45,6 +67,53 @@ export const ReactionsView = ({
     useState<boolean>(false);
   const [selectedReaction, setSelectedReaction] = useState<Reaction>();
   const [historyReaction, setHistoryReaction] = useState<Reaction | null>(null);
+  // The reactions of a new mechanism, while the user names it.
+  const [newMechanismReactions, setNewMechanismReactions] = useState<
+    Array<UUID>
+  >([]);
+  const [mechanismModalOpen, setMechanismModalOpen] = useState<boolean>(false);
+
+  // The mechanisms that the user can change.
+  const mechanisms = editableMechanisms(family);
+
+  // Makes a mechanism from the selected reactions, with their species and
+  // their phases, and opens it.
+  const makeMechanism = (newMechanism: Mechanism) => {
+    const phase = defaultPhaseOf(family);
+    const mechanism = addReactionsToMechanism(
+      {
+        ...newMechanism,
+        familyId: family.id,
+        phaseIds: phase ? [phase.id] : [],
+      },
+      family,
+      newMechanismReactions,
+    );
+    updateFamily({ ...family, mechanisms: [mechanism, ...family.mechanisms] });
+    setMechanismModalOpen(false);
+    setNewMechanismReactions([]);
+    onSuccess?.(
+      `Made the mechanism "${mechanism.name}" from ${countOf(mechanism.reactionIds.length, "reaction", "reactions")}.`,
+    );
+    onOpenMechanism?.(mechanism.id);
+  };
+
+  // Adds the selected reactions to a mechanism, with their species and phases.
+  const addToMechanism = (mechanismId: UUID, reactionIds: Array<UUID>) => {
+    const target = family.mechanisms.find((m) => m.id === mechanismId);
+    if (!target) return;
+    updateFamily({
+      ...family,
+      mechanisms: family.mechanisms.map((m) =>
+        m.id === mechanismId
+          ? addReactionsToMechanism(m, family, reactionIds)
+          : m,
+      ),
+    });
+    onSuccess?.(
+      `Added ${countOf(reactionIds.length, "reaction", "reactions")} to "${target.name}".`,
+    );
+  };
 
   const createReaction = () => {
     const frontendId: UUID = generateID();
@@ -65,6 +134,7 @@ export const ReactionsView = ({
     reaction: Reaction,
     phaseSpeciesAdditions: Array<PhaseSpeciesAddition> = [],
     newSpecies: Array<Species> = [],
+    mechanismIds?: Array<UUID>,
   ) => {
     const reactionList = [...family.reactions];
     const existingIndex = reactionList.findIndex(
@@ -77,7 +147,7 @@ export const ReactionsView = ({
       reactionList.unshift({ ...reaction });
     }
 
-    updateFamily({
+    const updated: Family = {
       ...family,
       // The species that the user made in the reaction editor.
       species: [...newSpecies, ...family.species],
@@ -97,7 +167,13 @@ export const ReactionsView = ({
             }
           : phase,
       ),
-    });
+    };
+    // The mechanisms tab of the editor gives the mechanisms of the reaction.
+    updateFamily(
+      mechanismIds
+        ? setReactionMechanisms(updated, reaction.id, mechanismIds)
+        : updated,
+    );
   };
 
   const editReaction = (id: UUID) => {
@@ -176,6 +252,22 @@ export const ReactionsView = ({
                     />
                   )}
                   {!readOnly && (
+                    <MechanismMenuButton
+                      mechanisms={mechanisms}
+                      disabled={ids.length === 0}
+                      // The selection stays, so that a cancel does not lose
+                      // it. The new mechanism opens after the submit.
+                      onNew={() => {
+                        setNewMechanismReactions(ids);
+                        setMechanismModalOpen(true);
+                      }}
+                      onSelect={(mechanismId) => {
+                        addToMechanism(mechanismId, ids);
+                        clearSelection();
+                      }}
+                    />
+                  )}
+                  {!readOnly && (
                     <>
                       <SetGasPhaseButton
                         family={family}
@@ -226,11 +318,23 @@ export const ReactionsView = ({
         phases={family.phases}
         species={family.species}
         reactionGroups={family.reactionGroups ?? NO_GROUPS}
+        // The column counts all mechanisms, as the mechanism list shows them.
+        // In a verified version, the mechanisms are the frozen copies.
+        mechanisms={family.mechanisms}
         onRowUpdate={readOnly ? undefined : updateReaction}
         onAdd={readOnly ? undefined : createReaction}
         onImport={readOnly ? undefined : importReaction}
         onExport={exportReaction}
         onEdit={readOnly ? undefined : editReaction}
+      />
+      <MechanismCreationModal
+        open={mechanismModalOpen}
+        familyId={family.id}
+        onClose={() => {
+          setMechanismModalOpen(false);
+          setNewMechanismReactions([]);
+        }}
+        onSubmit={makeMechanism}
       />
       <ReactionEditorModal
         open={reactionsEditorOpen}
@@ -254,5 +358,70 @@ export const ReactionsView = ({
         />
       )}
     </Box>
+  );
+};
+
+type MechanismMenuButtonProps = {
+  mechanisms: Array<Mechanism>;
+  disabled?: boolean;
+  /** Makes a new mechanism from the selected reactions. */
+  onNew: () => void;
+  /** Adds the selected reactions to a mechanism. */
+  onSelect: (mechanismId: UUID) => void;
+};
+
+/**
+ * A button that opens a menu. The first item makes a new mechanism. The other
+ * items are the mechanisms of the family.
+ */
+const MechanismMenuButton = ({
+  mechanisms,
+  disabled,
+  onNew,
+  onSelect,
+}: MechanismMenuButtonProps) => {
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const sorted = [...mechanisms].sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { numeric: true }),
+  );
+  return (
+    <>
+      <Button
+        size="small"
+        variant="outlined"
+        data-testid="add-reactions-to-mechanism"
+        disabled={disabled}
+        onClick={(event) => setAnchorEl(event.currentTarget)}
+      >
+        Add to a mechanism
+      </Button>
+      <Menu
+        open={anchorEl !== null}
+        anchorEl={anchorEl}
+        onClose={() => setAnchorEl(null)}
+      >
+        <MenuItem
+          data-testid="new-mechanism-from-reactions"
+          onClick={() => {
+            setAnchorEl(null);
+            onNew();
+          }}
+        >
+          New mechanism…
+        </MenuItem>
+        {sorted.length > 0 && <Divider />}
+        {sorted.map((mechanism) => (
+          <MenuItem
+            key={mechanism.id}
+            onClick={() => {
+              setAnchorEl(null);
+              onSelect(mechanism.id);
+            }}
+          >
+            {mechanism.name || "<No Name>"}
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
   );
 };
