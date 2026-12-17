@@ -8,6 +8,18 @@ namespace ChemistryCafeAPI.Services
     public class UserService(ChemistryDbContext context, IHttpContextAccessor? httpContextAccessor = null)
     {
         /// <summary>
+        /// Gives the role of a new user from the DEFAULT_USER_ROLE setting.
+        /// The dev site sets "Admin". An empty or unknown value gives Role.None.
+        /// </summary>
+        public static Role NewUserRole(string? setting) =>
+            Enum.TryParse(setting?.Trim(), ignoreCase: true, out Role role) && Enum.IsDefined(role)
+                ? role
+                : Role.None;
+
+        private static Role NewUserRole() =>
+            NewUserRole(Environment.GetEnvironmentVariable("DEFAULT_USER_ROLE"));
+
+        /// <summary>
         /// Gives the current session's User ID (NameIdentifier claim) or null if not authenticated
         /// </summary>
         public virtual string? GetNameIdentifier()
@@ -206,7 +218,7 @@ namespace ChemistryCafeAPI.Services
                 user = new User();
                 user.Id = Guid.NewGuid();
                 user.Username = email;
-                user.Role = Role.None;
+                user.Role = NewUserRole();
                 user.Email = email;
                 user.CreatedDate = DateTime.UtcNow;
                 user.GoogleId = googleID;
@@ -253,7 +265,7 @@ namespace ChemistryCafeAPI.Services
                 user = new User();
                 user.Id = Guid.NewGuid();
                 user.Username = name;
-                user.Role = Role.None;
+                user.Role = NewUserRole();
                 user.CreatedDate = DateTime.UtcNow;
                 user.OrcidId = orcidID;
                 context.Users.Add(user);

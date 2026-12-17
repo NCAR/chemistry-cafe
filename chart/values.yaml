@@ -62,6 +62,8 @@ backend:
     # "true" or "false". Empty means true. When the seed runs, it also adds
     # the family of the JPL chemical kinetics evaluations.
     SEED_JPL_FAMILY: ""
+    # The role of a new user: None, Verifier or Admin. Empty means None.
+    DEFAULT_USER_ROLE: ""
   resources:
     requests:
       memory: "256Mi"
