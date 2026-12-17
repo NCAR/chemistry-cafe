@@ -16,7 +16,20 @@ public class SeedFamily
     public string Name { get; set; } = null!;
     public List<SeedSpecies> Species { get; set; } = new();
     public List<SeedPhase> Phases { get; set; } = new();
+    // Reactions that the mechanisms share. A mechanism lists their ids in
+    // ReactionIds. The JPL seed uses this list.
+    public List<SeedReaction> Reactions { get; set; } = new();
+    // Groups of the shared reactions, in the order of the list.
+    public List<SeedReactionGroup> ReactionGroups { get; set; } = new();
     public List<SeedMechanism> Mechanisms { get; set; } = new();
+}
+
+public class SeedReactionGroup
+{
+    public string Name { get; set; } = null!;
+    public string? Description { get; set; }
+    // Ids of reactions in SeedFamily.Reactions. A reaction is in one group at most.
+    public List<string> ReactionIds { get; set; } = new();
 }
 
 public class SeedSpecies
@@ -47,11 +60,15 @@ public class SeedMechanism
     public List<string> Species { get; set; } = new();
     public List<string> Phases { get; set; } = new();
     public List<SeedReaction> Reactions { get; set; } = new();
+    // Ids of reactions in SeedFamily.Reactions.
+    public List<string> ReactionIds { get; set; } = new();
     public Dictionary<string, JsonElement>? OtherProperties { get; set; }
 }
 
 public class SeedReaction
 {
+    // Set only for a reaction in SeedFamily.Reactions.
+    public string? Id { get; set; }
     public string Name { get; set; } = null!;
     public string Type { get; set; } = null!;
     public List<SeedComponent> Reactants { get; set; } = new();
