@@ -14,17 +14,15 @@ jobs:
   Codecov-Publishing:
     runs-on: ubuntu-latest
     services:
-      mysql:
-        image: mysql:9.0
+      postgres:
+        image: postgres:17
         env:
-          MYSQL_SERVER: mysql
-          MYSQL_USER: chemistrycafedev
-          MYSQL_PASSWORD: chemistrycafe
-          MYSQL_DATABASE: chemistry_db
-          MYSQL_ROOT_PASSWORD: testrootpassword
+          POSTGRES_USER: chemistrycafedev
+          POSTGRES_PASSWORD: chemistrycafe
+          POSTGRES_DB: chemistry_db
         ports:
-          - "3306:3306"
-        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=10
+          - "5432:5432"
+        options: --health-cmd="pg_isready -U chemistrycafedev -d chemistry_db" --health-interval=10s --health-timeout=5s --health-retries=10
 
     steps:
       # Checkout code
@@ -70,10 +68,10 @@ jobs:
       - name: Migrate Database
         working-directory: ./backend/ChemistryCafeAPI
         env:
-          MYSQL_SERVER: "127.0.0.1"
-          MYSQL_USER: chemistrycafedev
-          MYSQL_PASSWORD: chemistrycafe
-          MYSQL_DATABASE: chemistry_db
+          POSTGRES_HOST: "127.0.0.1"
+          POSTGRES_USER: chemistrycafedev
+          POSTGRES_PASSWORD: chemistrycafe
+          POSTGRES_DB: chemistry_db
           GOOGLE_CLIENT_ID: "" # Default value for testing
           GOOGLE_CLIENT_SECRET: "" # Default value for testing
         run: dotnet ef database update
@@ -81,10 +79,10 @@ jobs:
       # Step 8: Run backend tests and collect code coverage
       - name: Test and collect backend coverage
         env:
-          MYSQL_SERVER: "127.0.0.1"
-          MYSQL_USER: chemistrycafedev
-          MYSQL_PASSWORD: chemistrycafe
-          MYSQL_DATABASE: chemistry_db
+          POSTGRES_HOST: "127.0.0.1"
+          POSTGRES_USER: chemistrycafedev
+          POSTGRES_PASSWORD: chemistrycafe
+          POSTGRES_DB: chemistry_db
         run: dotnet test backend/ChemistryCafeAPI.Tests --collect:"Code Coverage;Format=cobertura"
 
       # Step 9: Stop Docker
@@ -100,7 +98,7 @@ jobs:
 
       # Step 11: Generate backend test report
       - name: Generate backend test report
-        run: reportgenerator -reports:"backend/ChemistryCafeAPI.Tests/TestResults/**/**.cobertura.xml" -targetdir:backend/ChemistryCafeAPI.Tests/coveragereport -reporttypes:Html,lcov -classfilters:"-MySqlConnector.*;-ChemistryCafeAPI.Migrations.*" -filefilters:-/_/src/MySqlConnector/*,-backend/ChemistryCafeAPI.Tests/TestResults/**/coverage.cobertura.xml
+        run: reportgenerator -reports:"backend/ChemistryCafeAPI.Tests/TestResults/**/**.cobertura.xml" -targetdir:backend/ChemistryCafeAPI.Tests/coveragereport -reporttypes:Html,lcov -classfilters:"-Npgsql.*;-ChemistryCafeAPI.Migrations.*" -filefilters:-backend/ChemistryCafeAPI.Tests/TestResults/**/coverage.cobertura.xml
 
         # Step 12: Upload the code coverage report to Codecov
       - name: Upload backend coverage to Codecov

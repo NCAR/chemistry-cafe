@@ -1,23 +1,22 @@
 x-db-env: &db-env
-  MYSQL_SERVER: ${MYSQL_SERVER:-mysql}
-  MYSQL_USER: ${MYSQL_USER:?error}
-  MYSQL_PASSWORD: ${MYSQL_PASSWORD:?error}
-  MYSQL_DATABASE: ${MYSQL_DATABASE:?error}
+  POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+  POSTGRES_USER: ${POSTGRES_USER:?error}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?error}
+  POSTGRES_DB: ${POSTGRES_DB:?error}
 
 services:
-  mysql:
-    image: mysql:9.0
-    container_name: mysql
+  # The backend makes the schema with the EF migrations when it starts.
+  postgres:
+    image: postgres:17
+    container_name: postgres
     ports:
-      - "3306:3306" # MySQL default port
+      - "5432:5432" # PostgreSQL default port
     volumes:
-      - db_data_production:/var/lib/mysql
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql # run initial sql script
+      - pg_data_production:/var/lib/postgresql/data
     environment:
       <<: *db-env
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?error}
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -56,7 +55,7 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?error}
       ORCID_CLIENT_ID: ${ORCID_CLIENT_ID:?error}
       ORCID_CLIENT_SECRET: ${ORCID_CLIENT_SECRET:?error}
-      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
       FRONTEND_HOST: ${FRONTEND_HOST:?error}
       BACKEND_BASE_URL: ${BACKEND_BASE_URL:?error}
       SEED_DATABASE: ${SEED_DATABASE:-}
@@ -65,14 +64,14 @@ services:
     networks:
       - app-network
     depends_on:
-      - mysql
+      - postgres
     env_file:
       - path: ./.env
         required: true
     restart: on-failure:4
 
 volumes:
-  db_data_production:
+  pg_data_production:
 networks:
   app-network:
     driver: bridge
