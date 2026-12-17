@@ -167,6 +167,11 @@ public partial class OAuthRegistrationService
 
         if (existingUser != null)
         {
+            if (existingUser.Role != Role.Admin && UserService.IsListedAdmin(existingUser.Email))
+            {
+                existingUser.Role = Role.Admin;
+                await _context.SaveChangesAsync();
+            }
             await SignInUserAsync(httpContext, existingUser);
             ClearPendingRegistration(httpContext);
             return (true, null, existingUser);
@@ -181,7 +186,7 @@ public partial class OAuthRegistrationService
             OrcidId = pending.Provider == "Orcid" ? pending.ProviderId : null,
             FirstName = !string.IsNullOrWhiteSpace(dto.FirstName) ? dto.FirstName.Trim() : pending.FirstName,
             LastName = !string.IsNullOrWhiteSpace(dto.LastName) ? dto.LastName.Trim() : pending.LastName,
-            Role = Role.None,
+            Role = UserService.IsListedAdmin(pending.Email) ? Role.Admin : Role.None,
             CreatedDate = DateTime.UtcNow
         };
 

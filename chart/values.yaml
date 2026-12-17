@@ -62,8 +62,6 @@ backend:
     # "true" or "false". Empty means true. When the seed runs, it also adds
     # the family of the JPL chemical kinetics evaluations.
     SEED_JPL_FAMILY: ""
-    # The role of a new user: None, Verifier or Admin. Empty means None.
-    DEFAULT_USER_ROLE: ""
   resources:
     requests:
       memory: "256Mi"
@@ -155,7 +153,8 @@ extraLabels: {}
 #   "GOOGLE_CLIENT_ID": "<google oauth client id>",
 #   "GOOGLE_CLIENT_SECRET": "<google oauth client secret>",
 #   "ORCID_CLIENT_ID": "<orcid oauth client id>",
-#   "ORCID_CLIENT_SECRET": "<orcid oauth client secret>"
+#   "ORCID_CLIENT_SECRET": "<orcid oauth client secret>",
+#   "ADMIN_EMAILS": "<optional: emails that get the admin role at sign-in>"
 # }
 externalSecrets:
   secretStoreName: deafult

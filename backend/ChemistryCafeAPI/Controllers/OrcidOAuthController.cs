@@ -89,6 +89,7 @@ namespace ChemistryCafeAPI.Controllers
             var existingUser = await userService.GetUserByOrcidIdAsync(orcidId.Value);
             if (existingUser != null)
             {
+                await userService.PromoteListedAdminAsync(existingUser);
                 ClaimsPrincipal claimsIdentity = orcidOAuthService.BuildClaimsPrincipal(existingUser);
                 await HttpContext.SignInAsync("Application", claimsIdentity);
                 string redirectUrl = Path.Combine(_urls.FrontendHost, "dashboard").Replace('\\', '/');

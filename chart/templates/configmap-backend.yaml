@@ -15,4 +15,3 @@ data:
   SEED_DATABASE: {{ .Values.backend.env.SEED_DATABASE | quote }}
   SEED_LEGACY_FAMILY: {{ .Values.backend.env.SEED_LEGACY_FAMILY | quote }}
   SEED_JPL_FAMILY: {{ .Values.backend.env.SEED_JPL_FAMILY | quote }}
-  DEFAULT_USER_ROLE: {{ .Values.backend.env.DEFAULT_USER_ROLE | quote }}

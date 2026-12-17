@@ -62,7 +62,7 @@ services:
       SEED_DATABASE: ${SEED_DATABASE:-}
       SEED_LEGACY_FAMILY: ${SEED_LEGACY_FAMILY:-}
       SEED_JPL_FAMILY: ${SEED_JPL_FAMILY:-}
-      DEFAULT_USER_ROLE: ${DEFAULT_USER_ROLE:-}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
     networks:
       - app-network
     depends_on:

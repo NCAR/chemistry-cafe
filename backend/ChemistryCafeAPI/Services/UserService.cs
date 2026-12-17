@@ -8,16 +8,39 @@ namespace ChemistryCafeAPI.Services
     public class UserService(ChemistryDbContext context, IHttpContextAccessor? httpContextAccessor = null)
     {
         /// <summary>
-        /// Gives the role of a new user from the DEFAULT_USER_ROLE setting.
-        /// The dev site sets "Admin". An empty or unknown value gives Role.None.
+        /// Tells if the list of admin emails holds the email. Commas, semicolons
+        /// or white space separate the emails in the list. The match ignores case.
         /// </summary>
-        public static Role NewUserRole(string? setting) =>
-            Enum.TryParse(setting?.Trim(), ignoreCase: true, out Role role) && Enum.IsDefined(role)
-                ? role
-                : Role.None;
+        public static bool IsAdminEmail(string? email, string? adminEmails)
+        {
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(adminEmails))
+            {
+                return false;
+            }
+            return adminEmails
+                .Split(new[] { ',', ';', ' ', '\t', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)
+                .Any(admin => string.Equals(admin, email.Trim(), StringComparison.OrdinalIgnoreCase));
+        }
 
-        private static Role NewUserRole() =>
-            NewUserRole(Environment.GetEnvironmentVariable("DEFAULT_USER_ROLE"));
+        /// <summary>
+        /// Tells if the ADMIN_EMAILS setting holds the email.
+        /// </summary>
+        public static bool IsListedAdmin(string? email) =>
+            IsAdminEmail(email, Environment.GetEnvironmentVariable("ADMIN_EMAILS"));
+
+        /// <summary>
+        /// Gives the admin role to a tracked user whose email is in the ADMIN_EMAILS
+        /// setting. The method does not remove the admin role from other users.
+        /// Call it before the sign-in puts the role in the cookie.
+        /// </summary>
+        public async Task PromoteListedAdminAsync(User user)
+        {
+            if (user.Role != Role.Admin && IsListedAdmin(user.Email))
+            {
+                user.Role = Role.Admin;
+                await context.SaveChangesAsync();
+            }
+        }
 
         /// <summary>
         /// Gives the current session's User ID (NameIdentifier claim) or null if not authenticated
@@ -218,7 +241,7 @@ namespace ChemistryCafeAPI.Services
                 user = new User();
                 user.Id = Guid.NewGuid();
                 user.Username = email;
-                user.Role = NewUserRole();
+                user.Role = Role.None;
                 user.Email = email;
                 user.CreatedDate = DateTime.UtcNow;
                 user.GoogleId = googleID;
@@ -228,6 +251,10 @@ namespace ChemistryCafeAPI.Services
             else
             {
                 user.Email = email;
+            }
+            if (IsListedAdmin(user.Email))
+            {
+                user.Role = Role.Admin;
             }
             await context.SaveChangesAsync();
             return user;
@@ -265,11 +292,15 @@ namespace ChemistryCafeAPI.Services
                 user = new User();
                 user.Id = Guid.NewGuid();
                 user.Username = name;
-                user.Role = NewUserRole();
+                user.Role = Role.None;
                 user.CreatedDate = DateTime.UtcNow;
                 user.OrcidId = orcidID;
                 context.Users.Add(user);
                 await context.SaveChangesAsync();
+            }
+            if (IsListedAdmin(user.Email))
+            {
+                user.Role = Role.Admin;
             }
             await context.SaveChangesAsync();
             return user;

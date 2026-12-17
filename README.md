@@ -66,7 +66,7 @@ client and add `http://localhost:8080/signin-orcid` to its "Redirect URIs".
 | `SEED_DATABASE` | | *(empty)* | *(empty)* |
 | `SEED_LEGACY_FAMILY` | | *(empty)* | *(empty)* |
 | `SEED_JPL_FAMILY` | | *(empty)* | *(empty)* |
-| `DEFAULT_USER_ROLE` | | *(empty)* | *(empty)* |
+| `ADMIN_EMAILS` | | *(empty)* | *(empty)* |
 
 `FRONTEND_HOST` is where the frontend is served (used for backend CORS and OAuth
 redirects); `BACKEND_BASE_URL` is the path prefix the backend is hosted under

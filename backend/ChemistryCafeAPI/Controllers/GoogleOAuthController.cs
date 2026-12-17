@@ -93,6 +93,7 @@ namespace ChemistryCafeAPI.Controllers
                 {
                     await userService.UpdateUserEmailAsync(existingUser.Id, emailClaim.Value);
                 }
+                await userService.PromoteListedAdminAsync(existingUser);
                 ClaimsPrincipal claimsIdentity = googleOAuthService.BuildClaimsPrincipal(existingUser);
                 await HttpContext.SignInAsync("Application", claimsIdentity);
                 string redirectUrl = Path.Combine(_urls.FrontendHost, "dashboard").Replace('\\', '/');

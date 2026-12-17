@@ -25,8 +25,6 @@ backend:
   env:
     ASPNETCORE_ENVIRONMENT: Production
     SEED_DATABASE: "true"
-    # Each new user on the dev site is an admin.
-    DEFAULT_USER_ROLE: Admin
   resources:
     requests:
       memory: 256Mi

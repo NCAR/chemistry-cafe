@@ -78,6 +78,10 @@ spec:
                 name: {{ include "chemistry-cafe.fullname" . }}-mysql
             - secretRef:
                 name: {{ include "chemistry-cafe.fullname" . }}-backend
+            # The secret is optional. Without it, no user becomes an admin at sign-in.
+            - secretRef:
+                name: {{ include "chemistry-cafe.fullname" . }}-admins
+                optional: true
           resources:
             {{- toYaml .Values.backend.resources | nindent 12 }}
           livenessProbe:
