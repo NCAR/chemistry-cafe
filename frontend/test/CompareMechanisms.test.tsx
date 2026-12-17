@@ -192,18 +192,18 @@ describe("CompareMechanisms page", () => {
     const input = await screen.findByRole("combobox", { name: "Mechanism A" });
     fireEvent.mouseDown(input);
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "Full (live)",
+      "Full",
       "Full-2020 (verified 2020-01-01)",
-      "Small (live)",
+      "Small",
     ]);
 
     await userEvent.type(input, "sma");
     await waitFor(() =>
       expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
-        "Small (live)",
+        "Small",
       ]),
     );
-    fireEvent.click(screen.getByRole("option", { name: "Small (live)" }));
+    fireEvent.click(screen.getByRole("option", { name: "Small" }));
     await waitFor(() =>
       expect(screen.getByTestId("query").textContent).toBe(
         "?family=fam&b=full&a=small",

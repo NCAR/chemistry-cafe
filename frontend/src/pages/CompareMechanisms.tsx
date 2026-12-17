@@ -117,7 +117,7 @@ export const CompareMechanisms: React.FC = () => {
     if (!family) return [];
     const liveChoices = editableMechanisms(family).map((m) => ({
       value: choiceValue(m.id),
-      label: `${m.name || "<No Name>"} (live)`,
+      label: m.name || "<No Name>",
       mechanismId: m.id,
     }));
     const versionChoices = (family.verifiedVersions ?? []).map((v) => ({
