@@ -48,6 +48,7 @@ const typeLabels: Record<string, string> = {
   SURFACE: "Surface",
   TAYLOR_SERIES: "Taylor series",
   TERNARY_CHEMICAL_ACTIVATION: "Ternary chemical activation",
+  TERNARY_CHEMICAL_ACTIVATION_JPL19: "Ternary chemical activation (JPL-19)",
   TROE: "Troe",
   TUNNELING: "Tunneling",
   USER_DEFINED: "User defined",
@@ -137,14 +138,22 @@ const arrheniusTex = (reaction: ExportReaction) => {
   return terms.join("\\,");
 };
 
-/** Writes the k0 or kinf part of a Troe reaction. */
-const troePart = (reaction: ExportReaction, prefix: "k0" | "kinf") => {
+/**
+ * Writes the k0, kinf, or kint part of a Troe reaction. A JPL-19 reaction
+ * has a reference temperature D for each part. A Troe reaction uses 300 K.
+ */
+const troePart = (
+  reaction: ExportReaction,
+  prefix: "k0" | "kinf" | "kint",
+  withD = false,
+) => {
   const a = rateParameter(reaction, `${prefix}_A`, 1);
   const b = rateParameter(reaction, `${prefix}_B`);
   const c = rateParameter(reaction, `${prefix}_C`);
+  const d = withD ? rateParameter(reaction, `${prefix}_D`, 298) : 300;
   const terms = [latexNumber(a)];
   if (c !== 0) terms.push(`\\exp(${latexNumber(c)}/T)`);
-  if (b !== 0) terms.push(`(T/300)^{${latexNumber(b)}}`);
+  if (b !== 0) terms.push(`(T/${latexNumber(d)})^{${latexNumber(b)}}`);
   return terms.join("\\,");
 };
 
@@ -164,6 +173,17 @@ export const latexRate = (reaction: ExportReaction): string => {
       const parts = [
         `k_0 = ${troePart(reaction, "k0")}`,
         `k_\\infty = ${troePart(reaction, "kinf")}`,
+        `F_c = ${latexNumber(rateParameter(reaction, "Fc", 0.6))}`,
+      ];
+      if (n !== 1) parts.push(`N = ${latexNumber(n)}`);
+      return parts.join(",\\ ");
+    }
+    case "TERNARY_CHEMICAL_ACTIVATION_JPL19": {
+      const n = rateParameter(reaction, "N", 1);
+      const parts = [
+        `k_0 = ${troePart(reaction, "k0", true)}`,
+        `k_\\infty = ${troePart(reaction, "kinf", true)}`,
+        `k_{\\mathrm{int}} = ${troePart(reaction, "kint", true)}`,
         `F_c = ${latexNumber(rateParameter(reaction, "Fc", 0.6))}`,
       ];
       if (n !== 1) parts.push(`N = ${latexNumber(n)}`);

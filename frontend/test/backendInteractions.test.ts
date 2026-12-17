@@ -404,6 +404,75 @@ describe("Ternary Chemical Activation parameter translation", () => {
   });
 });
 
+describe("JPL-19 Ternary Chemical Activation parameter translation", () => {
+  const apiParameters = {
+    k0A: 2500.0,
+    k0B: -2.1,
+    k0C: 0,
+    k0D: 298,
+    kinfA: 660000.0,
+    kinfB: 1.3,
+    kinfC: 0,
+    kinfD: 298,
+    kintA: 110000.0,
+    kintB: 0,
+    kintC: -65,
+    kintD: 298,
+    fc: 0.6,
+    n: 1,
+  };
+  const jpl19Reaction: Reaction = {
+    id: "00000000-0000-0000-0000-000000000000",
+    name: "jpl19",
+    description: "",
+    type: "TERNARY_CHEMICAL_ACTIVATION_JPL19",
+    reactants: [],
+    products: [],
+    attributes: {
+      k0A: { key: "k0A", value: 2500.0 },
+      k0B: { key: "k0B", value: -2.1 },
+      k0C: { key: "k0C", value: 0 },
+      k0D: { key: "k0D", value: 298 },
+      kinfA: { key: "kinfA", value: 660000.0 },
+      kinfB: { key: "kinfB", value: 1.3 },
+      kinfC: { key: "kinfC", value: 0 },
+      kinfD: { key: "kinfD", value: 298 },
+      kintA: { key: "kintA", value: 110000.0 },
+      kintB: { key: "kintB", value: 0 },
+      kintC: { key: "kintC", value: -65 },
+      kintD: { key: "kintD", value: 298 },
+      Fc: { key: "Fc", value: 0.6 },
+      N: { key: "N", value: 1 },
+    },
+  };
+
+  test("frontendToAPIReaction writes all 14 parameters to the ternaryChemicalActivationJpl19 field", () => {
+    expect(
+      frontendToAPIReaction(jpl19Reaction).ternaryChemicalActivationJpl19,
+    ).toEqual(apiParameters);
+  });
+
+  test("apiToFrontendReaction reads the ternaryChemicalActivationJpl19 field into reaction.attributes", () => {
+    const result = apiToFrontendReaction({
+      id: "00000000-0000-0000-0000-000000000000",
+      name: "jpl19",
+      reactionType: "TERNARY_CHEMICAL_ACTIVATION_JPL19",
+      ternaryChemicalActivationJpl19: apiParameters,
+      reactants: [],
+      products: [],
+    });
+    expect(
+      Object.fromEntries(
+        Object.entries(result.attributes).map(([k, a]) => [k, a.value]),
+      ),
+    ).toEqual(
+      Object.fromEntries(
+        Object.entries(jpl19Reaction.attributes).map(([k, a]) => [k, a.value]),
+      ),
+    );
+  });
+});
+
 describe("Branched (no RO2) parameter translation", () => {
   const branchedReaction: Reaction = {
     id: "00000000-0000-0000-0000-000000000000",

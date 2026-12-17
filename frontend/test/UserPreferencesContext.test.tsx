@@ -34,6 +34,7 @@ const allMolecule: APIUserPreferences = {
   branchedRateUnits: "Molecule",
   taylorSeriesRateUnits: "Molecule",
   ternaryChemicalActivationRateUnits: "Molecule",
+  ternaryChemicalActivationJpl19RateUnits: "Molecule",
   troeRateUnits: "Molecule",
   tunnelingRateUnits: "Molecule",
   activationParameter: "Ea",

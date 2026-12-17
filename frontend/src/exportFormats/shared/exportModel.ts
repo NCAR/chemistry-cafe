@@ -176,6 +176,7 @@ const unitKeys: Record<string, string> = {
   X: "X",
   k0_A: "k0A",
   kinf_A: "kinfA",
+  kint_A: "kintA",
 };
 
 /**

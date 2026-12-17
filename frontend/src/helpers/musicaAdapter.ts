@@ -29,7 +29,8 @@ type MusicaReaction = InstanceType<
   (typeof reactionTypes)[keyof typeof reactionTypes]
 >;
 
-const V1_VERSION = "1.0.0";
+// TERNARY_CHEMICAL_ACTIVATION_JPL19 needs version 1.4 or newer.
+const V1_VERSION = "1.4.0";
 
 /** Convert a value to a number. */
 const num = (value: unknown, fallback: number): number =>
@@ -366,6 +367,56 @@ const TERNARY_CHEMICAL_ACTIVATION: ReactionAdapter = {
   }),
 };
 
+const TERNARY_CHEMICAL_ACTIVATION_JPL19: ReactionAdapter = {
+  toMusica: (r, ctx) =>
+    new reactionTypes.TernaryChemicalActivationJPL19({
+      name: r.name,
+      k0_A: num(r.attributes["k0A"]?.value, 1.0),
+      k0_B: num(r.attributes["k0B"]?.value, 0.0),
+      k0_C: num(r.attributes["k0C"]?.value, 0.0),
+      k0_D: num(r.attributes["k0D"]?.value, 298.0),
+      kinf_A: num(r.attributes["kinfA"]?.value, 1.0),
+      kinf_B: num(r.attributes["kinfB"]?.value, 0.0),
+      kinf_C: num(r.attributes["kinfC"]?.value, 0.0),
+      kinf_D: num(r.attributes["kinfD"]?.value, 298.0),
+      kint_A: num(r.attributes["kintA"]?.value, 1.0),
+      kint_B: num(r.attributes["kintB"]?.value, 0.0),
+      kint_C: num(r.attributes["kintC"]?.value, 0.0),
+      kint_D: num(r.attributes["kintD"]?.value, 298.0),
+      Fc: num(r.attributes["Fc"]?.value, 0.6),
+      N: num(r.attributes["N"]?.value, 1.0),
+      gas_phase: r.gasPhaseId ? ctx.phaseName(String(r.gasPhaseId)) : undefined,
+      reactants: componentsToMusica(r.reactants, ctx),
+      products: componentsToMusica(r.products, ctx),
+    }),
+
+  fromMusica: (json) => ({
+    id: generateID(),
+    name: json.name ?? "",
+    description: null,
+    type: reactionTypes.TernaryChemicalActivationJPL19.type,
+    gasPhaseId: json["gas phase"] ?? undefined,
+    attributes: attrsFromParams({
+      k0A: json.k0_A,
+      k0B: json.k0_B,
+      k0C: json.k0_C,
+      k0D: json.k0_D,
+      kinfA: json.kinf_A,
+      kinfB: json.kinf_B,
+      kinfC: json.kinf_C,
+      kinfD: json.kinf_D,
+      kintA: json.kint_A,
+      kintB: json.kint_B,
+      kintC: json.kint_C,
+      kintD: json.kint_D,
+      Fc: json.Fc,
+      N: json.N,
+    }),
+    reactants: componentsFromJSON(json.reactants),
+    products: componentsFromJSON(json.products),
+  }),
+};
+
 const TROE: ReactionAdapter = {
   toMusica: (r, ctx) =>
     new reactionTypes.Troe({
@@ -465,6 +516,7 @@ const REACTION_ADAPTERS: Partial<Record<ReactionTypeName, ReactionAdapter>> = {
   SURFACE,
   TAYLOR_SERIES,
   TERNARY_CHEMICAL_ACTIVATION,
+  TERNARY_CHEMICAL_ACTIVATION_JPL19,
   TROE,
   TUNNELING,
   USER_DEFINED,

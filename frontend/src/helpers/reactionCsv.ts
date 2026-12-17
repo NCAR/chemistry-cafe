@@ -50,7 +50,9 @@ const ARRHENIUS_LIKE: Array<ReactionTypeName> = ["ARRHENIUS", "TAYLOR_SERIES"];
 const FALLOFF: Array<ReactionTypeName> = [
   "TROE",
   "TERNARY_CHEMICAL_ACTIVATION",
+  "TERNARY_CHEMICAL_ACTIVATION_JPL19",
 ];
+const JPL19: Array<ReactionTypeName> = ["TERNARY_CHEMICAL_ACTIVATION_JPL19"];
 
 export const reactionCsvColumns: Array<ReactionCsvColumn> = [
   { label: "A", key: "A", types: [...ARRHENIUS_LIKE, "TUNNELING"] },
@@ -82,12 +84,20 @@ export const reactionCsvColumns: Array<ReactionCsvColumn> = [
     key: "kinfA",
     types: ["TERNARY_CHEMICAL_ACTIVATION"],
   },
+  { label: "jpl19 k0A", key: "k0A", types: JPL19 },
+  { label: "jpl19 kinfA", key: "kinfA", types: JPL19 },
+  { label: "jpl19 kintA", key: "kintA", types: JPL19 },
   { label: "k0B", key: "k0B", types: FALLOFF },
   { label: "k0C", key: "k0C", types: FALLOFF, unit: "K" },
   { label: "kinfB", key: "kinfB", types: FALLOFF },
   { label: "kinfC", key: "kinfC", types: FALLOFF, unit: "K" },
   { label: "Fc", key: "Fc", types: FALLOFF },
   { label: "N", key: "N", types: FALLOFF },
+  { label: "k0D", key: "k0D", types: JPL19, unit: "K" },
+  { label: "kinfD", key: "kinfD", types: JPL19, unit: "K" },
+  { label: "kintB", key: "kintB", types: JPL19 },
+  { label: "kintC", key: "kintC", types: JPL19, unit: "K" },
+  { label: "kintD", key: "kintD", types: JPL19, unit: "K" },
   { label: "X", key: "X", types: ["BRANCHED_NO_RO2"] },
   { label: "Y", key: "Y", types: ["BRANCHED_NO_RO2"], unit: "K" },
   { label: "a0", key: "a0", types: ["BRANCHED_NO_RO2"] },

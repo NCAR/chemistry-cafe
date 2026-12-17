@@ -1,3 +1,4 @@
+import { parseMechanism } from "../src/helpers/musicaParser";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   Family,
@@ -219,6 +220,32 @@ const ternaryChemicalActivationReaction: Reaction = {
   products: [{ speciesId: product.id, coefficient: 1 }],
 };
 
+const ternaryJpl19Reaction: Reaction = {
+  id: "reaction-ternary-jpl19",
+  name: "ternary jpl19",
+  description: null,
+  type: "TERNARY_CHEMICAL_ACTIVATION_JPL19",
+  gasPhaseId: gasPhase.id,
+  attributes: attrs({
+    k0A: 1,
+    k0B: 2,
+    k0C: 3,
+    k0D: 290,
+    kinfA: 4,
+    kinfB: 5,
+    kinfC: 6,
+    kinfD: 295,
+    kintA: 7,
+    kintB: 8,
+    kintC: 9,
+    kintD: 300,
+    Fc: 0.5,
+    N: 2,
+  }),
+  reactants: [{ speciesId: reactant.id, coefficient: 1 }],
+  products: [{ speciesId: product.id, coefficient: 1 }],
+};
+
 const troeReaction: Reaction = {
   id: "reaction-troe",
   name: "troe",
@@ -276,6 +303,7 @@ const reactions = [
   surfaceReaction,
   taylorSeriesReaction,
   ternaryChemicalActivationReaction,
+  ternaryJpl19Reaction,
   troeReaction,
   tunnelingReaction,
   userDefinedReaction,
@@ -391,10 +419,10 @@ describe("Mechanism Serialization", () => {
 
   it("always emits a pinned version on export (JSON and YAML)", () => {
     expect(JSON.parse(serializeMechanismJSON(mechanism, family)).version).toBe(
-      "1.0.0",
+      "1.4.0",
     );
     expect(YAML.parse(serializeMechanismYAML(mechanism, family)).version).toBe(
-      "1.0.0",
+      "1.4.0",
     );
   });
 });
@@ -843,6 +871,68 @@ describe("Reaction type serialization and deserialization", () => {
       expect(back.attributes["k0A"]?.value).toBe(1);
       expect(back.attributes["Fc"]?.value).toBe(0.5);
       expect(back.attributes["N"]?.value).toBe(1);
+      expect(importedName(String(back.reactants[0].speciesId))).toBe(
+        reactant.name,
+      );
+      expect(reactionHasGasPhase(back, importedGasPhase()!.id)).toBe(true);
+    });
+  });
+
+  describe("TERNARY_CHEMICAL_ACTIVATION_JPL19", () => {
+    it("serializes", () => {
+      const rx = reactionOfType("TERNARY_CHEMICAL_ACTIVATION_JPL19");
+      expect(rx).toMatchObject({
+        k0_A: 1,
+        k0_B: 2,
+        k0_C: 3,
+        k0_D: 290,
+        kinf_A: 4,
+        kinf_B: 5,
+        kinf_C: 6,
+        kinf_D: 295,
+        kint_A: 7,
+        kint_B: 8,
+        kint_C: 9,
+        kint_D: 300,
+        Fc: 0.5,
+        N: 2,
+        "gas phase": "gas",
+      });
+    });
+
+    it("gives a file that the musica parser accepts", async () => {
+      const jpl19Mechanism: Mechanism = {
+        ...mechanism,
+        speciesIds: [reactant.id, product.id],
+        reactionIds: [ternaryJpl19Reaction.id],
+        phaseIds: [gasPhase.id],
+      };
+      expect(
+        await parseMechanism(serializeMechanismJSON(jpl19Mechanism, family)),
+      ).toEqual([]);
+    });
+
+    it("deserializes", () => {
+      const back = importedReactionOfType("TERNARY_CHEMICAL_ACTIVATION_JPL19");
+      const values = Object.fromEntries(
+        Object.entries(back.attributes).map(([k, a]) => [k, a?.value]),
+      );
+      expect(values).toEqual({
+        k0A: 1,
+        k0B: 2,
+        k0C: 3,
+        k0D: 290,
+        kinfA: 4,
+        kinfB: 5,
+        kinfC: 6,
+        kinfD: 295,
+        kintA: 7,
+        kintB: 8,
+        kintC: 9,
+        kintD: 300,
+        Fc: 0.5,
+        N: 2,
+      });
       expect(importedName(String(back.reactants[0].speciesId))).toBe(
         reactant.name,
       );

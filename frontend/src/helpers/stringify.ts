@@ -23,6 +23,8 @@ export const reactionTypeToString = (reactionType: string): string => {
       return "Taylor Series";
     case "TERNARY_CHEMICAL_ACTIVATION":
       return "Ternary Chemical Activation";
+    case "TERNARY_CHEMICAL_ACTIVATION_JPL19":
+      return "Ternary Chemical Activation (JPL-19)";
     case "TROE":
       return "Troe (Fall-Off)";
     case "TUNNELING":

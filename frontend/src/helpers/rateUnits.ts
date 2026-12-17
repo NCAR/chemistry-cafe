@@ -16,6 +16,8 @@ export const defaultRateUnits: RateUnits = "Molecule";
 // (rate_constant_functions.hpp in MICM):
 //   Troe:                        k = k0[M] / (1 + k0[M]/kinf) F, so k0 has the order n + 1.
 //   Ternary chemical activation: k = k0 / (1 + k0[M]/kinf) F, so kinf has the order n - 1.
+//   JPL-19 chemical activation:  k = kf + kint (1 - kf/kinf), and kf is the Troe rate,
+//                                so k0 has the order n + 1, and kinf and kint have the order n.
 // JPL gives the same units. For OH + CO, k0 is in cm3 molecule-1 s-1 and kinf
 // is in s-1.
 export const rateUnitParameters = {
@@ -23,6 +25,7 @@ export const rateUnitParameters = {
   BRANCHED_NO_RO2: { X: 0 },
   TAYLOR_SERIES: { A: 0 },
   TERNARY_CHEMICAL_ACTIVATION: { k0A: 0, kinfA: -1 },
+  TERNARY_CHEMICAL_ACTIVATION_JPL19: { k0A: 1, kinfA: 0, kintA: 0 },
   TROE: { k0A: 1, kinfA: 0 },
   TUNNELING: { A: 0 },
 } satisfies Partial<Record<ReactionTypeName, Record<string, number>>>;
