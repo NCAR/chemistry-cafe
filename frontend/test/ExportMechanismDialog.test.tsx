@@ -340,7 +340,6 @@ describe("ExportMechanismDialog: Open in MusicBox Interactive", () => {
     await clickOpen(makeFamily(true));
     // The tab opens at once, in the click, so the browser does not block it.
     expect(open).toHaveBeenCalledTimes(1);
-    await new Promise((resolve) => setTimeout(resolve, 0));
     sendReady();
 
     await waitFor(() => expect(target.postMessage).toHaveBeenCalled());
@@ -350,16 +349,15 @@ describe("ExportMechanismDialog: Open in MusicBox Interactive", () => {
     expect(JSON.parse(await readText(message.file)).name).toBe(mechanism.name);
   });
 
-  it("closes the tab and shows the problems of an invalid mechanism", async () => {
+  it("sends an invalid mechanism without a check", async () => {
     await clickOpen(makeFamily(false));
+    expect(open).toHaveBeenCalledTimes(1);
+    sendReady();
 
-    expect(
-      await screen.findByTestId("validation-errors-modal"),
-    ).toHaveTextContent("before you open it in MusicBox Interactive");
-    expect(target.close).toHaveBeenCalled();
-
-    fireEvent.click(screen.getByText("Open current, unverified state"));
-    expect(open).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(target.postMessage).toHaveBeenCalled());
+    expect(target.postMessage.mock.calls[0][0].type).toBe(MECHANISM_MESSAGE);
+    expect(target.close).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("validation-errors-modal")).toBeNull();
   });
 
   it("tells the user when the browser blocks the tab", async () => {

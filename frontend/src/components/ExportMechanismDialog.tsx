@@ -111,9 +111,6 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
   // The items that the format cannot write. The user must accept them to
   // download the file.
   const [problems, setProblems] = useState<ExportProblem[]>([]);
-  const [pendingAction, setPendingAction] = useState<
-    "download" | "open" | null
-  >(null);
 
   // The parent can make a new array on each render, so the load effect reads
   // the choices from a ref.
@@ -128,7 +125,6 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
     setExportError(null);
     setPopupBlocked(false);
     setValidationErrors([]);
-    setPendingAction(null);
     setPreviewOpen(false);
     setProblems([]);
   }, [open, initialChoiceId, initialFormatId]);
@@ -194,7 +190,6 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
       if (checks) {
         const errors = await validateMechanism(target.mechanism, target.family);
         if (errors.length > 0) {
-          setPendingAction("download");
           setValidationErrors(errors);
           return;
         }
@@ -209,63 +204,40 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
 
   /**
    * Opens MusicBox Interactive in a new tab and sends the mechanism to it.
-   * The tab opens before the check, because the browser can block a popup
-   * that opens after an `await`. If the check fails, the tab closes and the
-   * problems show.
+   * The dialog does not check the mechanism first, so it listens for
+   * MusicBox Interactive at once and does not miss its "ready" message.
    */
-  const openInMusicBox = (validate: boolean) => {
+  const openInMusicBox = () => {
     if (!target) return;
     const { mechanism, family } = target;
-    const createFile = () =>
-      new File([serializeMechanismJSON(mechanism, family)], "mechanism.json", {
-        type: "application/json",
-      });
     const musicBox = openMusicBoxWindow();
     if (!musicBox) {
       setPopupBlocked(true);
       return;
     }
     setPopupBlocked(false);
-    if (!validate) {
-      sendFileToMusicBox(musicBox, createFile);
-      onClose();
-      return;
-    }
-    setBusy(true);
-    validateMechanism(mechanism, family)
-      .then((errors) => {
-        if (errors.length > 0) {
-          musicBox.close();
-          setPendingAction("open");
-          setValidationErrors(errors);
-          return;
-        }
-        sendFileToMusicBox(musicBox, createFile);
-        onClose();
-      })
-      .catch((e: unknown) => {
-        musicBox.close();
-        setExportError(errorMessage(e));
-      })
-      .finally(() => setBusy(false));
+    sendFileToMusicBox(
+      musicBox,
+      () =>
+        new File(
+          [serializeMechanismJSON(mechanism, family)],
+          "mechanism.json",
+          {
+            type: "application/json",
+          },
+        ),
+    );
+    onClose();
   };
 
-  const closeValidationErrors = () => {
-    setValidationErrors([]);
-    setPendingAction(null);
-  };
+  const closeValidationErrors = () => setValidationErrors([]);
 
   const handleAnyway = () => {
     if (!target) return;
-    const action = pendingAction;
     closeValidationErrors();
-    if (action === "open") {
-      openInMusicBox(false);
-    } else {
-      checkThenDownload(target).catch((e: unknown) =>
-        setExportError(errorMessage(e)),
-      );
-    }
+    checkThenDownload(target).catch((e: unknown) =>
+      setExportError(errorMessage(e)),
+    );
   };
 
   const downloadAnyway = () => {
@@ -324,7 +296,7 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
                       data-testid="export-open-in-musicbox"
                       startIcon={<OpenInNewIcon />}
                       disabled={!target || busy}
-                      onClick={() => openInMusicBox(choice?.validate !== false)}
+                      onClick={openInMusicBox}
                       sx={{ mb: 1.5 }}
                     >
                       Open in MusicBox Interactive
@@ -467,16 +439,7 @@ export const ExportMechanismDialog: React.FC<ExportMechanismDialogProps> = ({
         <ValidationErrorsModal
           open={validationErrors.length > 0}
           onClose={closeValidationErrors}
-          message={
-            pendingAction === "open"
-              ? `Fix these problems in "${target.mechanism.name}" before you open it in MusicBox Interactive.`
-              : `Fix these problems in "${target.mechanism.name}" before you download it.`
-          }
-          anywayLabel={
-            pendingAction === "open"
-              ? "Open current, unverified state"
-              : undefined
-          }
+          message={`Fix these problems in "${target.mechanism.name}" before you download it.`}
           family={target.family}
           errors={validationErrors}
           onDownloadAnyway={handleAnyway}
