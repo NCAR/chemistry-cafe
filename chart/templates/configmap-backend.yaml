@@ -14,3 +14,4 @@ data:
   BACKEND_BASE_URL: {{ .Values.backend.backendBaseUrl | quote }}
   SEED_DATABASE: {{ .Values.backend.env.SEED_DATABASE | quote }}
   SEED_LEGACY_FAMILY: {{ .Values.backend.env.SEED_LEGACY_FAMILY | quote }}
+  SEED_JPL_FAMILY: {{ .Values.backend.env.SEED_JPL_FAMILY | quote }}

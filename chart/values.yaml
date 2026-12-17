@@ -59,6 +59,9 @@ backend:
     # "true" or "false". Empty means true. When the seed runs, it also adds
     # the "Legacy Chemistry Cafe" family from the snapshot of the old database.
     SEED_LEGACY_FAMILY: ""
+    # "true" or "false". Empty means true. When the seed runs, it also adds
+    # the family of the JPL chemical kinetics evaluations.
+    SEED_JPL_FAMILY: ""
   resources:
     requests:
       memory: "256Mi"

@@ -152,13 +152,13 @@ function collectOtherProperties(source) {
 }
 
 // Sets seed.otherProperties from the source's "__" keys; omitted when none.
-function withOtherProperties(seed, source) {
+export function withOtherProperties(seed, source) {
   const otherProperties = collectOtherProperties(source);
   if (Object.keys(otherProperties).length > 0) seed.otherProperties = otherProperties;
   return seed;
 }
 
-function speciesToSeed(s) {
+export function speciesToSeed(s) {
   const seed = { name: s.name };
   for (const [key, value] of Object.entries(s)) {
     if (key === "name") continue;
@@ -170,7 +170,7 @@ function speciesToSeed(s) {
 
 const componentName = (c) => (typeof c === "string" ? c : c.name);
 
-function reactionToSeed(r, index) {
+export function reactionToSeed(r, index) {
   const reactants = (r.reactants ?? []).map((c) => ({
     name: componentName(c),
     coefficient: c.coefficient ?? 1,
@@ -290,15 +290,21 @@ function buildFamily(name, keys) {
   };
 }
 
-const seed = {
-  families: Object.entries(FAMILIES).map(([name, keys]) => buildFamily(name, keys)),
-};
+function main() {
+  const seed = {
+    families: Object.entries(FAMILIES).map(([name, keys]) => buildFamily(name, keys)),
+  };
 
-writeFileSync(join(here, "seed.json"), JSON.stringify(seed, null, 2) + "\n");
+  writeFileSync(join(here, "seed.json"), JSON.stringify(seed, null, 2) + "\n");
 
-for (const f of seed.families) {
-  console.log(
-    `${f.name}: ${f.species.length} species, ${f.phases.length} phases, ` +
-      `${f.mechanisms.length} mechanisms (${f.mechanisms.map((m) => `${m.name}:${m.reactions.length}rx`).join(", ")})`,
-  );
+  for (const f of seed.families) {
+    console.log(
+      `${f.name}: ${f.species.length} species, ${f.phases.length} phases, ` +
+        `${f.mechanisms.length} mechanisms (${f.mechanisms.map((m) => `${m.name}:${m.reactions.length}rx`).join(", ")})`,
+    );
+  }
 }
+
+// Other scripts (Jpl/generate-jpl-seed.mjs) import the converters. Only a
+// direct run writes seed.json.
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();

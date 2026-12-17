@@ -61,6 +61,7 @@ change to `main`.
 | `imageTag` | Container image tag | `latest` |
 | `backend.env.SEED_DATABASE` | `true` adds the default families to an empty database | `""` |
 | `backend.env.SEED_LEGACY_FAMILY` | `false` stops the seed of the legacy family. Empty means `true` | `""` |
+| `backend.env.SEED_JPL_FAMILY` | `false` stops the seed of the JPL family. Empty means `true` | `""` |
 | `ingress.enabled` | Enable ingress | `true` |
 | `ingress.className` | Ingress class name | `traefik` |
 | `mysql.persistence.enabled` | Enable MySQL persistence | `true` |

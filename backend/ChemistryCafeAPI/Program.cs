@@ -5,6 +5,7 @@ using ChemistryCafeAPI.Controllers;
 using System.Diagnostics.CodeAnalysis;
 using ChemistryCafeAPI.Models;
 using ChemistryCafeAPI.SeedData;
+using ChemistryCafeAPI.SeedData.Jpl;
 using ChemistryCafeAPI.SeedData.Legacy;
 using dotenv.net;
 using Microsoft.EntityFrameworkCore;
@@ -252,29 +253,51 @@ public class Program {
                 DbInitializer.Seed(context);
             }
 
+            // SEED_JPL_FAMILY (default true) adds the family of the JPL
+            // chemical kinetics evaluations from SeedData/Jpl/jpl-seed.json.gz.
             // SEED_LEGACY_FAMILY (default true) adds the family of the old
             // Chemistry Cafe from SeedData/Legacy/oldcafe-snapshot.json.gz,
             // with a verified version for each of the 313 old tags.
-            if (EnvironmentFlag("SEED_LEGACY_FAMILY", true))
+            bool seedJpl = EnvironmentFlag("SEED_JPL_FAMILY", true);
+            bool seedLegacy = EnvironmentFlag("SEED_LEGACY_FAMILY", true);
+            if (seedJpl || seedLegacy)
             {
-                var seedLogger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("LegacyFamilySeeder");
-                // The import takes longer than the health checks wait, so it
-                // runs after the app starts.
+                var loggers = app.Services.GetRequiredService<ILoggerFactory>();
+                // The imports take longer than the health checks wait, so they
+                // run after the app starts. They run one after the other, so
+                // that they do not both make the owner of the families.
                 app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
                 {
-                    try
+                    // The DbContext options belong to a scope. Each context
+                    // that a seed makes uses the services of that scope, so
+                    // the scope must stay open until the seeds end.
+                    await using var scope = app.Services.CreateAsyncScope();
+                    var seedOptions = scope.ServiceProvider.GetRequiredService<DbContextOptions<ChemistryDbContext>>();
+                    if (seedJpl)
                     {
-                        // The DbContext options belong to a scope. Each context
-                        // that the seed makes uses the services of that scope,
-                        // so the scope must stay open until the seed ends.
-                        await using var scope = app.Services.CreateAsyncScope();
-                        var seedOptions = scope.ServiceProvider.GetRequiredService<DbContextOptions<ChemistryDbContext>>();
-                        await LegacyFamilySeeder.SeedAsync(seedOptions, withTags: true,
-                            message => seedLogger.LogInformation("{Message}", message));
+                        var jplLogger = loggers.CreateLogger("JplFamilySeeder");
+                        try
+                        {
+                            await JplFamilySeeder.SeedAsync(seedOptions,
+                                message => jplLogger.LogInformation("{Message}", message));
+                        }
+                        catch (Exception ex)
+                        {
+                            jplLogger.LogError(ex, "The JPL family seed failed.");
+                        }
                     }
-                    catch (Exception ex)
+                    if (seedLegacy)
                     {
-                        seedLogger.LogError(ex, "The legacy family seed failed.");
+                        var seedLogger = loggers.CreateLogger("LegacyFamilySeeder");
+                        try
+                        {
+                            await LegacyFamilySeeder.SeedAsync(seedOptions, withTags: true,
+                                message => seedLogger.LogInformation("{Message}", message));
+                        }
+                        catch (Exception ex)
+                        {
+                            seedLogger.LogError(ex, "The legacy family seed failed.");
+                        }
                     }
                 }));
             }

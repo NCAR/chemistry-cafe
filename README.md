@@ -65,6 +65,7 @@ client and add `http://localhost:8080/signin-orcid` to its "Redirect URIs".
 | `BACKEND_BASE_URL` | | `/` | `/` |
 | `SEED_DATABASE` | | *(empty)* | *(empty)* |
 | `SEED_LEGACY_FAMILY` | | *(empty)* | *(empty)* |
+| `SEED_JPL_FAMILY` | | *(empty)* | *(empty)* |
 
 `FRONTEND_HOST` is where the frontend is served (used for backend CORS and OAuth
 redirects); `BACKEND_BASE_URL` is the path prefix the backend is hosted under
@@ -78,6 +79,11 @@ When the seed runs, it also adds the "Legacy Chemistry Cafe" family from a
 snapshot of the old database, with a verified version for each old tag.
 `SEED_LEGACY_FAMILY` (empty means `true`) controls this part. See
 [backend/OldCafeImport/README.md](backend/OldCafeImport/README.md).
+
+The seed also adds the "JPL Chemical Kinetics Evaluations" family, with one
+mechanism for each JPL evaluation. `SEED_JPL_FAMILY` (empty means `true`)
+controls this part. See
+[backend/ChemistryCafeAPI/SeedData/Jpl/README.md](backend/ChemistryCafeAPI/SeedData/Jpl/README.md).
 
 ### Running Chemistry Cafe with Docker Compose
 

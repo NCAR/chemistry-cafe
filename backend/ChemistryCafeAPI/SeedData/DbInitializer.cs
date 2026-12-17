@@ -34,14 +34,7 @@ public static class DbInitializer
             return;
         }
 
-        var owner = context.Users.FirstOrDefault(u => u.Username == "NCAR")
-            ?? context.Users.FirstOrDefault(u => u.Username == "seed")
-            ?? new User { Id = Guid.NewGuid(), Username = "NCAR", FirstName = "NCAR", Role = Role.Admin };
-        if (owner.Username == "seed")
-        {
-            owner.Username = "NCAR";
-            owner.FirstName = "NCAR";
-        }
+        var owner = FindOrCreateOwner(context);
 
         foreach (var seedFamily in root.Families)
         {
@@ -60,10 +53,28 @@ public static class DbInitializer
         context.SaveChanges();
     }
 
+    /// <summary>
+    /// Gives the "NCAR" user that owns the seeded families. An older database
+    /// calls this user "seed", so the method renames it. The caller saves a
+    /// new user with the family.
+    /// </summary>
+    internal static User FindOrCreateOwner(ChemistryDbContext context)
+    {
+        var owner = context.Users.FirstOrDefault(u => u.Username == "NCAR")
+            ?? context.Users.FirstOrDefault(u => u.Username == "seed")
+            ?? new User { Id = Guid.NewGuid(), Username = "NCAR", FirstName = "NCAR", Role = Role.Admin };
+        if (owner.Username == "seed")
+        {
+            owner.Username = "NCAR";
+            owner.FirstName = "NCAR";
+        }
+        return owner;
+    }
+
     // Builds a whole Family graph wired by navigation properties. A single
     // SaveChanges cascade-inserts species, phases, reactions (with their
     // reactants/products/attributes) and the mechanism join rows.
-    private static Family BuildFamily(SeedFamily seedFamily, User owner)
+    internal static Family BuildFamily(SeedFamily seedFamily, User owner, Guid? familyId = null)
     {
         var version = new FamilyVersion
         {
@@ -72,7 +83,7 @@ public static class DbInitializer
 
         var family = new Family
         {
-            Id = Guid.NewGuid(),
+            Id = familyId ?? Guid.NewGuid(),
             Name = seedFamily.Name,
             Owner = owner,
             IsPublic = true,
@@ -128,6 +139,33 @@ public static class DbInitializer
             version.Phases.Add(phase);
         }
 
+        var sharedReactions = new Dictionary<string, Reaction>();
+        foreach (var seedReaction in seedFamily.Reactions)
+        {
+            var reaction = BuildReaction(seedReaction, version, speciesByName, phaseByName);
+            sharedReactions.Add(seedReaction.Id
+                ?? throw new InvalidOperationException($"The shared reaction \"{seedReaction.Name}\" has no id."), reaction);
+            version.Reactions.Add(reaction);
+        }
+
+        for (int i = 0; i < seedFamily.ReactionGroups.Count; i++)
+        {
+            var seedGroup = seedFamily.ReactionGroups[i];
+            var group = new ReactionGroup
+            {
+                Id = Guid.NewGuid(),
+                Name = seedGroup.Name,
+                Description = seedGroup.Description,
+                SortOrder = i,
+                FamilyVersion = version,
+            };
+            foreach (var reactionId in seedGroup.ReactionIds)
+            {
+                sharedReactions[reactionId].ReactionGroup = group;
+            }
+            version.ReactionGroups.Add(group);
+        }
+
         foreach (var seedMechanism in seedFamily.Mechanisms)
         {
             var mechanism = new Mechanism
@@ -152,57 +190,71 @@ public static class DbInitializer
 
             foreach (var seedReaction in seedMechanism.Reactions)
             {
-                var reaction = new Reaction
-                {
-                    Id = Guid.NewGuid(),
-                    Name = seedReaction.Name,
-                    ReactionType = seedReaction.Type,
-                    FamilyVersion = version,
-                    GasPhase = seedReaction.GasPhase is null ? null : phaseByName[seedReaction.GasPhase],
-                    GasPhaseSpecies = seedReaction.GasPhaseSpecies is null
-                        ? null
-                        : speciesByName[seedReaction.GasPhaseSpecies],
-                    // Exactly one of these is set, matching seedReaction.Type
-                    // (see the dedicated-table conversions tracked in #268).
-                    Arrhenius = seedReaction.Arrhenius?.ToEntity(),
-                    Tunneling = seedReaction.Tunneling?.ToEntity(),
-                    Troe = seedReaction.Troe?.ToEntity(),
-                    TernaryChemicalActivation = seedReaction.TernaryChemicalActivation?.ToEntity(),
-                    TernaryChemicalActivationJpl19 = seedReaction.TernaryChemicalActivationJpl19?.ToEntity(),
-                    Branched = seedReaction.Branched?.ToEntity(),
-                    TaylorSeries = seedReaction.TaylorSeries?.ToEntity(),
-                    Surface = seedReaction.Surface?.ToEntity(),
-                    Emission = seedReaction.Emission?.ToEntity(),
-                    FirstOrderLoss = seedReaction.FirstOrderLoss?.ToEntity(),
-                    Photolysis = seedReaction.Photolysis?.ToEntity(),
-                    UserDefined = seedReaction.UserDefined?.ToEntity(),
-                    OtherProperties = seedReaction.OtherProperties,
-                };
-
-                foreach (var reactant in seedReaction.Reactants)
-                {
-                    reaction.Reactants.Add(new Reactant
-                    {
-                        Species = speciesByName[reactant.Name],
-                        Coefficient = reactant.Coefficient,
-                    });
-                }
-                foreach (var product in seedReaction.Products)
-                {
-                    reaction.Products.Add(new Product
-                    {
-                        Species = speciesByName[product.Name],
-                        Coefficient = product.Coefficient,
-                        Branch = product.Branch,
-                    });
-                }
+                var reaction = BuildReaction(seedReaction, version, speciesByName, phaseByName);
                 version.Reactions.Add(reaction);
                 mechanism.Reactions.Add(reaction);
+            }
+            foreach (var reactionId in seedMechanism.ReactionIds)
+            {
+                mechanism.Reactions.Add(sharedReactions[reactionId]);
             }
 
             family.Mechanisms.Add(mechanism);
         }
 
         return family;
+    }
+
+    private static Reaction BuildReaction(
+        SeedReaction seedReaction,
+        FamilyVersion version,
+        Dictionary<string, Species> speciesByName,
+        Dictionary<string, Phase> phaseByName)
+    {
+        var reaction = new Reaction
+        {
+            Id = Guid.NewGuid(),
+            Name = seedReaction.Name,
+            ReactionType = seedReaction.Type,
+            FamilyVersion = version,
+            GasPhase = seedReaction.GasPhase is null ? null : phaseByName[seedReaction.GasPhase],
+            GasPhaseSpecies = seedReaction.GasPhaseSpecies is null
+                ? null
+                : speciesByName[seedReaction.GasPhaseSpecies],
+            // Exactly one of these is set, matching seedReaction.Type
+            // (see the dedicated-table conversions tracked in #268).
+            Arrhenius = seedReaction.Arrhenius?.ToEntity(),
+            Tunneling = seedReaction.Tunneling?.ToEntity(),
+            Troe = seedReaction.Troe?.ToEntity(),
+            TernaryChemicalActivation = seedReaction.TernaryChemicalActivation?.ToEntity(),
+            TernaryChemicalActivationJpl19 = seedReaction.TernaryChemicalActivationJpl19?.ToEntity(),
+            Branched = seedReaction.Branched?.ToEntity(),
+            TaylorSeries = seedReaction.TaylorSeries?.ToEntity(),
+            Surface = seedReaction.Surface?.ToEntity(),
+            Emission = seedReaction.Emission?.ToEntity(),
+            FirstOrderLoss = seedReaction.FirstOrderLoss?.ToEntity(),
+            Photolysis = seedReaction.Photolysis?.ToEntity(),
+            UserDefined = seedReaction.UserDefined?.ToEntity(),
+            OtherProperties = seedReaction.OtherProperties,
+        };
+
+        foreach (var reactant in seedReaction.Reactants)
+        {
+            reaction.Reactants.Add(new Reactant
+            {
+                Species = speciesByName[reactant.Name],
+                Coefficient = reactant.Coefficient,
+            });
+        }
+        foreach (var product in seedReaction.Products)
+        {
+            reaction.Products.Add(new Product
+            {
+                Species = speciesByName[product.Name],
+                Coefficient = product.Coefficient,
+                Branch = product.Branch,
+            });
+        }
+        return reaction;
     }
 }
