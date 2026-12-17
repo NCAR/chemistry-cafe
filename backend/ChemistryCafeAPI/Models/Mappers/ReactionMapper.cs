@@ -24,6 +24,7 @@ public static class ReactionMapper
             Tunneling = reaction.Tunneling?.ToDto(),
             Troe = reaction.Troe?.ToDto(),
             TernaryChemicalActivation = reaction.TernaryChemicalActivation?.ToDto(),
+            TernaryChemicalActivationJpl19 = reaction.TernaryChemicalActivationJpl19?.ToDto(),
             Branched = reaction.Branched?.ToDto(),
             TaylorSeries = reaction.TaylorSeries?.ToDto(),
             Surface = reaction.Surface?.ToDto(),
@@ -58,6 +59,7 @@ public static class ReactionMapper
             Tunneling = reactionDto.Tunneling?.ToEntity(),
             Troe = reactionDto.Troe?.ToEntity(),
             TernaryChemicalActivation = reactionDto.TernaryChemicalActivation?.ToEntity(),
+            TernaryChemicalActivationJpl19 = reactionDto.TernaryChemicalActivationJpl19?.ToEntity(),
             Branched = reactionDto.Branched?.ToEntity(),
             TaylorSeries = reactionDto.TaylorSeries?.ToEntity(),
             Surface = reactionDto.Surface?.ToEntity(),
@@ -164,6 +166,44 @@ public static class ReactionMapper
             KinfA = dto.KinfA,
             KinfB = dto.KinfB,
             KinfC = dto.KinfC,
+            Fc = dto.Fc,
+            N = dto.N,
+        };
+
+    public static TernaryChemicalActivationJpl19ParametersDto ToDto(this TernaryChemicalActivationJpl19Parameters parameters) =>
+        new TernaryChemicalActivationJpl19ParametersDto
+        {
+            K0A = parameters.K0A,
+            K0B = parameters.K0B,
+            K0C = parameters.K0C,
+            K0D = parameters.K0D,
+            KinfA = parameters.KinfA,
+            KinfB = parameters.KinfB,
+            KinfC = parameters.KinfC,
+            KinfD = parameters.KinfD,
+            KintA = parameters.KintA,
+            KintB = parameters.KintB,
+            KintC = parameters.KintC,
+            KintD = parameters.KintD,
+            Fc = parameters.Fc,
+            N = parameters.N,
+        };
+
+    public static TernaryChemicalActivationJpl19Parameters ToEntity(this TernaryChemicalActivationJpl19ParametersDto dto) =>
+        new TernaryChemicalActivationJpl19Parameters
+        {
+            K0A = dto.K0A,
+            K0B = dto.K0B,
+            K0C = dto.K0C,
+            K0D = dto.K0D,
+            KinfA = dto.KinfA,
+            KinfB = dto.KinfB,
+            KinfC = dto.KinfC,
+            KinfD = dto.KinfD,
+            KintA = dto.KintA,
+            KintB = dto.KintB,
+            KintC = dto.KintC,
+            KintD = dto.KintD,
             Fc = dto.Fc,
             N = dto.N,
         };

@@ -173,6 +173,44 @@ namespace ChemistryCafeAPI.Tests
         }
 
         [TestMethod]
+        public void Reaction_Jpl19_IsDifferent_FindsEachParameterAndUpdateFromCopiesThem()
+        {
+            var reaction = new Reaction { Id = Guid.NewGuid(), Name = "R", ReactionType = "TERNARY_CHEMICAL_ACTIVATION_JPL19" };
+            var dto = reaction.ToDto();
+            dto.TernaryChemicalActivationJpl19 = new TernaryChemicalActivationJpl19ParametersDto
+            {
+                K0A = 2500.0,
+                K0D = 298.0,
+                KinfA = 6.6e5,
+                KintA = 1.1e5,
+                KintC = -65.0,
+                KintD = 298.0,
+                Fc = 0.6,
+                N = 1.0,
+            };
+            Assert.IsTrue(reaction.IsDifferent(dto));
+
+            reaction.UpdateFrom(dto);
+            Assert.IsFalse(reaction.IsDifferent(dto));
+
+            // A change of a kint or D parameter is a change of the reaction.
+            dto.TernaryChemicalActivationJpl19.KintC = -70.0;
+            Assert.IsTrue(reaction.IsDifferent(dto));
+            reaction.UpdateFrom(dto);
+            Assert.AreEqual(-70.0, reaction.TernaryChemicalActivationJpl19!.KintC);
+
+            dto.TernaryChemicalActivationJpl19.K0D = 300.0;
+            Assert.IsTrue(reaction.IsDifferent(dto));
+            reaction.UpdateFrom(dto);
+            Assert.IsFalse(reaction.IsDifferent(dto));
+
+            var clone = reaction.TernaryChemicalActivationJpl19.Clone(Guid.NewGuid());
+            Assert.AreEqual(300.0, clone.K0D);
+            Assert.AreEqual(-70.0, clone.KintC);
+            Assert.AreEqual(1.1e5, clone.KintA);
+        }
+
+        [TestMethod]
         public void Mechanism_IsDifferent_And_HasDependencyChanges_BehavesCorrectly()
         {
             var s1 = new Species { Id = Guid.NewGuid(), Name = "S1" };

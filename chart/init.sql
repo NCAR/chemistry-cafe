@@ -2565,3 +2565,68 @@ DROP PROCEDURE MigrationsScript;
 
 COMMIT;
 
+START TRANSACTION;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261216211522_AddTernaryChemicalActivationJpl19') THEN
+
+    ALTER TABLE `UserPreferences` ADD `TernaryChemicalActivationJpl19RateUnits` int NOT NULL DEFAULT 0;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261216211522_AddTernaryChemicalActivationJpl19') THEN
+
+    CREATE TABLE `TernaryChemicalActivationJpl19Parameters` (
+        `ReactionId` char(36) COLLATE ascii_general_ci NOT NULL,
+        `K0A` double NULL,
+        `K0B` double NULL,
+        `K0C` double NULL,
+        `K0D` double NULL,
+        `KinfA` double NULL,
+        `KinfB` double NULL,
+        `KinfC` double NULL,
+        `KinfD` double NULL,
+        `KintA` double NULL,
+        `KintB` double NULL,
+        `KintC` double NULL,
+        `KintD` double NULL,
+        `Fc` double NULL,
+        `N` double NULL,
+        CONSTRAINT `PK_TernaryChemicalActivationJpl19Parameters` PRIMARY KEY (`ReactionId`),
+        CONSTRAINT `FK_TernaryChemicalActivationJpl19Parameters_Reactions_ReactionId` FOREIGN KEY (`ReactionId`) REFERENCES `Reactions` (`Id`) ON DELETE CASCADE
+    ) CHARACTER SET=utf8mb4;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261216211522_AddTernaryChemicalActivationJpl19') THEN
+
+    INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+    VALUES ('20261216211522_AddTernaryChemicalActivationJpl19', '8.0.10');
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+COMMIT;
+
