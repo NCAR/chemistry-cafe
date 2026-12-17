@@ -37,6 +37,7 @@ export const reactionTypeDocs: Record<ReactionTypeName, string> = {
   SURFACE: `${docsUrl}/surface.html`,
   TAYLOR_SERIES: `${docsUrl}/taylor_series.html`,
   TERNARY_CHEMICAL_ACTIVATION: `${docsUrl}/ternary_chemical_activation.html`,
+  TERNARY_CHEMICAL_ACTIVATION_JPL19: `${docsUrl}/ternary_chemical_activation_jpl19.html`,
   TROE: `${docsUrl}/troe.html`,
   TUNNELING: `${docsUrl}/tunneling.html`,
   USER_DEFINED: `${docsUrl}/user_defined.html`,
@@ -68,6 +69,10 @@ const rateFormulas: Record<ReactionTypeName, Array<string>> = {
   TERNARY_CHEMICAL_ACTIVATION: [
     String.raw`k = \frac{k_0}{1 + k_0[\mathrm{M}]/k_\infty}\,${falloff}`,
     falloffLimits,
+  ],
+  TERNARY_CHEMICAL_ACTIVATION_JPL19: [
+    String.raw`k = k_f + k_{\text{int}}\left(1 - \frac{k_f}{k_\infty}\right),\; k_f = \frac{k_0[\mathrm{M}]}{1 + k_0[\mathrm{M}]/k_\infty}\,${falloff}`,
+    String.raw`k_x = k_{x,A}\,e^{k_{x,C}/T}\left(\frac{T}{k_{x,D}}\right)^{k_{x,B}},\; x \in \{0, \infty, \text{int}\}`,
   ],
   TROE: [
     String.raw`k = \frac{k_0[\mathrm{M}]}{1 + k_0[\mathrm{M}]/k_\infty}\,${falloff}`,

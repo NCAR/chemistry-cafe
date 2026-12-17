@@ -41,6 +41,7 @@ const apiRateUnitFields: Record<
   BRANCHED_NO_RO2: "branchedRateUnits",
   TAYLOR_SERIES: "taylorSeriesRateUnits",
   TERNARY_CHEMICAL_ACTIVATION: "ternaryChemicalActivationRateUnits",
+  TERNARY_CHEMICAL_ACTIVATION_JPL19: "ternaryChemicalActivationJpl19RateUnits",
   TROE: "troeRateUnits",
   TUNNELING: "tunnelingRateUnits",
 };

@@ -64,6 +64,7 @@ public class SeedReaction
     public TunnelingParametersDto? Tunneling { get; set; }
     public TroeParametersDto? Troe { get; set; }
     public TernaryChemicalActivationParametersDto? TernaryChemicalActivation { get; set; }
+    public TernaryChemicalActivationJpl19ParametersDto? TernaryChemicalActivationJpl19 { get; set; }
     public BranchedParametersDto? Branched { get; set; }
     public TaylorSeriesParametersDto? TaylorSeries { get; set; }
     public SurfaceParametersDto? Surface { get; set; }

@@ -34,6 +34,9 @@ public class Reaction
     // Dedicated parameter table for Ternary Chemical Activation reactions. Null for other types.
     public TernaryChemicalActivationParameters? TernaryChemicalActivation { get; set; }
 
+    // Dedicated parameter table for JPL-19 Ternary Chemical Activation reactions. Null for other types.
+    public TernaryChemicalActivationJpl19Parameters? TernaryChemicalActivationJpl19 { get; set; }
+
     // Dedicated parameter table for Branched (no RO2) reactions. Null for other types.
     public BranchedParameters? Branched { get; set; }
 
@@ -119,6 +122,7 @@ public class Reaction
         if ((Tunneling != null || other.Tunneling != null) && (Tunneling ?? new()).IsDifferent(other.Tunneling ?? new())) return true;
         if ((Troe != null || other.Troe != null) && (Troe ?? new()).IsDifferent(other.Troe ?? new())) return true;
         if ((TernaryChemicalActivation != null || other.TernaryChemicalActivation != null) && (TernaryChemicalActivation ?? new()).IsDifferent(other.TernaryChemicalActivation ?? new())) return true;
+        if ((TernaryChemicalActivationJpl19 != null || other.TernaryChemicalActivationJpl19 != null) && (TernaryChemicalActivationJpl19 ?? new()).IsDifferent(other.TernaryChemicalActivationJpl19 ?? new())) return true;
         if ((Branched != null || other.Branched != null) && (Branched ?? new()).IsDifferent(other.Branched ?? new())) return true;
         if ((TaylorSeries != null || other.TaylorSeries != null) && (TaylorSeries ?? new()).IsDifferent(other.TaylorSeries ?? new())) return true;
         if ((Surface != null || other.Surface != null) && (Surface ?? new()).IsDifferent(other.Surface ?? new())) return true;
@@ -160,6 +164,10 @@ public class Reaction
         if (other.TernaryChemicalActivation == null) TernaryChemicalActivation = null;
         else if (TernaryChemicalActivation == null) TernaryChemicalActivation = other.TernaryChemicalActivation.ToEntity();
         else TernaryChemicalActivation.UpdateFrom(other.TernaryChemicalActivation);
+
+        if (other.TernaryChemicalActivationJpl19 == null) TernaryChemicalActivationJpl19 = null;
+        else if (TernaryChemicalActivationJpl19 == null) TernaryChemicalActivationJpl19 = other.TernaryChemicalActivationJpl19.ToEntity();
+        else TernaryChemicalActivationJpl19.UpdateFrom(other.TernaryChemicalActivationJpl19);
 
         if (other.Branched == null) Branched = null;
         else if (Branched == null) Branched = other.Branched.ToEntity();
@@ -245,6 +253,7 @@ public class Reaction
             Tunneling = Tunneling?.Clone(reactionId),
             Troe = Troe?.Clone(reactionId),
             TernaryChemicalActivation = TernaryChemicalActivation?.Clone(reactionId),
+            TernaryChemicalActivationJpl19 = TernaryChemicalActivationJpl19?.Clone(reactionId),
             Branched = Branched?.Clone(reactionId),
             TaylorSeries = TaylorSeries?.Clone(reactionId),
             Surface = Surface?.Clone(reactionId),
@@ -486,6 +495,80 @@ public class TernaryChemicalActivationParameters
         KinfA = KinfA,
         KinfB = KinfB,
         KinfC = KinfC,
+        Fc = Fc,
+        N = N,
+    };
+}
+
+/// <summary>
+/// Dedicated parameters for a JPL-19 Ternary Chemical Activation reaction. Has
+/// a one-to-one relationship with a reaction: ReactionId is both the primary
+/// key and the foreign key. All columns are nullable so an unset value stays
+/// unset.
+/// </summary>
+[Table("TernaryChemicalActivationJpl19Parameters")]
+public class TernaryChemicalActivationJpl19Parameters
+{
+    [Key]
+    public Guid ReactionId { get; set; }
+
+    [JsonIgnore]
+    public Reaction? Reaction { get; set; }
+
+    public double? K0A { get; set; }
+    public double? K0B { get; set; }
+    public double? K0C { get; set; }
+    public double? K0D { get; set; }
+    public double? KinfA { get; set; }
+    public double? KinfB { get; set; }
+    public double? KinfC { get; set; }
+    public double? KinfD { get; set; }
+    public double? KintA { get; set; }
+    public double? KintB { get; set; }
+    public double? KintC { get; set; }
+    public double? KintD { get; set; }
+    public double? Fc { get; set; }
+    public double? N { get; set; }
+
+    public bool IsDifferent(TernaryChemicalActivationJpl19ParametersDto other) =>
+        K0A != other.K0A || K0B != other.K0B || K0C != other.K0C || K0D != other.K0D ||
+        KinfA != other.KinfA || KinfB != other.KinfB || KinfC != other.KinfC || KinfD != other.KinfD ||
+        KintA != other.KintA || KintB != other.KintB || KintC != other.KintC || KintD != other.KintD ||
+        Fc != other.Fc || N != other.N;
+
+    public void UpdateFrom(TernaryChemicalActivationJpl19ParametersDto other)
+    {
+        K0A = other.K0A;
+        K0B = other.K0B;
+        K0C = other.K0C;
+        K0D = other.K0D;
+        KinfA = other.KinfA;
+        KinfB = other.KinfB;
+        KinfC = other.KinfC;
+        KinfD = other.KinfD;
+        KintA = other.KintA;
+        KintB = other.KintB;
+        KintC = other.KintC;
+        KintD = other.KintD;
+        Fc = other.Fc;
+        N = other.N;
+    }
+
+    public TernaryChemicalActivationJpl19Parameters Clone(Guid reactionId) => new()
+    {
+        ReactionId = reactionId,
+        K0A = K0A,
+        K0B = K0B,
+        K0C = K0C,
+        K0D = K0D,
+        KinfA = KinfA,
+        KinfB = KinfB,
+        KinfC = KinfC,
+        KinfD = KinfD,
+        KintA = KintA,
+        KintB = KintB,
+        KintC = KintC,
+        KintD = KintD,
         Fc = Fc,
         N = N,
     };

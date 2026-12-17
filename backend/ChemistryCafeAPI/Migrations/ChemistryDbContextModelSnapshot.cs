@@ -664,6 +664,58 @@ namespace ChemistryCafeAPI.Migrations
                     b.ToTable("TaylorSeriesParameters");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.TernaryChemicalActivationJpl19Parameters", b =>
+                {
+                    b.Property<Guid>("ReactionId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<double?>("Fc")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("K0A")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("K0B")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("K0C")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("K0D")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("KinfA")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("KinfB")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("KinfC")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("KinfD")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("KintA")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("KintB")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("KintC")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("KintD")
+                        .HasColumnType("double");
+
+                    b.Property<double?>("N")
+                        .HasColumnType("double");
+
+                    b.HasKey("ReactionId");
+
+                    b.ToTable("TernaryChemicalActivationJpl19Parameters");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.TernaryChemicalActivationParameters", b =>
                 {
                     b.Property<Guid>("ReactionId")
@@ -819,6 +871,9 @@ namespace ChemistryCafeAPI.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("TaylorSeriesRateUnits")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TernaryChemicalActivationJpl19RateUnits")
                         .HasColumnType("int");
 
                     b.Property<int>("TernaryChemicalActivationRateUnits")
@@ -1295,6 +1350,17 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("Reaction");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.TernaryChemicalActivationJpl19Parameters", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
+                        .WithOne("TernaryChemicalActivationJpl19")
+                        .HasForeignKey("ChemistryCafeAPI.Models.TernaryChemicalActivationJpl19Parameters", "ReactionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reaction");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.TernaryChemicalActivationParameters", b =>
                 {
                     b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
@@ -1461,6 +1527,8 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("TaylorSeries");
 
                     b.Navigation("TernaryChemicalActivation");
+
+                    b.Navigation("TernaryChemicalActivationJpl19");
 
                     b.Navigation("Troe");
 

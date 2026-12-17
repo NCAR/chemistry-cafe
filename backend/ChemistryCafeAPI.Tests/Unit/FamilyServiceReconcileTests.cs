@@ -597,6 +597,68 @@ namespace ChemistryCafeAPI.Tests
         }
 
         [TestMethod]
+        public async Task Update_ChangesTernaryChemicalActivationJpl19Parameters()
+        {
+            FamilyDto dto = BuildBaseFamily();
+            dto.Reactions.Single().TernaryChemicalActivationJpl19 = new TernaryChemicalActivationJpl19ParametersDto
+            {
+                K0A = 1.0,
+                K0B = 0.0,
+                K0C = 0.0,
+                K0D = 298.0,
+                KinfA = 1.0,
+                KinfB = 0.0,
+                KinfC = 0.0,
+                KinfD = 298.0,
+                KintA = 1.0,
+                KintB = 0.0,
+                KintC = 0.0,
+                KintD = 298.0,
+                Fc = 0.6,
+                N = 1.0,
+            };
+            await CreateBaseFamilyAsync(dto);
+            Assert.IsNotNull((await ReloadAsync(dto.Id)).Reactions.Single().TernaryChemicalActivationJpl19);
+
+            dto.Reactions.Single().TernaryChemicalActivationJpl19 = new TernaryChemicalActivationJpl19ParametersDto
+            {
+                K0A = 2500.0,
+                K0B = -2.1,
+                K0C = 10.0,
+                K0D = 300.0,
+                KinfA = 660000.0,
+                KinfB = 1.3,
+                KinfC = 20.0,
+                KinfD = 290.0,
+                KintA = 110000.0,
+                KintB = 0.5,
+                KintC = -65.0,
+                KintD = 295.0,
+                Fc = 0.4,
+                N = 2.0,
+            };
+            Assert.AreEqual(QueryResult.Success, await UpdateAsync(dto, _nameIdentifier));
+
+            Family reloaded = await ReloadAsync(dto.Id);
+            TernaryChemicalActivationJpl19Parameters? jpl19 = reloaded.Reactions.Single().TernaryChemicalActivationJpl19;
+            Assert.IsNotNull(jpl19);
+            Assert.AreEqual(2500.0, jpl19!.K0A);
+            Assert.AreEqual(-2.1, jpl19.K0B);
+            Assert.AreEqual(10.0, jpl19.K0C);
+            Assert.AreEqual(300.0, jpl19.K0D);
+            Assert.AreEqual(660000.0, jpl19.KinfA);
+            Assert.AreEqual(1.3, jpl19.KinfB);
+            Assert.AreEqual(20.0, jpl19.KinfC);
+            Assert.AreEqual(290.0, jpl19.KinfD);
+            Assert.AreEqual(110000.0, jpl19.KintA);
+            Assert.AreEqual(0.5, jpl19.KintB);
+            Assert.AreEqual(-65.0, jpl19.KintC);
+            Assert.AreEqual(295.0, jpl19.KintD);
+            Assert.AreEqual(0.4, jpl19.Fc);
+            Assert.AreEqual(2.0, jpl19.N);
+        }
+
+        [TestMethod]
         public async Task Create_PersistsBranchedParameters()
         {
             FamilyDto dto = BuildBaseFamily();

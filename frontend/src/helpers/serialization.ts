@@ -8,7 +8,7 @@ import JSZip from "jszip";
 // via the adapter (musicaAdapter.ts). This module only handles file-level
 // concerns: formatting (JSON & YAML) and the MusicBox configuration.
 
-const supportedV1Versions = ["1.0.0"];
+const supportedV1Versions = ["1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0"];
 
 /**
  * Converts a given mechanism to a serialized JSON string which uses the V1 schema
@@ -179,7 +179,7 @@ export const importMechanismFiles = async (
     version?: string;
     species?: Array<{ name: string }>;
   } & Record<string, unknown>;
-  // The family does not keep the version. The export always writes 1.0.0.
+  // The family does not keep the version. The export always writes 1.4.0.
   if (parsed.version && !supportedV1Versions.includes(parsed.version)) {
     console.warn(
       `Errors may occur due to an unsupported V1 mechanism version: ${parsed.version}`,

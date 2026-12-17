@@ -137,3 +137,46 @@ export const buildExportFamily = (): {
   );
   return { family, mechanism: family.mechanisms[0] };
 };
+
+/**
+ * Adds the JPL-19 chemical activation reaction of CO + O to the family and
+ * to its mechanism. The values are the OH + CO values of JPL 19-5.
+ */
+export const withJpl19Reaction = (family: Family): Family => {
+  const id = (name: string) => family.species.find((s) => s.name === name)!.id;
+  const reaction = {
+    id: "reaction-jpl19" as Family["id"],
+    name: "CO_O_jpl19",
+    description: null,
+    type: "TERNARY_CHEMICAL_ACTIVATION_JPL19" as const,
+    gasPhaseId: family.phases[0].id,
+    reactants: [
+      { speciesId: id("CO"), coefficient: 1 },
+      { speciesId: id("O"), coefficient: 1 },
+    ],
+    products: [{ speciesId: id("CO2"), coefficient: 1 }],
+    attributes: {
+      k0A: { value: si(6.9e-33, 3) },
+      k0B: { value: -2.1 },
+      k0C: { value: 0 },
+      k0D: { value: 298 },
+      kinfA: { value: si(1.1e-12, 2) },
+      kinfB: { value: 1.3 },
+      kinfC: { value: 0 },
+      kinfD: { value: 298 },
+      kintA: { value: si(1.85e-13, 2) },
+      kintB: { value: 0 },
+      kintC: { value: -65 },
+      kintD: { value: 298 },
+      Fc: { value: 0.6 },
+      N: { value: 1 },
+    },
+  };
+  return {
+    ...family,
+    reactions: [...family.reactions, reaction],
+    mechanisms: family.mechanisms.map((m, i) =>
+      i === 0 ? { ...m, reactionIds: [...m.reactionIds, reaction.id] } : m,
+    ),
+  };
+};

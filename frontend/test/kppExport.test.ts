@@ -6,7 +6,7 @@ import { fortranReal } from "../src/exportFormats/kpp/fortran";
 import { KppVariant } from "../src/exportFormats/kpp/variants";
 import { KPP_REACTION_TYPES } from "../src/exportFormats/kpp/rates";
 import { wrfChem } from "../src/exportFormats/kpp";
-import { buildExportFamily } from "./fixtures/exportFixture";
+import { buildExportFamily, withJpl19Reaction } from "./fixtures/exportFixture";
 import { Family } from "../src/types/chemistryModels";
 
 const build = (variant: KppVariant, edit?: (family: Family) => Family) => {
@@ -81,6 +81,17 @@ describe("buildKppFiles", () => {
       "JPL_TROE(9.1e-32_dp, 1.5_dp, 3e-11_dp, 0.0_dp, 0.6_dp, TEMP, C_M)",
     );
     expect(wrf["chapman.def"]).not.toContain("FUNCTION MUSICA_TROE");
+  });
+
+  it("writes a JPL-19 chemical activation rate with its Fortran function", () => {
+    const { files, problems } = build("kpp", withJpl19Reaction);
+    expect(eqnLine(files, "CO_O_jpl19")).toContain(
+      "MUSICA_TERNARY_JPL19(6.9e-33_dp, -2.1_dp, 0.0_dp, 298.0_dp, 1.1e-12_dp, 1.3_dp, 0.0_dp, 298.0_dp, 1.85e-13_dp, 0.0_dp, -65.0_dp, 298.0_dp, 0.6_dp, 1.0_dp, TEMP, C_M)",
+    );
+    expect(files["chapman.def"]).toContain(
+      "MUSICA_TERNARY_JPL19 = kf + kint * (1._dp - kf / kinf)",
+    );
+    expect(problems.map((p) => p.message).join(" ")).not.toContain("JPL19");
   });
 
   it("leaves out a reaction that KPP cannot express and reports it", () => {
@@ -335,6 +346,7 @@ describe("KPP_REACTION_TYPES", () => {
       "PHOTOLYSIS",
       "TAYLOR_SERIES",
       "TERNARY_CHEMICAL_ACTIVATION",
+      "TERNARY_CHEMICAL_ACTIVATION_JPL19",
       "TROE",
       "TUNNELING",
     ]);

@@ -43,6 +43,7 @@ public class UserPreferences
     public RateUnits BranchedRateUnits { get; set; } = RateUnits.Molecule;
     public RateUnits TaylorSeriesRateUnits { get; set; } = RateUnits.Molecule;
     public RateUnits TernaryChemicalActivationRateUnits { get; set; } = RateUnits.Molecule;
+    public RateUnits TernaryChemicalActivationJpl19RateUnits { get; set; } = RateUnits.Molecule;
     public RateUnits TroeRateUnits { get; set; } = RateUnits.Molecule;
     public RateUnits TunnelingRateUnits { get; set; } = RateUnits.Molecule;
 

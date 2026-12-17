@@ -3,7 +3,7 @@ import { ExportReaction } from "../../shared/exportModel";
 import { arrheniusRate, taylorSeriesRate } from "./arrhenius";
 import { customRate } from "./customRate";
 import { photolysisRate } from "./photolysis";
-import { ternaryRate } from "./ternary";
+import { ternaryJpl19Rate, ternaryRate } from "./ternary";
 import { troeRate } from "./troe";
 import { tunnelingRate } from "./tunneling";
 import { RateOptions, RateResult, RateWriter } from "./types";
@@ -17,6 +17,7 @@ const RATE_WRITERS: Partial<Record<ReactionTypeName, RateWriter>> = {
   TUNNELING: tunnelingRate,
   TROE: troeRate,
   TERNARY_CHEMICAL_ACTIVATION: ternaryRate,
+  TERNARY_CHEMICAL_ACTIVATION_JPL19: ternaryJpl19Rate,
   PHOTOLYSIS: photolysisRate,
 };
 

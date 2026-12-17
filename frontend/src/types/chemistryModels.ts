@@ -105,6 +105,7 @@ export type ReactionTypeName =
   | typeof reactionTypes.Surface.type
   | typeof reactionTypes.TaylorSeries.type
   | typeof reactionTypes.TernaryChemicalActivation.type
+  | typeof reactionTypes.TernaryChemicalActivationJPL19.type
   | typeof reactionTypes.Troe.type
   | typeof reactionTypes.Tunneling.type
   | typeof reactionTypes.UserDefined.type;
@@ -430,6 +431,7 @@ export const supportedReactionTypes: Array<ReactionTypeName> = [
   reactionTypes.Surface.type,
   reactionTypes.TaylorSeries.type,
   reactionTypes.TernaryChemicalActivation.type,
+  reactionTypes.TernaryChemicalActivationJPL19.type,
   reactionTypes.Troe.type,
   reactionTypes.Tunneling.type,
   reactionTypes.UserDefined.type,
@@ -493,6 +495,24 @@ export const reactionAttributeOptions: {
     kinfC: { name: "kinf C", units: "K", value: 0.0 },
     Fc: { value: 0.0 },
     N: { value: 0.0 },
+  },
+  // Each of k0, kinf, and kint is A * (T / D)^B * exp(C / T). D is a
+  // reference temperature.
+  TERNARY_CHEMICAL_ACTIVATION_JPL19: {
+    k0A: { name: "k0 A", value: 0.0 },
+    k0B: { name: "k0 B", value: 0.0 },
+    k0C: { name: "k0 C", units: "K", value: 0.0 },
+    k0D: { name: "k0 D", units: "K", value: 298.0 },
+    kinfA: { name: "kinf A", value: 0.0 },
+    kinfB: { name: "kinf B", value: 0.0 },
+    kinfC: { name: "kinf C", units: "K", value: 0.0 },
+    kinfD: { name: "kinf D", units: "K", value: 298.0 },
+    kintA: { name: "kint A", value: 0.0 },
+    kintB: { name: "kint B", value: 0.0 },
+    kintC: { name: "kint C", units: "K", value: 0.0 },
+    kintD: { name: "kint D", units: "K", value: 298.0 },
+    Fc: { value: 0.6 },
+    N: { value: 1.0 },
   },
   TROE: {
     k0A: { name: "k0 A", value: 0.0 },
@@ -581,6 +601,11 @@ export const reactionConfigurations: {
     hasGasPhaseSpecies: false,
   },
   TERNARY_CHEMICAL_ACTIVATION: {
+    reactantCount: ReactionSpeciesCount.MANY,
+    productCount: ReactionSpeciesCount.MANY,
+    hasGasPhaseSpecies: false,
+  },
+  TERNARY_CHEMICAL_ACTIVATION_JPL19: {
     reactantCount: ReactionSpeciesCount.MANY,
     productCount: ReactionSpeciesCount.MANY,
     hasGasPhaseSpecies: false,

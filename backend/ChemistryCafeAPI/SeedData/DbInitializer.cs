@@ -168,6 +168,7 @@ public static class DbInitializer
                     Tunneling = seedReaction.Tunneling?.ToEntity(),
                     Troe = seedReaction.Troe?.ToEntity(),
                     TernaryChemicalActivation = seedReaction.TernaryChemicalActivation?.ToEntity(),
+                    TernaryChemicalActivationJpl19 = seedReaction.TernaryChemicalActivationJpl19?.ToEntity(),
                     Branched = seedReaction.Branched?.ToEntity(),
                     TaylorSeries = seedReaction.TaylorSeries?.ToEntity(),
                     Surface = seedReaction.Surface?.ToEntity(),

@@ -196,6 +196,7 @@ namespace ChemistryCafeAPI.Tests.Functional
                 BranchedRateUnits = RateUnits.SI,
                 TaylorSeriesRateUnits = RateUnits.SI,
                 TernaryChemicalActivationRateUnits = RateUnits.SI,
+                TernaryChemicalActivationJpl19RateUnits = RateUnits.SI,
             });
             Assert.AreEqual(HttpStatusCode.OK, updated.StatusCode);
             saved = await client.GetFromJsonAsync<UserPreferences>("/api/users/me/preferences");
@@ -203,6 +204,7 @@ namespace ChemistryCafeAPI.Tests.Functional
             Assert.AreEqual(RateUnits.SI, saved.BranchedRateUnits);
             Assert.AreEqual(RateUnits.SI, saved.TaylorSeriesRateUnits);
             Assert.AreEqual(RateUnits.SI, saved.TernaryChemicalActivationRateUnits);
+            Assert.AreEqual(RateUnits.SI, saved.TernaryChemicalActivationJpl19RateUnits);
             Assert.AreEqual(RateUnits.Molecule, saved.TroeRateUnits);
             Assert.AreEqual(RateUnits.Molecule, saved.TunnelingRateUnits);
             Assert.AreEqual(ActivationParameter.Ea, saved.ActivationParameter);

@@ -367,6 +367,7 @@ namespace ChemistryCafeAPI.Services
             existing.BranchedRateUnits = preferences.BranchedRateUnits;
             existing.TaylorSeriesRateUnits = preferences.TaylorSeriesRateUnits;
             existing.TernaryChemicalActivationRateUnits = preferences.TernaryChemicalActivationRateUnits;
+            existing.TernaryChemicalActivationJpl19RateUnits = preferences.TernaryChemicalActivationJpl19RateUnits;
             existing.TroeRateUnits = preferences.TroeRateUnits;
             existing.TunnelingRateUnits = preferences.TunnelingRateUnits;
             existing.ActivationParameter = preferences.ActivationParameter;

@@ -39,6 +39,7 @@ export interface APIUserPreferences {
   branchedRateUnits: RateUnits;
   taylorSeriesRateUnits: RateUnits;
   ternaryChemicalActivationRateUnits: RateUnits;
+  ternaryChemicalActivationJpl19RateUnits: RateUnits;
   troeRateUnits: RateUnits;
   tunnelingRateUnits: RateUnits;
   activationParameter: ActivationParameter;
@@ -225,6 +226,24 @@ export interface APIReaction {
     kinfA?: number | null;
     kinfB?: number | null;
     kinfC?: number | null;
+    fc?: number | null;
+    n?: number | null;
+  } | null;
+  // Dedicated JPL-19 Ternary Chemical Activation parameters. Present only for
+  // TERNARY_CHEMICAL_ACTIVATION_JPL19 reactions.
+  ternaryChemicalActivationJpl19?: {
+    k0A?: number | null;
+    k0B?: number | null;
+    k0C?: number | null;
+    k0D?: number | null;
+    kinfA?: number | null;
+    kinfB?: number | null;
+    kinfC?: number | null;
+    kinfD?: number | null;
+    kintA?: number | null;
+    kintB?: number | null;
+    kintC?: number | null;
+    kintD?: number | null;
     fc?: number | null;
     n?: number | null;
   } | null;

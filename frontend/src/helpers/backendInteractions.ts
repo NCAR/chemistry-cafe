@@ -190,6 +190,40 @@ export function apiToFrontendReaction(apiReaction: APIReaction): Reaction {
     }
   }
 
+  if (
+    apiReaction.reactionType === "TERNARY_CHEMICAL_ACTIVATION_JPL19" &&
+    apiReaction.ternaryChemicalActivationJpl19
+  ) {
+    const jpl19 = apiReaction.ternaryChemicalActivationJpl19;
+    const jpl19Values: Record<string, number | null | undefined> = {
+      k0A: jpl19.k0A,
+      k0B: jpl19.k0B,
+      k0C: jpl19.k0C,
+      k0D: jpl19.k0D,
+      kinfA: jpl19.kinfA,
+      kinfB: jpl19.kinfB,
+      kinfC: jpl19.kinfC,
+      kinfD: jpl19.kinfD,
+      kintA: jpl19.kintA,
+      kintB: jpl19.kintB,
+      kintC: jpl19.kintC,
+      kintD: jpl19.kintD,
+      Fc: jpl19.fc,
+      N: jpl19.n,
+    };
+    for (const [key, value] of Object.entries(jpl19Values)) {
+      if (value === null || value === undefined) {
+        continue;
+      }
+      const defaultAttribute =
+        reactionAttributeOptions.TERNARY_CHEMICAL_ACTIVATION_JPL19?.[key];
+      formattedReaction.attributes[key] = {
+        ...defaultAttribute,
+        value,
+      };
+    }
+  }
+
   if (apiReaction.reactionType === "BRANCHED_NO_RO2" && apiReaction.branched) {
     const branchedValues: Record<string, number | null | undefined> = {
       X: apiReaction.branched.x,
@@ -387,6 +421,23 @@ export function frontendToAPIReaction(reaction: Reaction): APIReaction {
       kinfA: numOrNull(reaction.attributes["kinfA"]?.value),
       kinfB: numOrNull(reaction.attributes["kinfB"]?.value),
       kinfC: numOrNull(reaction.attributes["kinfC"]?.value),
+      fc: numOrNull(reaction.attributes["Fc"]?.value),
+      n: numOrNull(reaction.attributes["N"]?.value),
+    };
+  } else if (reaction.type === "TERNARY_CHEMICAL_ACTIVATION_JPL19") {
+    formattedReaction.ternaryChemicalActivationJpl19 = {
+      k0A: numOrNull(reaction.attributes["k0A"]?.value),
+      k0B: numOrNull(reaction.attributes["k0B"]?.value),
+      k0C: numOrNull(reaction.attributes["k0C"]?.value),
+      k0D: numOrNull(reaction.attributes["k0D"]?.value),
+      kinfA: numOrNull(reaction.attributes["kinfA"]?.value),
+      kinfB: numOrNull(reaction.attributes["kinfB"]?.value),
+      kinfC: numOrNull(reaction.attributes["kinfC"]?.value),
+      kinfD: numOrNull(reaction.attributes["kinfD"]?.value),
+      kintA: numOrNull(reaction.attributes["kintA"]?.value),
+      kintB: numOrNull(reaction.attributes["kintB"]?.value),
+      kintC: numOrNull(reaction.attributes["kintC"]?.value),
+      kintD: numOrNull(reaction.attributes["kintD"]?.value),
       fc: numOrNull(reaction.attributes["Fc"]?.value),
       n: numOrNull(reaction.attributes["N"]?.value),
     };

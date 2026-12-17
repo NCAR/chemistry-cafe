@@ -23,6 +23,7 @@ public class ReactionDto
     public TunnelingParametersDto? Tunneling { get; set; }
     public TroeParametersDto? Troe { get; set; }
     public TernaryChemicalActivationParametersDto? TernaryChemicalActivation { get; set; }
+    public TernaryChemicalActivationJpl19ParametersDto? TernaryChemicalActivationJpl19 { get; set; }
     public BranchedParametersDto? Branched { get; set; }
     public TaylorSeriesParametersDto? TaylorSeries { get; set; }
     public SurfaceParametersDto? Surface { get; set; }
@@ -87,6 +88,24 @@ public class TernaryChemicalActivationParametersDto
     public double? KinfA { get; set; }
     public double? KinfB { get; set; }
     public double? KinfC { get; set; }
+    public double? Fc { get; set; }
+    public double? N { get; set; }
+}
+
+public class TernaryChemicalActivationJpl19ParametersDto
+{
+    public double? K0A { get; set; }
+    public double? K0B { get; set; }
+    public double? K0C { get; set; }
+    public double? K0D { get; set; }
+    public double? KinfA { get; set; }
+    public double? KinfB { get; set; }
+    public double? KinfC { get; set; }
+    public double? KinfD { get; set; }
+    public double? KintA { get; set; }
+    public double? KintB { get; set; }
+    public double? KintC { get; set; }
+    public double? KintD { get; set; }
     public double? Fc { get; set; }
     public double? N { get; set; }
 }

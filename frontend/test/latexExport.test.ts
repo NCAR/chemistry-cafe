@@ -9,7 +9,7 @@ import {
   latexNumber,
   latexRows,
 } from "../src/exportFormats/latex/latex";
-import { buildExportFamily } from "./fixtures/exportFixture";
+import { buildExportFamily, withJpl19Reaction } from "./fixtures/exportFixture";
 
 const model = () => {
   const { family, mechanism } = buildExportFamily();
@@ -67,6 +67,17 @@ describe("latexRows", () => {
     expect(row("usr_CO_OH").rate).toBe("\\text{user defined}");
     expect(row("N2O5_aer").equation).toBe("\\ce{NO2 -> 2 NO}");
     expect(row("N2O5_aer").rate).toBe("\\gamma = 0.1");
+  });
+
+  it("writes the k0, kinf, and kint parts of a JPL-19 reaction with their reference temperatures", () => {
+    const { family } = buildExportFamily();
+    const edited = withJpl19Reaction(family);
+    const m = buildExportModel(edited.mechanisms[0], edited);
+    const rows = latexRows(m, "none", true);
+    const jpl19 = reactionRow(rows, "reaction-jpl19");
+    expect(jpl19.rate).toBe(
+      "k_0 = 6.9\\times10^{-33}\\,(T/298)^{-2.1},\\ k_\\infty = 1.1\\times10^{-12}\\,(T/298)^{1.3},\\ k_{\\mathrm{int}} = 1.85\\times10^{-13}\\,\\exp(-65/T),\\ F_c = 0.6",
+    );
   });
 
   it("writes the equations without mhchem", () => {

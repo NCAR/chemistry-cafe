@@ -147,6 +147,13 @@ public partial class ChemistryDbContext : DbContext
             .HasForeignKey<TernaryChemicalActivationParameters>(t => t.ReactionId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        // JPL-19 Ternary Chemical Activation parameters share the reaction primary key (one-to-one).
+        modelBuilder.Entity<Reaction>()
+            .HasOne(r => r.TernaryChemicalActivationJpl19)
+            .WithOne(t => t.Reaction)
+            .HasForeignKey<TernaryChemicalActivationJpl19Parameters>(t => t.ReactionId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         // Branched (no RO2) parameters share the reaction primary key (one-to-one).
         modelBuilder.Entity<Reaction>()
             .HasOne(r => r.Branched)
