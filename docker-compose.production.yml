@@ -61,6 +61,7 @@ services:
       BACKEND_BASE_URL: ${BACKEND_BASE_URL:?error}
       SEED_DATABASE: ${SEED_DATABASE:-}
       SEED_LEGACY_FAMILY: ${SEED_LEGACY_FAMILY:-}
+      SEED_JPL_FAMILY: ${SEED_JPL_FAMILY:-}
     networks:
       - app-network
     depends_on:

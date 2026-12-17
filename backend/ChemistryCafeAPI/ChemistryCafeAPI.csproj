@@ -42,6 +42,9 @@
     <None Update="SeedData\Legacy\oldcafe-snapshot.json.gz">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Update="SeedData\Jpl\jpl-seed.json.gz">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>
