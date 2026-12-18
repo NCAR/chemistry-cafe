@@ -4,12 +4,15 @@ imageRegistry: ghcr.io
 imageRepository: ncar/chemistry-cafe
 imageTag: "b20bde2"
 imagePullPolicy: Always
-mysql:
+postgres:
   image:
-    repository: docker.io/mysql
-    tag: 9.7.2
+    repository: docker.io/postgres
+    tag: "17"
+  # Dev keeps its data across restarts and deploys. To start again with an
+  # empty database, delete the volume of the postgres StatefulSet.
   persistence:
-    enabled: false
+    enabled: true
+    size: 2Gi
   resources:
     requests:
       memory: 512Mi

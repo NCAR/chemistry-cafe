@@ -15,8 +15,7 @@ The chart does not take passwords or OAuth credentials as values. The
 `kv/<externalSecrets.baoUser>/chemistry-cafe-<instanceName>`. The secret must
 have these keys:
 
-- `MYSQL_ROOT_PASSWORD`
-- `MYSQL_PASSWORD`
+- `POSTGRES_PASSWORD`
 - `GOOGLE_CLIENT_ID`
 - `GOOGLE_CLIENT_SECRET`
 - `ORCID_CLIENT_ID`
@@ -64,17 +63,24 @@ change to `main`.
 | `backend.env.SEED_JPL_FAMILY` | `false` stops the seed of the JPL family. Empty means `true` | `""` |
 | `ingress.enabled` | Enable ingress | `true` |
 | `ingress.className` | Ingress class name | `traefik` |
-| `mysql.persistence.enabled` | Enable MySQL persistence | `true` |
-| `mysql.persistence.size` | MySQL PVC size | `10Gi` |
+| `postgres.persistence.enabled` | Enable PostgreSQL persistence | `true` |
+| `postgres.persistence.size` | PostgreSQL PVC size | `10Gi` |
+| `postgres.sharedBuffers` | The PostgreSQL `shared_buffers` setting | `256MB` |
 
-The dev values turn off MySQL persistence. The database is empty after each
-restart of the MySQL pod, so the dev values set `SEED_DATABASE` to `true`.
+The dev values keep the data on a 2Gi volume. The data stays when the pods
+restart and when a new image deploys. The seeds add a family only when it is
+missing.
 
 ### Database schema
 
-MySQL runs `init.sql` when it starts with an empty data directory. Helm can
-read only files inside the chart, so `chart/init.sql` is a copy of the
-`init.sql` in the repository root. Copy the file again after each schema change.
+The backend applies the EF migrations when it starts. The migrations make the
+schema in an empty database, and they update an older schema. To start again
+with an empty database, delete the volume of the postgres StatefulSet:
+
+```bash
+kubectl delete statefulset chem-cafe-postgres
+kubectl delete pvc data-chem-cafe-postgres-0
+```
 
 ## Uninstalling
 
@@ -86,7 +92,7 @@ To also delete PVCs:
 
 ```bash
 helm uninstall chemistry-cafe
-kubectl delete pvc data-chem-cafe-mysql-0
+kubectl delete pvc data-chem-cafe-postgres-0
 ```
 
 ## Troubleshooting
@@ -108,6 +114,6 @@ kubectl describe ingress chem-cafe-ingress
 ### Database connection issues
 
 ```bash
-kubectl get service chem-cafe-mysql
-kubectl exec -it chem-cafe-mysql-0 -- mysql -u root -p
+kubectl get service chem-cafe-postgres
+kubectl exec -it chem-cafe-postgres-0 -- psql -U chemistrycafe -d chemistry_db
 ```

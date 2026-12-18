@@ -15,7 +15,7 @@ keywords:
   - chemistry
   - react
   - dotnet
-  - mysql
+  - postgresql
 
 home: https://github.com/NCAR/chemistry-cafe
 sources:

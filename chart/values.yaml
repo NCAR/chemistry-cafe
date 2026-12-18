@@ -15,14 +15,16 @@ serviceAccount:
 rbac:
   create: true
 
-mysql:
+postgres:
   database: chemistry_db
   user: chemistrycafe
-  port: 3306
+  port: 5432
   image:
-    repository: docker.io/mysql
-    tag: 9.7.2
+    repository: docker.io/postgres
+    tag: "17"
     pullPolicy: IfNotPresent
+  # The page cache of PostgreSQL. About a quarter of the memory limit.
+  sharedBuffers: 256MB
   persistence:
     enabled: true
     size: 10Gi
@@ -52,7 +54,6 @@ backend:
     pullPolicy: IfNotPresent
   env:
     ASPNETCORE_ENVIRONMENT: Production
-    MYSQL_PORT: "3306"
     # "true" or "false". Empty seeds only when ASPNETCORE_ENVIRONMENT is
     # Development. The seed adds the default families to an empty database.
     SEED_DATABASE: ""
@@ -78,7 +79,7 @@ backend:
     timeoutSeconds: 5
     failureThreshold: 3
     successThreshold: 1
-  mysqlWait:
+  postgresWait:
     enabled: true
     initialDelaySeconds: 10
     periodSeconds: 5
@@ -148,8 +149,7 @@ extraLabels: {}
 #
 # Expected secret structure in BAO (json format):
 # {
-#   "MYSQL_ROOT_PASSWORD": "<root password>",
-#   "MYSQL_PASSWORD": "<database password>",
+#   "POSTGRES_PASSWORD": "<database password>",
 #   "GOOGLE_CLIENT_ID": "<google oauth client id>",
 #   "GOOGLE_CLIENT_SECRET": "<google oauth client secret>",
 #   "ORCID_CLIENT_ID": "<orcid oauth client id>",

@@ -42,8 +42,8 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 {{- end }}
 
-{{- define "chemistry-cafe.mysql.serviceName" -}}
-{{- printf "%s-mysql" (include "chemistry-cafe.fullname" .) }}
+{{- define "chemistry-cafe.postgres.serviceName" -}}
+{{- printf "%s-postgres" (include "chemistry-cafe.fullname" .) }}
 {{- end }}
 
 {{- define "chemistry-cafe.backend.serviceName" -}}
@@ -58,8 +58,8 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- printf "%s-ingress" (include "chemistry-cafe.fullname" .) }}
 {{- end }}
 
-{{- define "chemistry-cafe.mysql.secretName" -}}
-{{- printf "%s-mysql" (include "chemistry-cafe.fullname" .) }}
+{{- define "chemistry-cafe.postgres.secretName" -}}
+{{- printf "%s-postgres" (include "chemistry-cafe.fullname" .) }}
 {{- end }}
 
 {{- define "chemistry-cafe.backend.secretName" -}}
