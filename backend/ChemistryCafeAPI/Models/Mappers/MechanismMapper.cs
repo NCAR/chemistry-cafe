@@ -56,6 +56,8 @@ public static class MechanismMapper
     /// <summary>
     /// Maps the scalar fields to a Mechanism entity. The species/reaction/phase
     /// join memberships are resolved against the family during the family save.
+    /// The method does not copy Verified, VerifiedDate or VerifiedBy from the
+    /// client, because only the verify endpoint sets them.
     /// </summary>
     public static Mechanism ToEntity(this MechanismDto mechanismDto)
     {
@@ -68,9 +70,6 @@ public static class MechanismMapper
             Name = mechanismDto.Name,
             Description = mechanismDto.Description,
             OtherProperties = mechanismDto.OtherProperties,
-            Verified = mechanismDto.Verified,
-            VerifiedDate = mechanismDto.VerifiedDate,
-            VerifiedBy = mechanismDto.VerifiedBy
         };
     }
 }
