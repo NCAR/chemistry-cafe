@@ -12,19 +12,19 @@ In order to use Google Authentication, a Google Cloud OAuth 2.0 project must be 
 
 ## Environment Variables
 
-For the backend to connect to the MySQL server, certain environment variables must be specified. The default values can be seen in `docker-compose.yml`. These variables are the following:
+For the backend to connect to the PostgreSQL server, certain environment variables must be specified. The default values can be seen in `docker-compose.yml`. These variables are the following:
 
 ```py
 # Required
 GOOGLE_CLIENT_ID=<client_id>
 GOOGLE_CLIENT_SECRET=<client_secret>
-MYSQL_USER=chemistrycafedev
-MYSQL_PASSWORD=chemistrycafe
-MYSQL_DATABASE=chemistry_db
+POSTGRES_USER=chemistrycafedev
+POSTGRES_PASSWORD=chemistrycafe
+POSTGRES_DB=chemistry_db
 
 # Optional with defaults
-MYSQL_SERVER=localhost
-MYSQL_PORT=3306
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
 FRONTEND_HOST=http://localhost:5173
 BACKEND_BASE_URL=/
 SEED_DATABASE=        # true or false; empty seeds only in Development
@@ -59,7 +59,7 @@ dotnet run
 This should start a server. You should be able to access a swagger page on the port that the server stars, for example [http://localhost:8080/swagger](http://localhost:8080)
 
 # Database
-The database that the API is meant to call was made in MySQL. A script to create all the tables can be found in the file chemistry-cafe-database.sql.
+The API uses PostgreSQL. The backend applies the EF migrations in `ChemistryCafeAPI/Migrations` when it starts, so an empty database gets all the tables.
 
 # Using the MICM API
 

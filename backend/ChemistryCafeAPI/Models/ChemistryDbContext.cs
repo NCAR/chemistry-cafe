@@ -4,7 +4,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Pomelo.EntityFrameworkCore.MySql.Scaffolding.Internal;
 
 namespace ChemistryCafeAPI.Models;
 

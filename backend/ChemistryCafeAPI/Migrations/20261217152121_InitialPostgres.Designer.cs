@@ -3,50 +3,50 @@ using System;
 using ChemistryCafeAPI.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
 namespace ChemistryCafeAPI.Migrations
 {
     [DbContext(typeof(ChemistryDbContext))]
-    [Migration("20261020195108_AddFamilyVersion")]
-    partial class AddFamilyVersion
+    [Migration("20261217152121_InitialPostgres")]
+    partial class InitialPostgres
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.10")
-                .HasAnnotation("Relational:MaxIdentifierLength", 64);
+                .HasAnnotation("ProductVersion", "8.0.11")
+                .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
-            MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
+            NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.ArrheniusParameters", b =>
                 {
                     b.Property<Guid>("ReactionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<double?>("A")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("B")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("C")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("D")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("E")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("Ea")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.HasKey("ReactionId");
 
@@ -56,32 +56,98 @@ namespace ChemistryCafeAPI.Migrations
             modelBuilder.Entity("ChemistryCafeAPI.Models.BranchedParameters", b =>
                 {
                     b.Property<Guid>("ReactionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<double?>("A0")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("N")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("X")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("Y")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.HasKey("ReactionId");
 
                     b.ToTable("BranchedParameters");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.ChangeEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("After")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Before")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ChangeSetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TargetName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TargetType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangeSetId");
+
+                    b.HasIndex("TargetType", "TargetId");
+
+                    b.ToTable("ChangeEntries");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.ChangeSet", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("FamilyId", "Timestamp");
+
+                    b.ToTable("ChangeSets");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.EmissionParameters", b =>
                 {
                     b.Property<Guid>("ReactionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<double?>("ScalingFactor")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.HasKey("ReactionId");
 
@@ -92,23 +158,29 @@ namespace ChemistryCafeAPI.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("CurrentVersionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Description")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<Guid>("OwnerId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -119,17 +191,35 @@ namespace ChemistryCafeAPI.Migrations
                     b.ToTable("Families");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.FamilyContributor", b =>
+                {
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("integer");
+
+                    b.HasKey("FamilyId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("FamilyContributors");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.FamilyVersion", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("FamilyId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -141,10 +231,10 @@ namespace ChemistryCafeAPI.Migrations
             modelBuilder.Entity("ChemistryCafeAPI.Models.FirstOrderLossParameters", b =>
                 {
                     b.Property<Guid>("ReactionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<double?>("ScalingFactor")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.HasKey("ReactionId");
 
@@ -155,26 +245,32 @@ namespace ChemistryCafeAPI.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Description")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<Guid>("FamilyId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("FamilyVersionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
+
+                    b.Property<string>("OtherProperties")
+                        .HasColumnType("json");
+
+                    b.Property<Guid?>("SourceObjectId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpdatedDate")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
@@ -188,10 +284,10 @@ namespace ChemistryCafeAPI.Migrations
             modelBuilder.Entity("ChemistryCafeAPI.Models.MechanismPhase", b =>
                 {
                     b.Property<Guid>("MechanismId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("PhaseId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.HasKey("MechanismId", "PhaseId");
 
@@ -203,10 +299,10 @@ namespace ChemistryCafeAPI.Migrations
             modelBuilder.Entity("ChemistryCafeAPI.Models.MechanismReaction", b =>
                 {
                     b.Property<Guid>("MechanismId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("ReactionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.HasKey("MechanismId", "ReactionId");
 
@@ -218,10 +314,10 @@ namespace ChemistryCafeAPI.Migrations
             modelBuilder.Entity("ChemistryCafeAPI.Models.MechanismSpecies", b =>
                 {
                     b.Property<Guid>("MechanismId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("SpeciesId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.HasKey("MechanismId", "SpeciesId");
 
@@ -234,23 +330,29 @@ namespace ChemistryCafeAPI.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Description")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<Guid>("FamilyVersionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
+
+                    b.Property<string>("OtherProperties")
+                        .HasColumnType("json");
+
+                    b.Property<Guid?>("SourceObjectId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpdatedDate")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
@@ -262,13 +364,16 @@ namespace ChemistryCafeAPI.Migrations
             modelBuilder.Entity("ChemistryCafeAPI.Models.PhaseSpecies", b =>
                 {
                     b.Property<Guid>("PhasesId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("SpeciesId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
+
+                    b.Property<double?>("Density")
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("DiffusionCoefficient")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.HasKey("PhasesId", "SpeciesId");
 
@@ -280,10 +385,10 @@ namespace ChemistryCafeAPI.Migrations
             modelBuilder.Entity("ChemistryCafeAPI.Models.PhotolysisParameters", b =>
                 {
                     b.Property<Guid>("ReactionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<double?>("ScalingFactor")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.HasKey("ReactionId");
 
@@ -293,16 +398,16 @@ namespace ChemistryCafeAPI.Migrations
             modelBuilder.Entity("ChemistryCafeAPI.Models.Product", b =>
                 {
                     b.Property<Guid>("ReactionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("SpeciesId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Branch")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<double>("Coefficient")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.HasKey("ReactionId", "SpeciesId");
 
@@ -314,13 +419,13 @@ namespace ChemistryCafeAPI.Migrations
             modelBuilder.Entity("ChemistryCafeAPI.Models.Reactant", b =>
                 {
                     b.Property<Guid>("ReactionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("SpeciesId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<double>("Coefficient")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.HasKey("ReactionId", "SpeciesId");
 
@@ -333,50 +438,44 @@ namespace ChemistryCafeAPI.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)");
-
-                    b.Property<Guid?>("AerosolPhaseId")
-                        .HasColumnType("char(36)");
-
-                    b.Property<Guid?>("AerosolPhaseSpeciesId")
-                        .HasColumnType("char(36)");
-
-                    b.Property<Guid?>("AerosolPhaseWaterId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Description")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<Guid>("FamilyVersionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("GasPhaseId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("GasPhaseSpeciesId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
+
+                    b.Property<string>("OtherProperties")
+                        .HasColumnType("json");
+
+                    b.Property<Guid?>("ReactionGroupId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("ReactionType")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("SourceObjectId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpdatedDate")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("AerosolPhaseId");
-
-                    b.HasIndex("AerosolPhaseSpeciesId");
-
-                    b.HasIndex("AerosolPhaseWaterId");
 
                     b.HasIndex("FamilyVersionId");
 
@@ -384,48 +483,88 @@ namespace ChemistryCafeAPI.Migrations
 
                     b.HasIndex("GasPhaseSpeciesId");
 
+                    b.HasIndex("ReactionGroupId");
+
                     b.ToTable("Reactions");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.ReactionGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("FamilyVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("SourceObjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyVersionId");
+
+                    b.ToTable("ReactionGroups");
                 });
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.Species", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<double?>("AbsoluteTolerance")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("ConstantConcentration")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("ConstantMixingRatio")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Description")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<Guid>("FamilyVersionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<bool?>("IsThirdBody")
-                        .HasColumnType("tinyint(1)");
+                        .HasColumnType("boolean");
 
                     b.Property<double?>("MolecularWeight")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("OtherProperties")
                         .HasColumnType("json");
 
+                    b.Property<Guid?>("SourceObjectId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("UpdatedDate")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
@@ -434,13 +573,63 @@ namespace ChemistryCafeAPI.Migrations
                     b.ToTable("Species");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.SpeciesGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("FamilyVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("SourceObjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyVersionId");
+
+                    b.ToTable("SpeciesGroups");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.SpeciesGroupMember", b =>
+                {
+                    b.Property<Guid>("SpeciesGroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SpeciesId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("SpeciesGroupId", "SpeciesId");
+
+                    b.HasIndex("SpeciesId");
+
+                    b.ToTable("SpeciesGroupMembers");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.SurfaceParameters", b =>
                 {
                     b.Property<Guid>("ReactionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<double?>("ReactionProbability")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.HasKey("ReactionId");
 
@@ -450,62 +639,114 @@ namespace ChemistryCafeAPI.Migrations
             modelBuilder.Entity("ChemistryCafeAPI.Models.TaylorSeriesParameters", b =>
                 {
                     b.Property<Guid>("ReactionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<double?>("A")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("B")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("C")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("D")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("E")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("Ea")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<string>("TaylorCoefficients")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.HasKey("ReactionId");
 
                     b.ToTable("TaylorSeriesParameters");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.TernaryChemicalActivationJpl19Parameters", b =>
+                {
+                    b.Property<Guid>("ReactionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<double?>("Fc")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("K0A")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("K0B")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("K0C")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("K0D")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("KinfA")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("KinfB")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("KinfC")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("KinfD")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("KintA")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("KintB")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("KintC")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("KintD")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("N")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("ReactionId");
+
+                    b.ToTable("TernaryChemicalActivationJpl19Parameters");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.TernaryChemicalActivationParameters", b =>
                 {
                     b.Property<Guid>("ReactionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<double?>("Fc")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("K0A")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("K0B")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("K0C")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("KinfA")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("KinfB")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("KinfC")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("N")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.HasKey("ReactionId");
 
@@ -515,31 +756,31 @@ namespace ChemistryCafeAPI.Migrations
             modelBuilder.Entity("ChemistryCafeAPI.Models.TroeParameters", b =>
                 {
                     b.Property<Guid>("ReactionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<double?>("Fc")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("K0A")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("K0B")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("K0C")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("KinfA")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("KinfB")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("KinfC")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("N")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.HasKey("ReactionId");
 
@@ -549,16 +790,16 @@ namespace ChemistryCafeAPI.Migrations
             modelBuilder.Entity("ChemistryCafeAPI.Models.TunnelingParameters", b =>
                 {
                     b.Property<Guid>("ReactionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<double?>("A")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("B")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.Property<double?>("C")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.HasKey("ReactionId");
 
@@ -569,34 +810,38 @@ namespace ChemistryCafeAPI.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("datetime(6)");
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Email")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("FirstName")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("GoogleId")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("LastName")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<string>("OrcidId")
-                        .HasColumnType("longtext");
+                        .HasColumnType("text");
 
                     b.Property<int>("Role")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.Property<string>("Username")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex(new[] { "Username" }, "idx_users_username")
+                        .IsUnique();
 
                     b.ToTable("Users");
                 });
@@ -604,10 +849,10 @@ namespace ChemistryCafeAPI.Migrations
             modelBuilder.Entity("ChemistryCafeAPI.Models.UserDefinedParameters", b =>
                 {
                     b.Property<Guid>("ReactionId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
 
                     b.Property<double?>("ScalingFactor")
-                        .HasColumnType("double");
+                        .HasColumnType("double precision");
 
                     b.HasKey("ReactionId");
 
@@ -617,29 +862,125 @@ namespace ChemistryCafeAPI.Migrations
             modelBuilder.Entity("ChemistryCafeAPI.Models.UserPreferences", b =>
                 {
                     b.Property<Guid>("UserId")
-                        .HasColumnType("char(36)");
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ActivationParameter")
+                        .HasColumnType("integer");
 
                     b.Property<int>("ArrheniusRateUnits")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.Property<int>("BranchedRateUnits")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.Property<int>("TaylorSeriesRateUnits")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TernaryChemicalActivationJpl19RateUnits")
+                        .HasColumnType("integer");
 
                     b.Property<int>("TernaryChemicalActivationRateUnits")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.Property<int>("TroeRateUnits")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.Property<int>("TunnelingRateUnits")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.HasKey("UserId");
 
                     b.ToTable("UserPreferences");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.VerifiedMechanismVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ArchivedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ArchivedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("BetterVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("DeprecatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeprecatedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeprecationHistoryJson")
+                        .HasColumnType("json");
+
+                    b.Property<string>("DeprecationReason")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FamilyVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeprecated")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("MechanismId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("OriginalFamilyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("OriginalFamilyName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<Guid?>("OriginalOwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("OriginalOwnerUsername")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<Guid?>("SourceMechanismId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("VerifiedDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("VerifierId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArchivedById");
+
+                    b.HasIndex("DeprecatedById");
+
+                    b.HasIndex("FamilyId");
+
+                    b.HasIndex("FamilyVersionId");
+
+                    b.HasIndex("MechanismId");
+
+                    b.HasIndex("VerifierId");
+
+                    b.ToTable("VerifiedMechanismVersions");
                 });
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.ArrheniusParameters", b =>
@@ -662,6 +1003,35 @@ namespace ChemistryCafeAPI.Migrations
                         .IsRequired();
 
                     b.Navigation("Reaction");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.ChangeEntry", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.ChangeSet", "ChangeSet")
+                        .WithMany("Entries")
+                        .HasForeignKey("ChangeSetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChangeSet");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.ChangeSet", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.Family", "Family")
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ChemistryCafeAPI.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Family");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.EmissionParameters", b =>
@@ -691,6 +1061,25 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("CurrentVersion");
 
                     b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.FamilyContributor", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.Family", "Family")
+                        .WithMany("Contributors")
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ChemistryCafeAPI.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Family");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.FamilyVersion", b =>
@@ -860,21 +1249,6 @@ namespace ChemistryCafeAPI.Migrations
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.Reaction", b =>
                 {
-                    b.HasOne("ChemistryCafeAPI.Models.Phase", "AerosolPhase")
-                        .WithMany("AsAerosolPhase")
-                        .HasForeignKey("AerosolPhaseId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("ChemistryCafeAPI.Models.Species", "AerosolPhaseSpecies")
-                        .WithMany("AsAerosolPhaseSpecies")
-                        .HasForeignKey("AerosolPhaseSpeciesId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("ChemistryCafeAPI.Models.Species", "AerosolPhaseWater")
-                        .WithMany("AsAerosolPhaseWater")
-                        .HasForeignKey("AerosolPhaseWaterId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
                     b.HasOne("ChemistryCafeAPI.Models.FamilyVersion", "FamilyVersion")
                         .WithMany("Reactions")
                         .HasForeignKey("FamilyVersionId")
@@ -891,17 +1265,29 @@ namespace ChemistryCafeAPI.Migrations
                         .HasForeignKey("GasPhaseSpeciesId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.Navigation("AerosolPhase");
-
-                    b.Navigation("AerosolPhaseSpecies");
-
-                    b.Navigation("AerosolPhaseWater");
+                    b.HasOne("ChemistryCafeAPI.Models.ReactionGroup", "ReactionGroup")
+                        .WithMany("Reactions")
+                        .HasForeignKey("ReactionGroupId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("FamilyVersion");
 
                     b.Navigation("GasPhase");
 
                     b.Navigation("GasPhaseSpecies");
+
+                    b.Navigation("ReactionGroup");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.ReactionGroup", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.FamilyVersion", "FamilyVersion")
+                        .WithMany("ReactionGroups")
+                        .HasForeignKey("FamilyVersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FamilyVersion");
                 });
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.Species", b =>
@@ -913,6 +1299,36 @@ namespace ChemistryCafeAPI.Migrations
                         .IsRequired();
 
                     b.Navigation("FamilyVersion");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.SpeciesGroup", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.FamilyVersion", "FamilyVersion")
+                        .WithMany("SpeciesGroups")
+                        .HasForeignKey("FamilyVersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FamilyVersion");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.SpeciesGroupMember", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.SpeciesGroup", "SpeciesGroup")
+                        .WithMany("Members")
+                        .HasForeignKey("SpeciesGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ChemistryCafeAPI.Models.Species", "Species")
+                        .WithMany("GroupMemberships")
+                        .HasForeignKey("SpeciesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Species");
+
+                    b.Navigation("SpeciesGroup");
                 });
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.SurfaceParameters", b =>
@@ -931,6 +1347,17 @@ namespace ChemistryCafeAPI.Migrations
                     b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
                         .WithOne("TaylorSeries")
                         .HasForeignKey("ChemistryCafeAPI.Models.TaylorSeriesParameters", "ReactionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reaction");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.TernaryChemicalActivationJpl19Parameters", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.Reaction", "Reaction")
+                        .WithOne("TernaryChemicalActivationJpl19")
+                        .HasForeignKey("ChemistryCafeAPI.Models.TernaryChemicalActivationJpl19Parameters", "ReactionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -992,9 +1419,67 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.VerifiedMechanismVersion", b =>
+                {
+                    b.HasOne("ChemistryCafeAPI.Models.User", "ArchivedBy")
+                        .WithMany()
+                        .HasForeignKey("ArchivedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ChemistryCafeAPI.Models.User", "DeprecatedBy")
+                        .WithMany()
+                        .HasForeignKey("DeprecatedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ChemistryCafeAPI.Models.Family", "Family")
+                        .WithMany("VerifiedVersions")
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ChemistryCafeAPI.Models.FamilyVersion", "FamilyVersion")
+                        .WithMany()
+                        .HasForeignKey("FamilyVersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ChemistryCafeAPI.Models.Mechanism", "Mechanism")
+                        .WithMany("VerifiedVersions")
+                        .HasForeignKey("MechanismId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ChemistryCafeAPI.Models.User", "Verifier")
+                        .WithMany()
+                        .HasForeignKey("VerifierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ArchivedBy");
+
+                    b.Navigation("DeprecatedBy");
+
+                    b.Navigation("Family");
+
+                    b.Navigation("FamilyVersion");
+
+                    b.Navigation("Mechanism");
+
+                    b.Navigation("Verifier");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.ChangeSet", b =>
+                {
+                    b.Navigation("Entries");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.Family", b =>
                 {
+                    b.Navigation("Contributors");
+
                     b.Navigation("Mechanisms");
+
+                    b.Navigation("VerifiedVersions");
 
                     b.Navigation("Versions");
                 });
@@ -1003,15 +1488,22 @@ namespace ChemistryCafeAPI.Migrations
                 {
                     b.Navigation("Phases");
 
+                    b.Navigation("ReactionGroups");
+
                     b.Navigation("Reactions");
 
                     b.Navigation("Species");
+
+                    b.Navigation("SpeciesGroups");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.Mechanism", b =>
+                {
+                    b.Navigation("VerifiedVersions");
                 });
 
             modelBuilder.Entity("ChemistryCafeAPI.Models.Phase", b =>
                 {
-                    b.Navigation("AsAerosolPhase");
-
                     b.Navigation("AsGasPhase");
 
                     b.Navigation("PhaseSpecies");
@@ -1039,6 +1531,8 @@ namespace ChemistryCafeAPI.Migrations
 
                     b.Navigation("TernaryChemicalActivation");
 
+                    b.Navigation("TernaryChemicalActivationJpl19");
+
                     b.Navigation("Troe");
 
                     b.Navigation("Tunneling");
@@ -1046,19 +1540,27 @@ namespace ChemistryCafeAPI.Migrations
                     b.Navigation("UserDefined");
                 });
 
+            modelBuilder.Entity("ChemistryCafeAPI.Models.ReactionGroup", b =>
+                {
+                    b.Navigation("Reactions");
+                });
+
             modelBuilder.Entity("ChemistryCafeAPI.Models.Species", b =>
                 {
-                    b.Navigation("AsAerosolPhaseSpecies");
-
-                    b.Navigation("AsAerosolPhaseWater");
-
                     b.Navigation("AsGasPhaseSpecies");
 
                     b.Navigation("AsProduct");
 
                     b.Navigation("AsReactant");
 
+                    b.Navigation("GroupMemberships");
+
                     b.Navigation("PhaseSpecies");
+                });
+
+            modelBuilder.Entity("ChemistryCafeAPI.Models.SpeciesGroup", b =>
+                {
+                    b.Navigation("Members");
                 });
 #pragma warning restore 612, 618
         }

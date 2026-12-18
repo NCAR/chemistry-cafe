@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using ChemistryCafeAPI.Controllers;
 using ChemistryCafeAPI.Services;
 using ChemistryCafeAPI.Models;
-using MySqlConnector;
 using System;
 using System.Linq;
 using System.Collections.Generic;

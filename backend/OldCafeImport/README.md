@@ -2,7 +2,7 @@
 
 This console program imports the old Chemistry Cafe database into the current schema (#221).
 The old database is PostgreSQL, from the app at git tag `v1.0.0`.
-The program writes one family to the MySQL database of the current app.
+The program writes one family to the PostgreSQL database of the current app.
 
 The import code is in the API project, in `ChemistryCafeAPI/SeedData/Legacy/`, because the seed uses it too.
 This program only reads the old database and runs that code.
@@ -41,7 +41,7 @@ The backend seed adds the legacy family from a snapshot of the old database:
 Export the snapshot again after a change to a query of the import.
 The `LegacyFamilySeederTests` fail when the import asks for a query that the snapshot does not have.
 
-1. Do steps 1 and 2 of [Run the import](#run-the-import). The MySQL values are not necessary.
+1. Do steps 1 and 2 of [Run the import](#run-the-import). The values of the current database are not necessary.
 2. Run the program with `--export-snapshot`:
 
    ```sh
@@ -60,12 +60,12 @@ The `LegacyFamilySeederTests` fail when the import asks for a query that the sna
    docker exec oldcafe-pg pg_restore -U postgres -d chem3 --no-owner --no-privileges /dump/cafe.data.backup
    ```
 
-2. Set the connection values. The MySQL values are the same as the backend values in `.env`.
-   From the host, `MYSQL_SERVER` must be `127.0.0.1`, not `mysql`.
+2. Set the connection values. The `POSTGRES_*` values are the same as the backend values in `.env`.
+   From the host, `POSTGRES_HOST` must be `127.0.0.1`, not `postgres`.
 
    ```sh
    set -a && source .env && set +a
-   export MYSQL_SERVER=127.0.0.1
+   export POSTGRES_HOST=127.0.0.1
    export OLD_CAFE_CONNECTION="Host=127.0.0.1;Port=5433;Username=postgres;Password=oldcafe;Database=chem3"
    ```
 
@@ -85,7 +85,7 @@ The options are:
 | `--public` | Make the family public. Without this option, the family is private. |
 | `--skip-tags` | Import only the current version. This run takes about 10 seconds. |
 | `--snapshot <path>` | Read the old data from a snapshot file, not from PostgreSQL. `OLD_CAFE_CONNECTION` is then not necessary. |
-| `--export-snapshot <path>` | Write the snapshot file and stop. The program does not write to MySQL. |
+| `--export-snapshot <path>` | Write the snapshot file and stop. The program does not write to the current database. |
 
 A full run takes about 3 minutes.
 The family name sets the family id.

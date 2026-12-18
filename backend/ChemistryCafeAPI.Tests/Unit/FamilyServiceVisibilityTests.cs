@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace ChemistryCafeAPI.Tests
 {
     /// <summary>
-    /// Runs the family visibility rule against MySQL. The functional tests use
+    /// Runs the family visibility rule against PostgreSQL. The functional tests use
     /// the InMemory provider, which does not translate queries to SQL.
     /// </summary>
     [TestClass]

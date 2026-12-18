@@ -64,9 +64,9 @@ namespace ChemistryCafeAPI.Tests.Functional
 
         static TestWebApplicationFactory()
         {
-            Environment.SetEnvironmentVariable("MYSQL_USER", Environment.GetEnvironmentVariable("MYSQL_USER") ?? "chemistrycafedev");
-            Environment.SetEnvironmentVariable("MYSQL_PASSWORD", Environment.GetEnvironmentVariable("MYSQL_PASSWORD") ?? "chemistrycafe");
-            Environment.SetEnvironmentVariable("MYSQL_DATABASE", Environment.GetEnvironmentVariable("MYSQL_DATABASE") ?? "chemistry_db");
+            Environment.SetEnvironmentVariable("POSTGRES_USER", Environment.GetEnvironmentVariable("POSTGRES_USER") ?? "chemistrycafedev");
+            Environment.SetEnvironmentVariable("POSTGRES_PASSWORD", Environment.GetEnvironmentVariable("POSTGRES_PASSWORD") ?? "chemistrycafe");
+            Environment.SetEnvironmentVariable("POSTGRES_DB", Environment.GetEnvironmentVariable("POSTGRES_DB") ?? "chemistry_db");
             Environment.SetEnvironmentVariable("SEED_DATABASE", "false");
             Environment.SetEnvironmentVariable("GOOGLE_CLIENT_ID", Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID") ?? "test-google-id");
             Environment.SetEnvironmentVariable("GOOGLE_CLIENT_SECRET", Environment.GetEnvironmentVariable("GOOGLE_CLIENT_SECRET") ?? "test-google-secret");

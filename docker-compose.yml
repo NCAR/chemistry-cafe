@@ -1,23 +1,22 @@
 x-db-env: &db-env
-  MYSQL_SERVER: ${MYSQL_SERVER:-mysql}
-  MYSQL_USER: ${MYSQL_USER:-chemistrycafedev}
-  MYSQL_PASSWORD: ${MYSQL_PASSWORD:-chemistrycafe}
-  MYSQL_DATABASE: ${MYSQL_DATABASE:-chemistry_db}
+  POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+  POSTGRES_USER: ${POSTGRES_USER:-chemistrycafedev}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chemistrycafe}
+  POSTGRES_DB: ${POSTGRES_DB:-chemistry_db}
 
 services:
-  mysql:
-    image: mysql:9.0
-    container_name: mysql
+  # The backend makes the schema with the EF migrations when it starts.
+  postgres:
+    image: postgres:17
+    container_name: postgres
     ports:
-      - "3306:3306" # MySQL default port
+      - "5432:5432" # PostgreSQL default port
     volumes:
-      - db_data:/var/lib/mysql
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql # run initial sql script
+      - pg_data:/var/lib/postgresql/data
     environment:
       <<: *db-env
-      MYSQL_ROOT_PASSWORD: chemistrycafefall24
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -74,13 +73,13 @@ services:
       SEED_LEGACY_FAMILY: ${SEED_LEGACY_FAMILY:-}
       SEED_JPL_FAMILY: ${SEED_JPL_FAMILY:-}
     depends_on:
-      - mysql
+      - postgres
     networks:
       - app-network
     command: ["dotnet", "watch", "run", "--project", "ChemistryCafeAPI.csproj", "--urls", "http://0.0.0.0:8080"] # Command for development
 
 volumes:
-  db_data:
+  pg_data:
 networks:
   app-network:
     driver: bridge

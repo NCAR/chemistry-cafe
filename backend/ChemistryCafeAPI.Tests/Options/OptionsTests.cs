@@ -57,7 +57,7 @@ namespace ChemistryCafeAPI.Tests
             };
 
             Assert.AreEqual(
-                "Server=db.example.com;Port=3307;Database=app_db;User=admin;Password=secretpassword;AllowUserVariables=True;UseAffectedRows=False;",
+                "Host=db.example.com;Port=3307;Database=app_db;Username=admin;Password=secretpassword",
                 options.ConnectionString
             );
         }

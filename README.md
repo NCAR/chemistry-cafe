@@ -26,7 +26,7 @@ defaults. Copy it to create the files you need:
 cp .env.example .env
 
 # ONLY if you also run the backend outside Docker:
-cp .env.example backend/ChemistryCafeAPI/.env  # then edit it: MYSQL_SERVER=localhost
+cp .env.example backend/ChemistryCafeAPI/.env  # then edit it: POSTGRES_HOST=localhost
 ```
 
 Then fill in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` — the only values
@@ -43,12 +43,12 @@ client and add `http://localhost:8080/signin-orcid` to its "Redirect URIs".
 | File | Read by | Notes |
 |------|---------|-------|
 | `.env` (repo root) | `docker compose` | The normal way to run the app. |
-| `backend/ChemistryCafeAPI/.env` | the backend **only when run outside Docker** (`dotnet run`, `dotnet test`, `dotnet ef …`) | Not read inside Docker. Set `MYSQL_SERVER=localhost` here. |
+| `backend/ChemistryCafeAPI/.env` | the backend **only when run outside Docker** (`dotnet run`, `dotnet test`, `dotnet ef …`) | Not read inside Docker. Set `POSTGRES_HOST=localhost` here. |
 | `.env.example` | nobody at runtime | Committed template — update it when adding a variable. |
 
 `.env` and `backend/ChemistryCafeAPI/.env` are git-ignored, so secrets are never committed.
 
-**Variables** (all live in each `.env`; the only value that differs by run mode is `MYSQL_SERVER`)
+**Variables** (all live in each `.env`; the only value that differs by run mode is `POSTGRES_HOST`)
 
 | Variable | Required | Docker | Outside Docker |
 |----------|:--------:|--------|----------------|
@@ -56,11 +56,11 @@ client and add `http://localhost:8080/signin-orcid` to its "Redirect URIs".
 | `GOOGLE_CLIENT_SECRET` | ✅ | *(fill in)* | *(fill in)* |
 | `ORCID_CLIENT_ID` | ✅ | *(fill in)* | *(fill in)* |
 | `ORCID_CLIENT_SECRET` | ✅ | *(fill in)* | *(fill in)* |
-| `MYSQL_USER` | ✅ | `chemistrycafedev` | `chemistrycafedev` |
-| `MYSQL_PASSWORD` | ✅ | `chemistrycafe` | `chemistrycafe` |
-| `MYSQL_DATABASE` | ✅ | `chemistry_db` | `chemistry_db` |
-| `MYSQL_SERVER` | | `mysql` *(compose service name)* | `localhost` |
-| `MYSQL_PORT` | | `3306` | `3306` |
+| `POSTGRES_USER` | ✅ | `chemistrycafedev` | `chemistrycafedev` |
+| `POSTGRES_PASSWORD` | ✅ | `chemistrycafe` | `chemistrycafe` |
+| `POSTGRES_DB` | ✅ | `chemistry_db` | `chemistry_db` |
+| `POSTGRES_HOST` | | `postgres` *(compose service name)* | `localhost` |
+| `POSTGRES_PORT` | | `5432` | `5432` |
 | `FRONTEND_HOST` | | `http://localhost:5173` | `http://localhost:5173` |
 | `BACKEND_BASE_URL` | | `/` | `/` |
 | `SEED_DATABASE` | | *(empty)* | *(empty)* |
@@ -151,7 +151,7 @@ and run the following commands:
 
 ### Database Migrations
 
-The database comes with a provided `init.sql` which creates all of the database tables. To create the migrations, we use a tool called `dotnet-ef` of which the documentation can be found [here](https://learn.microsoft.com/en-us/ef/core/cli/dotnet).
+The backend applies the EF migrations when it starts. The migrations make the schema in an empty database, and they update an older schema. The tool `dotnet-ef` makes new migrations. Its documentation is [here](https://learn.microsoft.com/en-us/ef/core/cli/dotnet).
 
 To install the tool:
 
@@ -159,27 +159,19 @@ To install the tool:
 $ dotnet tool install --global dotnet-ef --version 8
 ```
 
-The following commands are useful when developing the application. All of these must be executed in the `./backend/ChemistryCafeAPI` directory.
+Run these commands in the `./backend/ChemistryCafeAPI` directory.
 
-To create a migration:
+To create a migration after a model change:
 
 ```bash
 $ dotnet ef migrations add <migration-name>
 ```
 
-To apply migrations without generating a script:
+To apply the migrations without a start of the backend:
 
 ```bash
 $ dotnet ef database update
 ```
-
-To generate a new init.sql script:
-
-```bash
-$ dotnet ef migrations script --idempotent -o init.sql
-```
-
-**Note:** After creating `init.sql` in the project root folder, you also need to copy it to `./chart/init.sql` for server deployments to apply all migrations.
 
 ## Testing
 
@@ -196,13 +188,13 @@ Coverage report: `frontend/coverage/index.html`.
 
 ### Backend
 
-The backend tests need a running MySQL and a `backend/ChemistryCafeAPI/.env` with
-`MYSQL_SERVER=localhost` (see [Environment variables](#environment-variables)).
+The backend tests need a running PostgreSQL and a `backend/ChemistryCafeAPI/.env` with
+`POSTGRES_HOST=localhost` (see [Environment variables](#environment-variables)).
 The command below starts *only* the database in Docker and runs the tests on
 your host:
 
 ```bash
-docker compose up mysql -d      # start just the database
+docker compose up postgres -d   # start just the database
 dotnet test backend/ChemistryCafeAPI.Tests --collect:"Code Coverage;Format=cobertura"
 docker compose down
 ```
@@ -210,7 +202,7 @@ docker compose down
 Generate an HTML + lcov coverage report:
 
 ```bash
-reportgenerator -reports:"backend/ChemistryCafeAPI.Tests/TestResults/**/**.cobertura.xml" -targetdir:backend/ChemistryCafeAPI.Tests/coveragereport -reporttypes:Html,lcov -classfilters:"-MySqlConnector.*;-ChemistryCafeAPI.Migrations.*" -filefilters:-/_/src/MySqlConnector/*,-backend/ChemistryCafeAPI.Tests/TestResults/**/coverage.cobertura.xml; rm -r ./backend/ChemistryCafeAPI.Tests/TestResults
+reportgenerator -reports:"backend/ChemistryCafeAPI.Tests/TestResults/**/**.cobertura.xml" -targetdir:backend/ChemistryCafeAPI.Tests/coveragereport -reporttypes:Html,lcov -classfilters:"-Npgsql.*;-ChemistryCafeAPI.Migrations.*" -filefilters:-backend/ChemistryCafeAPI.Tests/TestResults/**/coverage.cobertura.xml; rm -r ./backend/ChemistryCafeAPI.Tests/TestResults
 ```
 Report: `backend/ChemistryCafeAPI.Tests/coveragereport/index.html`.
 
@@ -230,10 +222,9 @@ To build for production, there is a provided `docker-compose.production.yml` fil
 
 ```py
 # Required
-MYSQL_USER=chemistrycafe
-MYSQL_PASSWORD=very_strong_mysqlpassw0rd # Needless to say, do not use this as the actual password
-MYSQL_DATABASE=chemistry_db
-MYSQL_ROOT_PASSWORD=dontsharethiswithanyonebecausethatwouldbebad
+POSTGRES_USER=chemistrycafe
+POSTGRES_PASSWORD=very_strong_passw0rd # Do not use this as the actual password
+POSTGRES_DB=chemistry_db
 GOOGLE_CLIENT_ID=<client_id>
 GOOGLE_CLIENT_SECRET=<client_secret>
 ORCID_CLIENT_ID=<client_id>
@@ -242,8 +233,8 @@ FRONTEND_HOST=https://<domain>
 BACKEND_BASE_URL=/api # This would be / if testing on localhost:8080
 
 #Optional with defaults
-MYSQL_SERVER=mysql
-MYSQL_PORT=3306
+POSTGRES_HOST=postgres
+POSTGRES_PORT=5432
 ```
 
 - **Note**: compared to the development environment, the frontend requires more variables to be specified. This is to ensure less implicit functionality.

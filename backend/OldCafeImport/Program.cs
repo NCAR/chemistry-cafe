@@ -5,7 +5,7 @@ using ChemistryCafeAPI.SeedData.Legacy;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-// Imports the old Chemistry Cafe data (git tag v1.0.0) into the current MySQL
+// Imports the old Chemistry Cafe data (git tag v1.0.0) into the current PostgreSQL
 // schema as one family, or exports the snapshot that the seed uses. See
 // README.md for the rules and the use.
 
@@ -39,15 +39,17 @@ else
 }
 Log($"Read {data.Molecules.Count} molecules, {data.Reactions.Count} reaction rows, {data.Branches.Count} branches, {data.Tags.Count} tags that are not buggy.");
 
-string server = Environment.GetEnvironmentVariable("MYSQL_SERVER") ?? "127.0.0.1";
-string port = Environment.GetEnvironmentVariable("MYSQL_PORT") ?? "3306";
-string user = Environment.GetEnvironmentVariable("MYSQL_USER") ?? throw new InvalidOperationException("Set MYSQL_USER.");
-string password = Environment.GetEnvironmentVariable("MYSQL_PASSWORD") ?? throw new InvalidOperationException("Set MYSQL_PASSWORD.");
-string database = Environment.GetEnvironmentVariable("MYSQL_DATABASE") ?? throw new InvalidOperationException("Set MYSQL_DATABASE.");
-string newConnection = $"Server={server};Port={port};Database={database};User={user};Password={password};AllowUserVariables=True;UseAffectedRows=False;";
+string newConnection = new NpgsqlConnectionStringBuilder
+{
+    Host = Environment.GetEnvironmentVariable("POSTGRES_HOST") ?? "127.0.0.1",
+    Port = int.Parse(Environment.GetEnvironmentVariable("POSTGRES_PORT") ?? "5432"),
+    Username = Environment.GetEnvironmentVariable("POSTGRES_USER") ?? throw new InvalidOperationException("Set POSTGRES_USER."),
+    Password = Environment.GetEnvironmentVariable("POSTGRES_PASSWORD") ?? throw new InvalidOperationException("Set POSTGRES_PASSWORD."),
+    Database = Environment.GetEnvironmentVariable("POSTGRES_DB") ?? throw new InvalidOperationException("Set POSTGRES_DB."),
+}.ConnectionString;
 
 var options = new DbContextOptionsBuilder<ChemistryDbContext>()
-    .UseMySql(newConnection, ServerVersion.AutoDetect(newConnection), mysql => mysql.CommandTimeout(600))
+    .UseNpgsql(newConnection, npgsql => npgsql.CommandTimeout(600))
     .Options;
 
 await LegacyFamilyImporter.RunAsync(options, data, new LegacyImportOptions
