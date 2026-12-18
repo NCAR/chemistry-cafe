@@ -9,6 +9,7 @@
 !client_secrets.json
 !Controllers
 !LICENSE
+!Migrations
 !Models
 !Options
 !Program.cs

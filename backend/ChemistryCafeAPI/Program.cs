@@ -1,5 +1,5 @@
 using ChemistryCafeAPI.Services;
-using MySqlConnector;
+using Npgsql;
 using Microsoft.AspNetCore.HttpOverrides;
 using ChemistryCafeAPI.Controllers;
 using System.Diagnostics.CodeAnalysis;
@@ -67,11 +67,11 @@ public class Program {
 
         var dbOptions = new DatabaseOptions
         {
-            Server = Environment.GetEnvironmentVariable("MYSQL_SERVER") ?? "localhost",
-            Port = Environment.GetEnvironmentVariable("MYSQL_PORT") ?? "3306",
-            User = Environment.GetEnvironmentVariable("MYSQL_USER") ?? throw new InvalidOperationException("MYSQL_USER environment variable is missing."),
-            Password = Environment.GetEnvironmentVariable("MYSQL_PASSWORD") ?? throw new InvalidOperationException("MYSQL_PASSWORD environment variable is missing."),
-            Database = Environment.GetEnvironmentVariable("MYSQL_DATABASE") ?? throw new InvalidOperationException("MYSQL_DATABASE environment variable is missing.")
+            Server = Environment.GetEnvironmentVariable("POSTGRES_HOST") ?? "localhost",
+            Port = Environment.GetEnvironmentVariable("POSTGRES_PORT") ?? "5432",
+            User = Environment.GetEnvironmentVariable("POSTGRES_USER") ?? throw new InvalidOperationException("POSTGRES_USER environment variable is missing."),
+            Password = Environment.GetEnvironmentVariable("POSTGRES_PASSWORD") ?? throw new InvalidOperationException("POSTGRES_PASSWORD environment variable is missing."),
+            Database = Environment.GetEnvironmentVariable("POSTGRES_DB") ?? throw new InvalidOperationException("POSTGRES_DB environment variable is missing.")
         };
         builder.Services.Configure<DatabaseOptions>(options =>
         {
@@ -85,7 +85,8 @@ public class Program {
         // Add services to the container.
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddDataProtection();
-        builder.Services.AddControllers();
+        builder.Services.AddControllers().AddJsonOptions(options =>
+            options.JsonSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter()));
         builder.Services.AddAuthorization();
         builder.Services.AddScoped<UserService>();
         builder.Services.AddScoped<GoogleOAuthService>();
@@ -187,7 +188,7 @@ public class Program {
         var connectionString = dbOptions.ConnectionString;
         builder.Services.AddDbContext<ChemistryDbContext>(options =>
         {
-            options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
+            options.UseNpgsql(connectionString);
         });
 
         builder.Services.AddCors(options =>
@@ -228,25 +229,36 @@ public class Program {
             }
         }
 
+        // docker compose `depends_on` waits only for the PostgreSQL container
+        // to start, not to accept connections. So the app waits for the
+        // database before it applies the migrations.
+        using (var scope = app.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<ChemistryDbContext>();
+            if (context.Database.IsRelational())
+            {
+                for (int attempt = 1; attempt <= 15; attempt++)
+                {
+                    try
+                    {
+                        using var connection = new NpgsqlConnection(connectionString);
+                        connection.Open();
+                        break;
+                    }
+                    catch (NpgsqlException) when (attempt < 15)
+                    {
+                        Thread.Sleep(TimeSpan.FromSeconds(2));
+                    }
+                }
+
+                // The migrations make the schema of an empty database, and
+                // they update the schema of an older database.
+                context.Database.Migrate();
+            }
+        }
+
         if (seedDatabase)
         {
-            // docker compose `depends_on` waits only for the MySQL container to
-            // start, not to accept connections. Seeding resolves the DbContext
-            // eagerly (which opens a connection), so wait for MySQL to be ready.
-            for (int attempt = 1; attempt <= 15; attempt++)
-            {
-                try
-                {
-                    using var connection = new MySqlConnection(connectionString);
-                    connection.Open();
-                    break;
-                }
-                catch (MySqlException) when (attempt < 15)
-                {
-                    Thread.Sleep(TimeSpan.FromSeconds(2));
-                }
-            }
-
             using (var scope = app.Services.CreateScope())
             {
                 var context = scope.ServiceProvider.GetRequiredService<ChemistryDbContext>();

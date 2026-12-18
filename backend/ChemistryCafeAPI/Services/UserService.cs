@@ -91,7 +91,10 @@ namespace ChemistryCafeAPI.Services
         /// <returns>Tracked user object if found</returns>
         public async Task<User?> GetUserByEmailAsync(string email)
         {
-            return await context.Users.SingleOrDefaultAsync(u => u.Email == email);
+            // PostgreSQL compares text with case, and an email address has no
+            // case. So the query compares the lowercase forms.
+            string lower = email.ToLower();
+            return await context.Users.SingleOrDefaultAsync(u => u.Email != null && u.Email.ToLower() == lower);
         }
 
         /// <summary>
