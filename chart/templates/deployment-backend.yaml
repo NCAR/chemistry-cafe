@@ -39,20 +39,20 @@ spec:
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       initContainers:
-        {{- if .Values.backend.mysqlWait.enabled }}
-        - name: wait-for-mysql
-          image: {{ .Values.mysql.image.repository }}:{{ .Values.mysql.image.tag }}
-          imagePullPolicy: {{ .Values.mysql.image.pullPolicy }}
+        {{- if .Values.backend.postgresWait.enabled }}
+        - name: wait-for-postgres
+          image: {{ .Values.postgres.image.repository }}:{{ .Values.postgres.image.tag }}
+          imagePullPolicy: {{ .Values.postgres.image.pullPolicy }}
           command:
             - /bin/sh
             - -c
             - |
-              echo "Waiting for MySQL to be ready..."
-              while ! mysqladmin ping -h {{ include "chemistry-cafe.mysql.serviceName" . }} -P {{ .Values.mysql.port }} --silent; do
-                echo "  MySQL not ready, waiting..."
-                sleep {{ .Values.backend.mysqlWait.periodSeconds }}
+              echo "Waiting for PostgreSQL to be ready..."
+              while ! pg_isready -h {{ include "chemistry-cafe.postgres.serviceName" . }} -p {{ .Values.postgres.port }} -q; do
+                echo "  PostgreSQL not ready, waiting..."
+                sleep {{ .Values.backend.postgresWait.periodSeconds }}
               done
-              echo "MySQL is ready!"
+              echo "PostgreSQL is ready!"
           resources:
             requests:
               memory: "32Mi"
@@ -75,7 +75,7 @@ spec:
             - configMapRef:
                 name: {{ include "chemistry-cafe.fullname" . }}-backend
             - secretRef:
-                name: {{ include "chemistry-cafe.fullname" . }}-mysql
+                name: {{ include "chemistry-cafe.postgres.secretName" . }}
             - secretRef:
                 name: {{ include "chemistry-cafe.fullname" . }}-backend
           resources:

@@ -5,10 +5,10 @@ metadata:
   labels:
     {{- include "chemistry-cafe.labels" . | nindent 4 }}
 data:
-  MYSQL_SERVER: {{ include "chemistry-cafe.mysql.serviceName" . }}
-  MYSQL_USER: {{ .Values.mysql.user }}
-  MYSQL_DATABASE: {{ .Values.mysql.database }}
-  MYSQL_PORT: {{ .Values.mysql.port | quote }}
+  POSTGRES_HOST: {{ include "chemistry-cafe.postgres.serviceName" . }}
+  POSTGRES_USER: {{ .Values.postgres.user }}
+  POSTGRES_DB: {{ .Values.postgres.database }}
+  POSTGRES_PORT: {{ .Values.postgres.port | quote }}
   ASPNETCORE_ENVIRONMENT: {{ .Values.backend.env.ASPNETCORE_ENVIRONMENT }}
   FRONTEND_HOST: {{ .Values.backend.frontendHost | quote }}
   BACKEND_BASE_URL: {{ .Values.backend.backendBaseUrl | quote }}
